@@ -33,16 +33,16 @@ func TestSubscriptionOrderWindowHelpers(t *testing.T) {
 	order.Status = OrderStatusPending
 
 	if order.IsCheckoutFresh(now) {
-		t.Fatal("order without checkout_at reported as fresh")
+		t.Fatal("order without checkout_at reported as awaiting confirmation")
 	}
 	if err := order.MarkCheckoutAt(now); err != nil {
 		t.Fatalf("MarkCheckoutAt: %v", err)
 	}
-	if !order.IsCheckoutFresh(now.Add(OrderCheckoutConfirmWindow - time.Second)) {
-		t.Fatal("order inside confirm window not fresh")
+	if !order.IsCheckoutFresh(now.Add(11 * time.Minute)) {
+		t.Fatal("order must stay in confirmation state past the old 10 minute window")
 	}
-	if order.IsCheckoutFresh(now.Add(OrderCheckoutConfirmWindow)) {
-		t.Fatal("order at confirm window boundary still fresh")
+	if !order.IsCheckoutFresh(now.Add(OrderTTL - time.Second)) {
+		t.Fatal("order must stay in confirmation state until its TTL expires")
 	}
 
 	if err := order.Close(); err != nil {

@@ -96,7 +96,7 @@ func TestPaymentMigrationFreshDatabase(t *testing.T) {
 			t.Fatalf("SubscriptionShare 缺少列 %s", column)
 		}
 	}
-	for _, column := range []string{"share_id", "out_trade_no", "provider", "status", "amount_cents", "duration_seconds", "return_token_hash", "source"} {
+	for _, column := range []string{"share_id", "out_trade_no", "provider", "status", "amount_cents", "duration_seconds", "return_token_hash", "source", "operator"} {
 		if !db.Migrator().HasColumn(&SubscriptionOrder{}, column) {
 			t.Fatalf("SubscriptionOrder 缺少列 %s", column)
 		}

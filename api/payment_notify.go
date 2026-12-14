@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"sublink/models"
@@ -22,9 +23,9 @@ func epayNotifyFail(c *gin.Context) {
 
 // EpayNotify 处理易支付 v2 异步通知。
 //
-// 只有验签通过、pid 与金额匹配、且本地待支付订单成功转成已支付并提交事务后
-// 才回 "success"；任何拒绝都回 "fail" 让网关重试。重复通知是幂等的：
-// 已支付订单不会再延长 paid_until。
+// 只有验签通过、pid 与金额匹配、且本地未支付订单（pending 或已关闭）成功
+// 转成已支付并提交事务后才回 "success"；任何拒绝都回 "fail" 让网关重试。
+// 重复通知是幂等的：已支付订单不会再延长 paid_until，不同 trade_no 也安全回 success。
 func EpayNotify(c *gin.Context) {
 	values := c.Request.URL.Query()
 
@@ -89,7 +90,12 @@ func EpayNotify(c *gin.Context) {
 	}
 
 	if alreadyPaid {
-		utils.Info("epay 通知：订单已支付，忽略重复通知 out_trade_no=%s", notification.OutTradeNo)
+		if order.TradeNo != "" && order.TradeNo != strings.TrimSpace(notification.TradeNo) {
+			utils.Warn("epay 通知：订单已由其他交易号支付，忽略重复通知 out_trade_no=%s order_trade_no=%s notify_trade_no=%s",
+				notification.OutTradeNo, order.TradeNo, notification.TradeNo)
+		} else {
+			utils.Info("epay 通知：订单已支付，忽略重复通知 out_trade_no=%s", notification.OutTradeNo)
+		}
 	} else {
 		utils.Info("epay 通知：订单已支付 out_trade_no=%s", notification.OutTradeNo)
 	}

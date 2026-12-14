@@ -142,3 +142,67 @@ func TestClientRoutesNoTrailingSlashRedirect(t *testing.T) {
 		}
 	}
 }
+
+// newClientsFallbackTestEngine 模拟 main.go 的 NoRoute：先走 /c 特判，其余走 SPA fallback。
+func newClientsFallbackTestEngine(t *testing.T) *gin.Engine {
+	t.Helper()
+
+	engine := newClientsRouteTestEngine(t)
+	engine.NoRoute(func(c *gin.Context) {
+		if HandleClientFallback(c) {
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"fallback": c.Request.URL.Path})
+	})
+	return engine
+}
+
+func TestClientNamespaceFallbackRejectsMethodsAndSubpaths(t *testing.T) {
+	engine := newClientsFallbackTestEngine(t)
+
+	for _, path := range []string{"/c", "/c/"} {
+		t.Run("POST "+path, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			engine.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, nil))
+			if recorder.Code != http.StatusMethodNotAllowed {
+				t.Fatalf("status=%d body=%q, want 405", recorder.Code, recorder.Body.String())
+			}
+			if allow := recorder.Header().Get("Allow"); !strings.Contains(allow, http.MethodGet) || !strings.Contains(allow, http.MethodHead) {
+				t.Fatalf("Allow=%q, want GET and HEAD", allow)
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/c/missing"},
+		{http.MethodGet, "/c/missing?token=some-token"},
+		{http.MethodPost, "/c/missing"},
+	} {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			engine.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), tc.method, tc.path, nil))
+			if recorder.Code != http.StatusNotFound {
+				t.Fatalf("status=%d body=%q, want 404", recorder.Code, recorder.Body.String())
+			}
+			if got := recorder.Header().Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
+				t.Fatalf("Content-Type=%q, want text/html", got)
+			}
+			if strings.Contains(recorder.Body.String(), "Subscription not found") {
+				t.Fatalf("fallback returned legacy JSON error body: %q", recorder.Body.String())
+			}
+			if tc.method == http.MethodHead && recorder.Body.Len() != 0 {
+				t.Fatalf("HEAD body=%q, want empty", recorder.Body.String())
+			}
+		})
+	}
+
+	// 其它路径仍由 SPA fallback 处理，不受 /c 特判影响。
+	recorder := httptest.NewRecorder()
+	engine.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/dashboard", nil))
+	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"fallback":"/dashboard"`) {
+		t.Fatalf("SPA fallback changed: status=%d body=%q", recorder.Code, recorder.Body.String())
+	}
+}

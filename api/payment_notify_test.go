@@ -219,6 +219,12 @@ func TestNotifyRejectsAmountMismatch(t *testing.T) {
 		values := signedNotifyValues(t, platform.PrivateKey, order, "19.9", "TRADE_SUCCESS", "trade-amount-ok", time.Now().Unix())
 		assertNotifySuccess(t, deliverNotify(t, values))
 	})
+
+	t.Run("trailing zeros beyond cents", func(t *testing.T) {
+		_, order := newNotifyPendingOrder(t, "notify-amount-trailing-zero", 1990, 30*24*60*60)
+		values := signedNotifyValues(t, platform.PrivateKey, order, "19.900", "TRADE_SUCCESS", "trade-amount-trailing-zero", time.Now().Unix())
+		assertNotifySuccess(t, deliverNotify(t, values))
+	})
 }
 
 func TestNotifyRejectsUnknownOrder(t *testing.T) {
@@ -258,6 +264,29 @@ func TestNotifyRejectsMissingFields(t *testing.T) {
 	}
 }
 
+func TestNotifyRejectsInvalidTimestamp(t *testing.T) {
+	setupPayFlowTest(t)
+	_, platform := configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
+
+	_, order := newNotifyPendingOrder(t, "notify-bad-timestamp", 1990, 30*24*60*60)
+	values := url.Values{}
+	values.Set("pid", "1001")
+	values.Set("trade_no", "trade-bad-timestamp")
+	values.Set("out_trade_no", order.OutTradeNo)
+	values.Set("money", "19.90")
+	values.Set("trade_status", "TRADE_SUCCESS")
+	values.Set("timestamp", "not-a-number")
+	digest := sha256.Sum256([]byte(epayv2.CanonicalString(values)))
+	signature, err := rsa.SignPKCS1v15(rand.Reader, platform.PrivateKey, crypto.SHA256, digest[:])
+	if err != nil {
+		t.Fatalf("sign: %v", err)
+	}
+	values.Set("sign_type", "RSA")
+	values.Set("sign", base64.StdEncoding.EncodeToString(signature))
+
+	assertNotifyFail(t, deliverNotify(t, values))
+}
+
 func TestNotifyAcceptsLateTimestamp(t *testing.T) {
 	setupPayFlowTest(t)
 	_, platform := configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
@@ -276,7 +305,7 @@ func TestNotifyAcceptsLateTimestamp(t *testing.T) {
 	}
 }
 
-func TestNotifyRejectsClosedOrder(t *testing.T) {
+func TestNotifyClosedOrderStillGrants(t *testing.T) {
 	setupPayFlowTest(t)
 	_, platform := configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
 
@@ -284,16 +313,99 @@ func TestNotifyRejectsClosedOrder(t *testing.T) {
 	if err := order.Close(); err != nil {
 		t.Fatalf("close order: %v", err)
 	}
-	values := signedNotifyValues(t, platform.PrivateKey, order, "19.90", "TRADE_SUCCESS", "trade-closed", time.Now().Unix())
+	before := time.Now()
+	values := signedNotifyValues(t, platform.PrivateKey, order, "19.90", "TRADE_SUCCESS", "trade-closed", before.Unix())
 
-	assertNotifyFail(t, deliverNotify(t, values))
+	assertNotifySuccess(t, deliverNotify(t, values))
 
+	stored, err := models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if stored.Status != models.OrderStatusPaid || stored.TradeNo != "trade-closed" {
+		t.Fatalf("order status=%q trade_no=%q", stored.Status, stored.TradeNo)
+	}
 	reloaded, err := models.GetSubscriptionShareByID(share.ID)
 	if err != nil {
 		t.Fatalf("reload share: %v", err)
 	}
-	if reloaded.PaidUntil != nil {
-		t.Fatal("closed order granted entitlement")
+	if reloaded.PaidUntil == nil {
+		t.Fatal("closed order notification did not grant entitlement")
+	}
+	want := before.Add(30 * 24 * time.Hour)
+	if diff := reloaded.PaidUntil.Sub(want); diff < -5*time.Second || diff > 5*time.Second {
+		t.Fatalf("paid_until=%v, want about %v", reloaded.PaidUntil, want)
+	}
+}
+
+func TestNotifyClosedOrderAfterAdminRenewalGrantsOnce(t *testing.T) {
+	setupPayFlowTest(t)
+	_, platform := configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
+
+	oldShare, oldOrder := newNotifyPendingOrder(t, "notify-admin-renewal-old", 1990, 30*24*60*60)
+	newOrder, err := models.CreateAdminRenewalOrder(oldShare, 500, 24*60*60, "管理员续费", 0)
+	if err != nil {
+		t.Fatalf("create renewal order: %v", err)
+	}
+
+	before := time.Now()
+	values := signedNotifyValues(t, platform.PrivateKey, oldOrder, "19.90", "TRADE_SUCCESS", "trade-old-paid", before.Unix())
+	assertNotifySuccess(t, deliverNotify(t, values))
+
+	storedOld, err := models.GetSubscriptionOrderByID(oldOrder.ID)
+	if err != nil {
+		t.Fatalf("reload old order: %v", err)
+	}
+	if storedOld.Status != models.OrderStatusPaid || storedOld.TradeNo != "trade-old-paid" {
+		t.Fatalf("old order status=%q trade_no=%q", storedOld.Status, storedOld.TradeNo)
+	}
+	share, err := models.GetSubscriptionShareByID(oldShare.ID)
+	if err != nil {
+		t.Fatalf("reload share: %v", err)
+	}
+	if share.PaidUntil == nil {
+		t.Fatal("old closed order did not grant entitlement")
+	}
+	firstPaidUntil := *share.PaidUntil
+	want := before.Add(30 * 24 * time.Hour)
+	if diff := firstPaidUntil.Sub(want); diff < -5*time.Second || diff > 5*time.Second {
+		t.Fatalf("paid_until=%v, want about %v", firstPaidUntil, want)
+	}
+
+	storedNew, err := models.GetSubscriptionOrderByID(newOrder.ID)
+	if err != nil {
+		t.Fatalf("reload renewal order: %v", err)
+	}
+	if storedNew.Status != models.OrderStatusPending {
+		t.Fatalf("renewal order status=%q, want pending", storedNew.Status)
+	}
+
+	// 重复同 trade_no：幂等 success，不延期。
+	assertNotifySuccess(t, deliverNotify(t, values))
+	share, err = models.GetSubscriptionShareByID(oldShare.ID)
+	if err != nil {
+		t.Fatalf("reload share after duplicate: %v", err)
+	}
+	if !share.PaidUntil.Equal(firstPaidUntil) {
+		t.Fatalf("duplicate notification extended paid_until: %v -> %v", firstPaidUntil, share.PaidUntil)
+	}
+
+	// 已支付订单收到不同 trade_no：安全回 success，不改时长与交易号。
+	different := signedNotifyValues(t, platform.PrivateKey, oldOrder, "19.90", "TRADE_SUCCESS", "trade-old-other", time.Now().Unix())
+	assertNotifySuccess(t, deliverNotify(t, different))
+	share, err = models.GetSubscriptionShareByID(oldShare.ID)
+	if err != nil {
+		t.Fatalf("reload share after different trade_no: %v", err)
+	}
+	if !share.PaidUntil.Equal(firstPaidUntil) {
+		t.Fatalf("different trade_no extended paid_until: %v -> %v", firstPaidUntil, share.PaidUntil)
+	}
+	storedOld, err = models.GetSubscriptionOrderByID(oldOrder.ID)
+	if err != nil {
+		t.Fatalf("reload old order after different trade_no: %v", err)
+	}
+	if storedOld.TradeNo != "trade-old-paid" {
+		t.Fatalf("different trade_no overwrote trade_no: %q", storedOld.TradeNo)
 	}
 }
 

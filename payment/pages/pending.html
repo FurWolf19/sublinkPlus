@@ -11,40 +11,78 @@
 <main>
   <h1>{{.Heading}}</h1>
   <p id="pay-status">{{.Message}}</p>
+  <p id="pay-error" role="alert" hidden></p>
   <p><a id="pay-link" href="{{.SubscriptionURL}}" hidden rel="noreferrer">获取订阅链接</a></p>
+  <p><button id="refresh-button" type="button">刷新支付状态</button></p>
+  <p class="pay-hint"><a href="{{.SubscriptionURL}}" rel="noreferrer">返回订阅页面</a></p>
 </main>
 <script>
 (function () {
   var statusURL = {{.StatusURL}};
-  if (!statusURL) { return; }
+  var button = document.getElementById("refresh-button");
   var statusNode = document.getElementById("pay-status");
+  var errorNode = document.getElementById("pay-error");
   var linkNode = document.getElementById("pay-link");
-  var timer = 0;
-  function stop() { window.clearInterval(timer); }
+  if (!button || !statusNode || !errorNode || !linkNode) { return; }
+
+  function setError(message) {
+    errorNode.textContent = message;
+    errorNode.hidden = false;
+    button.disabled = false;
+    button.textContent = "重试刷新";
+  }
+
   function render(data) {
-    if (!data) { return; }
+    errorNode.hidden = true;
+    button.disabled = false;
     if (data.paid) {
-      stop();
       statusNode.textContent = "支付已确认。";
       if (data.subscription_url) {
         linkNode.href = data.subscription_url;
         linkNode.hidden = false;
       }
+      button.disabled = true;
+      button.textContent = "已支付";
       return;
     }
     if (data.status === "closed" || data.status === "expired") {
-      stop();
-      statusNode.textContent = "订单已关闭或已过期，请重新打开订阅链接发起支付。";
+      statusNode.textContent = "订单已关闭或已过期。";
+      setError("订单已关闭或已过期，请返回订阅页面重新发起支付。");
+      button.textContent = "重新检查";
+      return;
     }
+    statusNode.textContent = "仍在等待支付确认，请支付后点击刷新。";
+    button.textContent = "刷新支付状态";
   }
-  function poll() {
+
+  function refresh() {
+    if (!statusURL) {
+      window.location.reload();
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "正在刷新…";
     fetch(statusURL, { cache: "no-store", headers: { "Accept": "application/json" } })
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .then(render)
-      .catch(function () {});
+      .then(function (response) {
+        if (response.status === 404) {
+          setError("订单不存在或链接已失效，请返回订阅页面重试。");
+          return null;
+        }
+        if (!response.ok) {
+          setError("暂时无法获取支付状态，请稍后重试。");
+          return null;
+        }
+        return response.json();
+      })
+      .then(function (data) {
+        if (data) { render(data); }
+      })
+      .catch(function () {
+        setError("暂时无法获取支付状态，请稍后重试。");
+      });
   }
-  timer = window.setInterval(poll, 3000);
-  poll();
+
+  button.addEventListener("click", refresh);
 })();
 </script>
 </body>

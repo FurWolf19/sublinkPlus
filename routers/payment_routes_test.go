@@ -27,6 +27,7 @@ func TestPaymentRoutesRegistered(t *testing.T) {
 	want := []string{
 		"GET /api/v1/settings/payment",
 		"POST /api/v1/settings/payment",
+		"POST /pay/start",
 		"POST /pay/start/:out_trade_no/:return_token",
 		"GET /pay/return/:out_trade_no/:return_token",
 		"GET /pay/status/:out_trade_no/:return_token",

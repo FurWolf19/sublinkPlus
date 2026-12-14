@@ -330,6 +330,9 @@ func TestMarkOrderPaidExtendsFromConfirmation(t *testing.T) {
 	if paid.Note != "线下转账" || paid.AdminID != admin.ID {
 		t.Fatalf("note=%q admin_id=%d", paid.Note, paid.AdminID)
 	}
+	if paid.Operator != orderAdminUsername {
+		t.Fatalf("operator=%q, want %q", paid.Operator, orderAdminUsername)
+	}
 	if paid.PaidAt == nil || paid.ExpiresAt == nil {
 		t.Fatal("manual confirmation did not set paid_at/expires_at")
 	}
@@ -351,7 +354,8 @@ func TestMarkOrderPaidExtendsFromConfirmation(t *testing.T) {
 	snapshot := *reloaded.PaidUntil
 
 	repeat := performOrderAdminRequest(t, MarkOrderPaid, http.MethodPost,
-		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)), nil)
+		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)),
+		map[string]any{"note": "重复确认"})
 	if repeat.Code != http.StatusConflict {
 		t.Fatalf("repeat status=%d body=%s, want 409", repeat.Code, repeat.Body.String())
 	}
@@ -373,7 +377,8 @@ func TestMarkOrderPaidStacksOnFuturePaidUntil(t *testing.T) {
 	order := mustCreatePendingOrder(t, share)
 
 	recorder := performOrderAdminRequest(t, MarkOrderPaid, http.MethodPost,
-		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)), nil)
+		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)),
+		map[string]any{"note": "提前续费补单"})
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -403,7 +408,8 @@ func TestMarkOrderPaidRejectsClosedOrder(t *testing.T) {
 	}
 
 	recorder := performOrderAdminRequest(t, MarkOrderPaid, http.MethodPost,
-		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)), nil)
+		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)),
+		map[string]any{"note": "已关闭补单"})
 	if recorder.Code != http.StatusConflict {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -414,6 +420,39 @@ func TestMarkOrderPaidRejectsClosedOrder(t *testing.T) {
 	}
 	if reloaded.PaidUntil != nil {
 		t.Fatalf("closed order granted entitlement: %v", reloaded.PaidUntil)
+	}
+}
+
+func TestMarkOrderPaidRequiresNote(t *testing.T) {
+	setupOrdersAdminTest(t)
+
+	share := newOrderAdminShare(t, "orders-mark-paid-note", 990, 24*60*60, nil)
+	order := mustCreatePendingOrder(t, share)
+
+	cases := []struct {
+		name    string
+		payload any
+	}{
+		{name: "empty body", payload: nil},
+		{name: "missing note", payload: map[string]any{}},
+		{name: "whitespace note", payload: map[string]any{"note": "   "}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			recorder := performOrderAdminRequest(t, MarkOrderPaid, http.MethodPost,
+				"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)), tc.payload)
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("status=%d body=%s, want 400", recorder.Code, recorder.Body.String())
+			}
+		})
+	}
+
+	stored, err := models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if stored.Status != models.OrderStatusPending {
+		t.Fatalf("status=%q, want pending", stored.Status)
 	}
 }
 

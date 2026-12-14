@@ -212,6 +212,7 @@ func preparePaymentSettings(req paymentSettingPayload) (epayv2.Config, string, e
 		MerchantPrivateKey: privateKey,
 		PlatformPublicKey:  strings.TrimSpace(req.PlatformPublicKey),
 		PublicBaseURL:      strings.TrimSpace(req.PublicBaseURL),
+		PaymentType:        paymentSettingValue(existing, paymentSettingPaymentType),
 	}
 	if req.PaymentType != nil {
 		cfg.PaymentType = strings.TrimSpace(*req.PaymentType)

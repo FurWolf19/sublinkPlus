@@ -122,6 +122,39 @@ func TestUpdatePaymentSettingsKeepsExistingPrivateKey(t *testing.T) {
 	}
 }
 
+func TestUpdatePaymentSettingsPaymentTypePreserveAndClear(t *testing.T) {
+	setupSettingAPITestDB(t)
+	usePaymentTestEncryptionKey(t)
+
+	merchant, platform := configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "alipay")
+
+	payload := map[string]any{
+		"api_url":              "https://pay.example.com",
+		"pid":                  "1001",
+		"merchant_private_key": merchant.PrivateBase64,
+		"platform_public_key":  platform.PublicBase64,
+		"public_base_url":      "https://sub.example.com",
+	}
+	recorder := performJSONRequest(t, UpdatePaymentSettings, http.MethodPost, payload)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("omitted payment_type status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	data := decodePaymentSettings(t, performJSONRequest(t, GetPaymentSettings, http.MethodGet, nil))
+	if data.PaymentType != "alipay" {
+		t.Fatalf("omitted payment_type cleared value: %q", data.PaymentType)
+	}
+
+	payload["payment_type"] = ""
+	recorder = performJSONRequest(t, UpdatePaymentSettings, http.MethodPost, payload)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("explicit empty payment_type status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	data = decodePaymentSettings(t, performJSONRequest(t, GetPaymentSettings, http.MethodGet, nil))
+	if data.PaymentType != "" {
+		t.Fatalf("explicit empty payment_type did not clear value: %q", data.PaymentType)
+	}
+}
+
 func TestUpdatePaymentSettingsRejectsInvalidWithoutPartialWrite(t *testing.T) {
 	setupSettingAPITestDB(t)
 	usePaymentTestEncryptionKey(t)

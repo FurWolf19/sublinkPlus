@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -12,9 +12,34 @@ import (
 
 	"sublink/database"
 	"sublink/models"
+
+	"github.com/gin-gonic/gin"
 )
 
-var payStartPathPattern = regexp.MustCompile(`/pay/start/([A-Za-z0-9._\-|]+)/([A-Za-z0-9_-]+)`)
+func payStartFormRequest(t *testing.T, token string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	gin.SetMode(gin.TestMode)
+	form := url.Values{"token": {token}}
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/pay/start", strings.NewReader(form.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	recorder := httptest.NewRecorder()
+	ginContext, _ := gin.CreateTestContext(recorder)
+	ginContext.Request = request
+	PayStart(ginContext)
+	return recorder
+}
+
+func returnTokenFromSubmitBody(t *testing.T, body string) string {
+	t.Helper()
+
+	returnURL := parseSubmitFields(t, body).Get("return_url")
+	index := strings.LastIndex(returnURL, "/")
+	if index < 0 || index == len(returnURL)-1 {
+		t.Fatalf("submit form has no return_url token: %q", returnURL)
+	}
+	return returnURL[index+1:]
+}
 
 func newPaidGateShare(t *testing.T, token string, priceCents, durationSeconds int64, paidUntil *time.Time) *models.SubscriptionShare {
 	t.Helper()
@@ -76,6 +101,65 @@ func TestPaidGateActiveBeatsConfigError(t *testing.T) {
 	}
 }
 
+func TestPaidGateActiveIgnoresLegacyExpireAt(t *testing.T) {
+	setupClientsAPITestDB(t)
+
+	legacyExpiredAt := time.Now().Add(-time.Hour)
+	paidUntil := time.Now().Add(time.Hour)
+
+	uniformToken := "paid-gate-legacy-expire-unlimited"
+	newGateShare(t, gateShareOptions{Token: uniformToken, ExpireAt: &legacyExpiredAt, LinkName: "Legacy Expire Unlimited"})
+	uniformShare := setShareBillingFields(t, uniformToken, models.BillingModePaid, 100, 30*24*60*60, &paidUntil)
+	recorder := gateRequest(t, http.MethodGet, "/c/?token="+uniformToken, gateClashUA)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("unlimited status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if !strings.Contains(recorder.Body.String(), "proxies:") {
+		t.Fatalf("active paid share did not render nodes: %q", recorder.Body.String())
+	}
+
+	limitedToken := "paid-gate-legacy-expire-limited"
+	limitedShare := newGateShare(t, gateShareOptions{Token: limitedToken, ExpireAt: &legacyExpiredAt, MaxDevices: 1, LinkName: "Legacy Expire Limited"})
+	setShareBillingFields(t, limitedToken, models.BillingModePaid, 100, 30*24*60*60, &paidUntil)
+	limited := deviceRequest(http.MethodGet, "/c/?token="+limitedToken+"&client=clash", "paid-legacy-device", realKaringWindowsUA)
+	if limited.Code != http.StatusOK {
+		t.Fatalf("limited status=%d body=%s", limited.Code, limited.Body.String())
+	}
+	if !strings.Contains(limited.Body.String(), "proxies:") {
+		t.Fatalf("limited paid share did not render nodes: %q", limited.Body.String())
+	}
+	if devices, err := models.ListShareDevices(limitedShare.ID); err != nil || len(devices) != 1 {
+		t.Fatalf("limited paid share device bind count=%d err=%v", len(devices), err)
+	}
+	if count := countGateOrders(t, uniformShare.ID); count != 0 {
+		t.Fatalf("active paid share created %d order(s)", count)
+	}
+}
+
+func TestPaidGateExpiredPaidRejectsLegacyFutureExpireAt(t *testing.T) {
+	setupClientsAPITestDB(t)
+
+	futureExpireAt := time.Now().Add(24 * time.Hour)
+	paidUntil := time.Now().Add(-time.Hour)
+	token := "paid-gate-expired-legacy-future"
+	newGateShare(t, gateShareOptions{Token: token, ExpireAt: &futureExpireAt, LinkName: "Paid Expired Legacy Future"})
+	share := setShareBillingFields(t, token, models.BillingModePaid, 100, 30*24*60*60, &paidUntil)
+
+	recorder := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if !strings.Contains(recorder.Body.String(), "已到期") {
+		t.Fatalf("body=%q, want expired page", recorder.Body.String())
+	}
+	if strings.Contains(recorder.Body.String(), "proxies:") {
+		t.Fatal("expired paid share leaked nodes because legacy expire_at is in the future")
+	}
+	if count := countGateOrders(t, share.ID); count != 0 {
+		t.Fatalf("expired paid share created %d order(s)", count)
+	}
+}
+
 func TestPaidGateUnpaidShowsPaymentPage(t *testing.T) {
 	setupClientsAPITestDB(t)
 	usePaymentTestEncryptionKey(t)
@@ -93,18 +177,62 @@ func TestPaidGateUnpaidShowsPaymentPage(t *testing.T) {
 	assertGateSecurityHeaders(t, recorder, "unpaid payment page")
 
 	body := recorder.Body.String()
-	for _, want := range []string{"¥1.00", "30 天", `method="post"`, "/pay/start/"} {
+	for _, want := range []string{"¥1.00", "30 天", `method="post"`, `action="/pay/start"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("payload missing %q: %q", want, body)
 		}
 	}
-	if strings.Contains(body, token) {
-		t.Fatal("payment page echoes the subscription token")
+	if !strings.Contains(body, `name="token" value="`+token+`"`) {
+		t.Fatalf("payment page missing hidden token field: %q", body)
 	}
 	if strings.Contains(body, "ss://") {
 		t.Fatal("payment page leaks nodes")
 	}
+	if count := countGateOrders(t, share.ID); count != 0 {
+		t.Fatalf("GET payment page created %d order(s), want 0", count)
+	}
+}
 
+func TestPaidGateGetAndHeadDoNotCreateOrder(t *testing.T) {
+	setupClientsAPITestDB(t)
+	usePaymentTestEncryptionKey(t)
+	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
+
+	token := "paid-gate-render-no-write"
+	share := newPaidGateShare(t, token, 100, 30*24*60*60, nil)
+
+	for range 2 {
+		recorder := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
+		if recorder.Code != http.StatusForbidden {
+			t.Fatalf("GET status=%d body=%s", recorder.Code, recorder.Body.String())
+		}
+		assertHTMLContentType(t, recorder, "GET payment page")
+	}
+	head := gateRequest(t, http.MethodHead, "/c/?token="+token, gateBrowserUA)
+	if head.Code != http.StatusForbidden || head.Body.Len() != 0 {
+		t.Fatalf("HEAD status=%d body=%q", head.Code, head.Body.String())
+	}
+	if count := countGateOrders(t, share.ID); count != 0 {
+		t.Fatalf("GET/HEAD /c created %d order(s), want 0", count)
+	}
+	reloaded, err := models.GetSubscriptionShareByID(share.ID)
+	if err != nil {
+		t.Fatalf("reload share: %v", err)
+	}
+	if reloaded.AccessCount != 0 {
+		t.Fatalf("unpaid GET/HEAD updated access_count=%d", reloaded.AccessCount)
+	}
+
+	started := payStartFormRequest(t, token)
+	if started.Code != http.StatusOK {
+		t.Fatalf("POST /pay/start status=%d body=%s", started.Code, started.Body.String())
+	}
+	if !strings.Contains(started.Body.String(), `action="https://pay.example.com/api/pay/submit"`) {
+		t.Fatalf("POST /pay/start did not return gateway form: %q", started.Body.String())
+	}
+	if strings.Contains(started.Body.String(), token) {
+		t.Fatal("submit form leaks the subscription token")
+	}
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("order count=%d, want 1", count)
 	}
@@ -115,16 +243,16 @@ func TestPaidGateUnpaidShowsPaymentPage(t *testing.T) {
 	if order.AmountCents != 100 || order.DurationSeconds != 30*24*60*60 {
 		t.Fatalf("snapshot amount=%d duration=%d", order.AmountCents, order.DurationSeconds)
 	}
-
-	match := payStartPathPattern.FindStringSubmatch(body)
-	if len(match) != 3 {
-		t.Fatalf("payment page has no /pay/start path: %q", body)
+	if order.CheckoutAt == nil {
+		t.Fatal("POST /pay/start did not set checkout_at")
 	}
-	if match[1] != order.OutTradeNo {
-		t.Fatalf("start path order=%q, want %q", match[1], order.OutTradeNo)
+	fields := parseSubmitFields(t, started.Body.String())
+	if fields.Get("out_trade_no") != order.OutTradeNo {
+		t.Fatalf("out_trade_no=%q, want %q", fields.Get("out_trade_no"), order.OutTradeNo)
 	}
-	if !order.VerifyReturnToken(match[2]) {
-		t.Fatal("start path return token does not match the stored hash")
+	returnToken := returnTokenFromSubmitBody(t, started.Body.String())
+	if !order.VerifyReturnToken(returnToken) {
+		t.Fatal("submit return token does not match the stored hash")
 	}
 }
 
@@ -136,29 +264,89 @@ func TestPaidGateUnpaidReusesPendingOrder(t *testing.T) {
 	token := "paid-gate-reuse-pending"
 	share := newPaidGateShare(t, token, 990, 30*24*60*60, nil)
 
-	first := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
-	second := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
-	if first.Code != http.StatusForbidden || second.Code != http.StatusForbidden {
-		t.Fatalf("status=%d/%d", first.Code, second.Code)
+	first := payStartFormRequest(t, token)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first POST status=%d body=%s", first.Code, first.Body.String())
 	}
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("order count=%d, want 1", count)
 	}
-
 	order := mustPendingGateOrder(t, share.ID)
-	firstMatch := payStartPathPattern.FindStringSubmatch(first.Body.String())
-	secondMatch := payStartPathPattern.FindStringSubmatch(second.Body.String())
-	if len(firstMatch) != 3 || len(secondMatch) != 3 {
-		t.Fatal("payment page missing start path")
+	firstToken := returnTokenFromSubmitBody(t, first.Body.String())
+	if !order.VerifyReturnToken(firstToken) {
+		t.Fatal("first return token does not verify")
 	}
-	if firstMatch[1] != order.OutTradeNo || secondMatch[1] != order.OutTradeNo {
-		t.Fatal("reused pending order changed out_trade_no")
+	if order.CheckoutAt == nil {
+		t.Fatal("first POST did not set checkout_at")
 	}
-	if firstMatch[2] == secondMatch[2] {
-		t.Fatal("expected the return token to be rotated on reuse")
+	checkoutAt := *order.CheckoutAt
+	hashBefore := order.ReturnTokenHash
+
+	get := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
+	if get.Code != http.StatusForbidden {
+		t.Fatalf("GET status=%d body=%s", get.Code, get.Body.String())
 	}
-	if !order.VerifyReturnToken(secondMatch[2]) {
-		t.Fatal("rotated return token does not match the stored hash")
+	if !strings.Contains(get.Body.String(), "等待支付确认") {
+		t.Fatalf("GET body=%q, want pending page", get.Body.String())
+	}
+	stored, err := models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if stored.ReturnTokenHash != hashBefore {
+		t.Fatal("GET /c rotated the return token")
+	}
+	if stored.CheckoutAt == nil || !stored.CheckoutAt.Equal(checkoutAt) {
+		t.Fatalf("GET /c changed checkout_at: %v -> %v", checkoutAt, stored.CheckoutAt)
+	}
+
+	second := payStartFormRequest(t, token)
+	if second.Code != http.StatusForbidden {
+		t.Fatalf("second POST status=%d body=%s", second.Code, second.Body.String())
+	}
+	if !strings.Contains(second.Body.String(), "等待支付确认") {
+		t.Fatalf("second POST body=%q, want pending page", second.Body.String())
+	}
+	if strings.Contains(second.Body.String(), "/api/pay/submit") {
+		t.Fatal("already checked out order produced another submit form")
+	}
+	if count := countGateOrders(t, share.ID); count != 1 {
+		t.Fatalf("order count=%d, want 1", count)
+	}
+	stored, err = models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order after second POST: %v", err)
+	}
+	if stored.ReturnTokenHash != hashBefore {
+		t.Fatal("repeated POST rotated the return token")
+	}
+	if stored.CheckoutAt == nil || !stored.CheckoutAt.Equal(checkoutAt) {
+		t.Fatalf("repeated POST changed checkout_at: %v -> %v", checkoutAt, stored.CheckoutAt)
+	}
+
+	params := payStartParams(order, firstToken)
+	returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", params)
+	if returned.Code != http.StatusOK {
+		t.Fatalf("PayReturn status=%d body=%s", returned.Code, returned.Body.String())
+	}
+	if !strings.Contains(returned.Body.String(), "等待支付确认") {
+		t.Fatalf("PayReturn body=%q, want pending page", returned.Body.String())
+	}
+	if !strings.Contains(returned.Body.String(), "/pay/status/"+order.OutTradeNo+"/"+firstToken) {
+		t.Fatalf("PayReturn pending page missing status path: %q", returned.Body.String())
+	}
+
+	status := performPaymentRouteRequest(t, PayStatus, http.MethodGet, "/pay/status", params)
+	if status.Code != http.StatusOK {
+		t.Fatalf("PayStatus status=%d body=%s", status.Code, status.Body.String())
+	}
+	var pending struct {
+		Status string `json:"status"`
+		Paid   bool   `json:"paid"`
+	}
+	decodePayStatus(t, status.Body.Bytes(), &pending)
+	if pending.Status != models.OrderStatusPending || pending.Paid {
+		t.Fatalf("pending status=%+v", pending)
 	}
 }
 
@@ -170,9 +358,9 @@ func TestPaidGateExpiredPendingOrderIsRecreated(t *testing.T) {
 	token := "paid-gate-expired-pending"
 	share := newPaidGateShare(t, token, 500, 24*60*60, nil)
 
-	first := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
-	if first.Code != http.StatusForbidden {
-		t.Fatalf("first status=%d body=%s", first.Code, first.Body.String())
+	first := payStartFormRequest(t, token)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first POST status=%d body=%s", first.Code, first.Body.String())
 	}
 	oldOrder := mustPendingGateOrder(t, share.ID)
 
@@ -182,9 +370,27 @@ func TestPaidGateExpiredPendingOrderIsRecreated(t *testing.T) {
 		t.Fatalf("expire order: %v", err)
 	}
 
-	second := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
-	if second.Code != http.StatusForbidden {
-		t.Fatalf("second status=%d body=%s", second.Code, second.Body.String())
+	get := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
+	if get.Code != http.StatusForbidden {
+		t.Fatalf("GET status=%d body=%s", get.Code, get.Body.String())
+	}
+	if !strings.Contains(get.Body.String(), "前往支付") {
+		t.Fatalf("GET body=%q, want payment page", get.Body.String())
+	}
+	if count := countGateOrders(t, share.ID); count != 1 {
+		t.Fatalf("GET /c changed order count to %d", count)
+	}
+	storedOld, err := models.GetSubscriptionOrderByID(oldOrder.ID)
+	if err != nil {
+		t.Fatalf("reload old order after GET: %v", err)
+	}
+	if storedOld.Status != models.OrderStatusPending {
+		t.Fatalf("GET /c mutated expired order status to %q", storedOld.Status)
+	}
+
+	second := payStartFormRequest(t, token)
+	if second.Code != http.StatusOK {
+		t.Fatalf("second POST status=%d body=%s", second.Code, second.Body.String())
 	}
 	if count := countGateOrders(t, share.ID); count != 2 {
 		t.Fatalf("order count=%d, want 2", count)
@@ -201,6 +407,9 @@ func TestPaidGateExpiredPendingOrderIsRecreated(t *testing.T) {
 	if newOrder.ID == oldOrder.ID {
 		t.Fatal("expired pending order was reused")
 	}
+	if newOrder.CheckoutAt == nil {
+		t.Fatal("new order did not record checkout_at")
+	}
 }
 
 func TestPaidGateConfirmingOrderShowsPendingPage(t *testing.T) {
@@ -215,10 +424,11 @@ func TestPaidGateConfirmingOrderShowsPendingPage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create order: %v", err)
 	}
-	checkedAt := time.Now().Add(-time.Minute)
+	checkedAt := time.Now().Add(-11 * time.Minute)
 	if err := order.MarkCheckoutAt(checkedAt); err != nil {
 		t.Fatalf("mark checkout: %v", err)
 	}
+	hashBefore := order.ReturnTokenHash
 
 	recorder := gateRequest(t, http.MethodGet, "/c/?token="+token, gateBrowserUA)
 	if recorder.Code != http.StatusForbidden {
@@ -231,8 +441,11 @@ func TestPaidGateConfirmingOrderShowsPendingPage(t *testing.T) {
 	if strings.Contains(body, `method="post"`) || strings.Contains(body, "¥") {
 		t.Fatalf("pending page shows payment affordance: %q", body)
 	}
-	if !strings.Contains(body, "/pay/status/") {
-		t.Fatalf("pending page has no status poll URL: %q", body)
+	if !strings.Contains(body, `id="refresh-button"`) {
+		t.Fatalf("pending page has no manual refresh button: %q", body)
+	}
+	if strings.Contains(body, "setInterval") {
+		t.Fatalf("pending page still auto-polls: %q", body)
 	}
 
 	stored, err := models.GetSubscriptionOrderByID(order.ID)
@@ -244,6 +457,9 @@ func TestPaidGateConfirmingOrderShowsPendingPage(t *testing.T) {
 	}
 	if stored.CheckoutAt == nil || !stored.CheckoutAt.Equal(checkedAt.UTC()) {
 		t.Fatalf("checkout_at changed: %v", stored.CheckoutAt)
+	}
+	if stored.ReturnTokenHash != hashBefore {
+		t.Fatal("GET /c rotated the return token")
 	}
 }
 
@@ -262,7 +478,7 @@ func TestPaidGatePaidExpiredWithoutRenewalShowsExpiredPage(t *testing.T) {
 	if !strings.Contains(body, "已到期") {
 		t.Fatalf("body=%q, want expired page", body)
 	}
-	if strings.Contains(body, "/pay/start/") {
+	if strings.Contains(body, `action="/pay/start"`) {
 		t.Fatal("expired page has a payment button")
 	}
 	if count := countGateOrders(t, share.ID); count != 0 {
@@ -287,7 +503,7 @@ func TestPaidGatePaidExpiredWithPublicPendingStillExpired(t *testing.T) {
 	if !strings.Contains(recorder.Body.String(), "已到期") {
 		t.Fatalf("body=%q, want expired page", recorder.Body.String())
 	}
-	if strings.Contains(recorder.Body.String(), "/pay/start/") {
+	if strings.Contains(recorder.Body.String(), `action="/pay/start"`) {
 		t.Fatal("public pending order unlocked the payment page for an expired share")
 	}
 	if count := countGateOrders(t, share.ID); count != 1 {
@@ -314,7 +530,7 @@ func TestPaidGatePaidExpiredWithAdminRenewalShowsPaymentPage(t *testing.T) {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 	body := recorder.Body.String()
-	for _, want := range []string{"¥5.00", "1 天", "/pay/start/"} {
+	for _, want := range []string{"¥5.00", "1 天", `action="/pay/start"`, `name="token" value="` + token + `"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body missing %q: %q", want, body)
 		}
@@ -334,6 +550,9 @@ func TestPaidGatePaidExpiredWithAdminRenewalShowsPaymentPage(t *testing.T) {
 	if order.Status != models.OrderStatusPending || order.Source != models.OrderSourceAdminRenewal {
 		t.Fatalf("order status=%q source=%q", order.Status, order.Source)
 	}
+	if order.CheckoutAt != nil || order.ReturnTokenHash != "" {
+		t.Fatalf("GET /c mutated renewal order: checkout_at=%v hash=%q", order.CheckoutAt, order.ReturnTokenHash)
+	}
 }
 
 func TestPaidGatePaidExpiredRenewalWithInvalidConfigIs503(t *testing.T) {
@@ -352,7 +571,7 @@ func TestPaidGatePaidExpiredRenewalWithInvalidConfigIs503(t *testing.T) {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 	assertNoSubscriptionLeak(t, recorder, token, "expired renewal bad config")
-	if strings.Contains(recorder.Body.String(), "/pay/start/") {
+	if strings.Contains(recorder.Body.String(), `action="/pay/start"`) || strings.Contains(recorder.Body.String(), `name="token"`) {
 		t.Fatal("503 page leaked a payment link")
 	}
 	order, err := models.GetSubscriptionOrderByID(renewal.ID)
@@ -431,7 +650,17 @@ func TestPaidGateUnpaidDoesNotCallSubStore(t *testing.T) {
 	if got := atomic.LoadInt32(&calls); got != 0 {
 		t.Fatalf("unpaid paid share reached Sub-Store %d time(s)", got)
 	}
-	assertNoSubscriptionLeak(t, recorder, token, "unpaid paid share")
+	body := recorder.Body.String()
+	for _, marker := range []string{"ss://", "proxies:", "[Proxy]"} {
+		if strings.Contains(body, marker) {
+			t.Fatalf("unpaid paid share leaked %q: %q", marker, body)
+		}
+	}
+	for _, header := range []string{"subscription-userinfo", "profile-update-interval", "Content-Disposition"} {
+		if value := recorder.Header().Get(header); value != "" {
+			t.Fatalf("unpaid paid share leaked header %s=%q", header, value)
+		}
+	}
 }
 
 func TestPaidGateDisabledShareCreatesNoOrder(t *testing.T) {
@@ -493,8 +722,8 @@ func TestPaidGateHeadHasNoBody(t *testing.T) {
 	if get.Code != head.Code {
 		t.Fatalf("GET status=%d, HEAD status=%d", get.Code, head.Code)
 	}
-	if count := countGateOrders(t, share.ID); count != 1 {
-		t.Fatalf("order count=%d, want 1", count)
+	if count := countGateOrders(t, share.ID); count != 0 {
+		t.Fatalf("GET/HEAD order count=%d, want 0", count)
 	}
 }
 

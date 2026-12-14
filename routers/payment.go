@@ -17,7 +17,8 @@ func Payment(r *gin.Engine) {
 	}
 
 	// 公开支付流程：付款页提交、网关回跳与状态轮询都不需要登录。
-	// 访问凭据是订单的返回票据，订单本身只能用 out_trade_no 定位。
+	// 新付款页用表单 token 在本地建单/复单；旧带票据路径保留兼容。
+	r.POST("/pay/start", api.PayStart)
 	r.POST("/pay/start/:out_trade_no/:return_token", api.PayStart)
 	r.GET("/pay/return/:out_trade_no/:return_token", api.PayReturn)
 	r.GET("/pay/status/:out_trade_no/:return_token", api.PayStatus)

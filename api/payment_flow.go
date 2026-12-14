@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"sublink/models"
@@ -61,10 +62,130 @@ func paidShareToken(shareID int) (string, error) {
 	return share.Token, nil
 }
 
-// PayStart 处理付款页上的 POST：校验订单与票据，重新签名并输出自动提交表单。
-// 表单只带订单相关字段，订阅 token 不出现在网关参数里。
+// PayStart 处理付款页上的 POST。
+// 新流程提交表单 token，由本地创建或复用订单后输出网关自动提交表单；
+// 旧路径 /pay/start/:out_trade_no/:return_token 保留兼容。
 func PayStart(c *gin.Context) {
-	order, err := loadOrderWithReturnToken(c.Param("out_trade_no"), c.Param("return_token"))
+	if c.Param("return_token") != "" || c.Param("out_trade_no") != "" {
+		payStartWithReturnToken(c, c.Param("out_trade_no"), c.Param("return_token"))
+		return
+	}
+	payStartWithShareToken(c)
+}
+
+func payStartWithShareToken(c *gin.Context) {
+	token := strings.TrimSpace(c.PostForm("token"))
+	if token == "" {
+		writeAccessErrorPage(c, http.StatusBadRequest, "请求无效", "缺少订阅令牌。")
+		return
+	}
+	share, err := models.GetSubscriptionShareByToken(token)
+	if err != nil {
+		if !models.IsShareNotFoundError(err) {
+			writeShareAccessError(c, err)
+			return
+		}
+		writeAccessErrorPage(c, http.StatusNotFound, "分享链接无效", "该订阅链接不存在或已被删除。")
+		return
+	}
+	if !share.Enabled {
+		writeAccessErrorPage(c, http.StatusForbidden, "分享链接已失效", "分享者已停用该订阅链接。")
+		return
+	}
+	if share.BillingMode != models.BillingModePaid {
+		writeAccessErrorPage(c, http.StatusNotFound, "分享链接无效", "该订阅链接不存在或已被删除。")
+		return
+	}
+
+	now := time.Now()
+	if share.PaidUntil != nil && share.PaidUntil.After(now) {
+		writePaymentPage(c, http.StatusOK, "success.html", paidOrderPageData(share.Token))
+		return
+	}
+
+	order, reusable, err := reusablePendingOrder(share.ID, now)
+	if err != nil {
+		utils.Error("查询待支付订单失败: %v", err)
+		unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
+		return
+	}
+	if share.PaidUntil != nil {
+		if !reusable || order.Source != models.OrderSourceAdminRenewal {
+			expirePaymentPage(c)
+			return
+		}
+	}
+
+	if !reusable {
+		signer, _, signerErr := newEpaySigner()
+		if signerErr != nil {
+			utils.Warn("支付配置不可用，无法发起支付: %v", signerErr)
+			unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
+			return
+		}
+		if order != nil {
+			if closeErr := order.Close(); closeErr != nil && !errors.Is(closeErr, models.ErrOrderStateConflict) {
+				utils.Warn("关闭过期待支付订单失败: %v", closeErr)
+			}
+		}
+		created, returnToken, createErr := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
+		switch {
+		case createErr == nil:
+			if markErr := created.MarkCheckoutAt(now); markErr != nil && !errors.Is(markErr, models.ErrOrderStateConflict) {
+				utils.Warn("记录收银台时间失败: %v", markErr)
+			}
+			writePayStartSubmit(c, signer, created, returnToken)
+			return
+		case errors.Is(createErr, models.ErrPendingOrderExists):
+			pending, findErr := models.GetPendingSubscriptionOrderByShareID(share.ID)
+			if findErr != nil {
+				utils.Error("复用待支付订单失败: %v", findErr)
+				unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
+				return
+			}
+			order = pending
+		case errors.Is(createErr, models.ErrOrderBillingInvalid):
+			unavailablePaymentPage(c, "该订阅的计费配置无效，请联系管理员。")
+			return
+		default:
+			utils.Error("创建待支付订单失败: %v", createErr)
+			unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
+			return
+		}
+	}
+
+	if order.CheckoutAt != nil {
+		// 已进入过收银台：不轮换票据、不重建订单，只展示确认中。
+		writePendingPaymentPage(c, share.Token, order, "")
+		return
+	}
+
+	signer, _, signerErr := newEpaySigner()
+	if signerErr != nil {
+		utils.Warn("支付配置不可用，无法发起支付: %v", signerErr)
+		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
+		return
+	}
+	returnToken, rotateErr := order.RotateReturnToken()
+	if rotateErr != nil {
+		if errors.Is(rotateErr, models.ErrOrderStateConflict) {
+			if pending, findErr := models.GetPendingSubscriptionOrderByShareID(share.ID); findErr == nil {
+				writePendingPaymentPage(c, share.Token, pending, "")
+				return
+			}
+		}
+		utils.Error("生成返回票据失败: %v", rotateErr)
+		unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
+		return
+	}
+	if markErr := order.MarkCheckoutAt(now); markErr != nil && !errors.Is(markErr, models.ErrOrderStateConflict) {
+		utils.Warn("记录收银台时间失败: %v", markErr)
+	}
+	writePayStartSubmit(c, signer, order, returnToken)
+}
+
+func payStartWithReturnToken(c *gin.Context, outTradeNo, returnToken string) {
+	order, err := loadOrderWithReturnToken(outTradeNo, returnToken)
 	if err != nil {
 		writeOrderLoadError(c, err)
 		return
@@ -81,7 +202,7 @@ func PayStart(c *gin.Context) {
 		writePaymentPage(c, http.StatusOK, "success.html", paidOrderPageData(token))
 		return
 	case models.OrderStatusPending:
-		// 继续下面的签名流程。
+		// 继续下面的流程。
 	default:
 		writeFailedPaymentPage(c, "订单已关闭，请重新打开订阅链接发起支付。")
 		return
@@ -94,6 +215,15 @@ func PayStart(c *gin.Context) {
 		writeFailedPaymentPage(c, "订单已过期，请重新打开订阅链接发起支付。")
 		return
 	}
+	if order.CheckoutAt != nil {
+		token, shareErr := paidShareToken(order.ShareID)
+		if shareErr != nil {
+			writeOrderLoadError(c, shareErr)
+			return
+		}
+		writePendingPaymentPage(c, token, order, returnToken)
+		return
+	}
 
 	signer, _, err := newEpaySigner()
 	if err != nil {
@@ -101,13 +231,19 @@ func PayStart(c *gin.Context) {
 		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
 		return
 	}
+	if err := order.MarkCheckoutAt(now); err != nil && !errors.Is(err, models.ErrOrderStateConflict) {
+		utils.Warn("记录收银台时间失败: %v", err)
+	}
+	writePayStartSubmit(c, signer, order, returnToken)
+}
 
+func writePayStartSubmit(c *gin.Context, signer *epayv2.Signer, order *models.SubscriptionOrder, returnToken string) {
 	params, err := signer.BuildSubmitParams(epayv2.SubmitRequest{
 		OutTradeNo: order.OutTradeNo,
 		Name:       fmt.Sprintf("订阅服务 %d 天", paymentDurationDays(order.DurationSeconds)),
 		MoneyCents: order.AmountCents,
 		NotifyPath: paymentNotifyPath,
-		ReturnPath: paymentReturnPath(order.OutTradeNo, c.Param("return_token")),
+		ReturnPath: paymentReturnPath(order.OutTradeNo, returnToken),
 	})
 	if err != nil {
 		utils.Error("构建支付表单失败: %v", err)
@@ -120,11 +256,6 @@ func PayStart(c *gin.Context) {
 		utils.Error("构建支付网关地址失败: %v", err)
 		unavailablePaymentPage(c, "支付请求构造失败，请联系管理员。")
 		return
-	}
-
-	// 记录进入收银台的时间，订阅链接再次打开时显示“确认中”而不是重复付款。
-	if err := order.MarkCheckoutAt(now); err != nil && !errors.Is(err, models.ErrOrderStateConflict) {
-		utils.Warn("记录收银台时间失败: %v", err)
 	}
 
 	writePaymentPage(c, http.StatusOK, "submit.html", payment.PageData{
@@ -177,12 +308,8 @@ func PayReturn(c *gin.Context) {
 			writeFailedPaymentPage(c, "订单已过期，请重新打开订阅链接发起支付。")
 			return
 		}
-		writePaymentPage(c, http.StatusOK, "pending.html", payment.PageData{
-			Title:     "等待支付确认",
-			Heading:   "等待支付确认",
-			Message:   "正在确认支付结果，请稍候。",
-			StatusURL: paymentStatusPath(order.OutTradeNo, c.Param("return_token")),
-		})
+		shareToken, _ := paidShareToken(order.ShareID)
+		writePendingPaymentPageWithStatus(c, http.StatusOK, shareToken, order, c.Param("return_token"))
 	default:
 		writeFailedPaymentPage(c, "订单已关闭，未完成支付。")
 	}

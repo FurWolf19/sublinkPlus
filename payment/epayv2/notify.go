@@ -47,7 +47,7 @@ func (n Notification) TimestampUnix() (int64, error) {
 }
 
 // 通知必须先通过这些字段的检查，才会进入验签；缺字段与验签失败因此可区分。
-var notifyRequiredFields = []string{"pid", "out_trade_no", "money"}
+var notifyRequiredFields = []string{"pid", "out_trade_no", "money", "timestamp"}
 
 // ParseNotification 解析并验证网关通知或浏览器回跳。
 //
@@ -71,6 +71,9 @@ func (s *Signer) ParseNotification(values url.Values) (Notification, error) {
 		if strings.TrimSpace(values.Get(field)) == "" {
 			return Notification{}, fmt.Errorf("%w: %s", ErrMissingField, field)
 		}
+	}
+	if _, err := strconv.ParseInt(strings.TrimSpace(values.Get("timestamp")), 10, 64); err != nil {
+		return Notification{}, fmt.Errorf("%w: timestamp %q", ErrInvalidField, values.Get("timestamp"))
 	}
 	if err := s.Verify(values); err != nil {
 		return Notification{}, err

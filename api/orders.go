@@ -33,7 +33,7 @@ type orderRenewRequest struct {
 	Note            string `json:"note"`
 }
 
-// orderMarkPaidRequest 是人工补单的请求体，备注可选。
+// orderMarkPaidRequest 是人工补单的请求体，备注必填。
 type orderMarkPaidRequest struct {
 	Note string `json:"note"`
 }
@@ -58,6 +58,20 @@ func currentOperatorID(c *gin.Context) int {
 		return 0
 	}
 	return user.ID
+}
+
+// currentOperatorName 返回记录到订单 operator 字段的操作人标识。
+// AuthToken 对 API Key 也会解析出用户名；找不到用户名时退回 api-key。
+func currentOperatorName(c *gin.Context) string {
+	if usernameValue, exists := c.Get("username"); exists {
+		if username, ok := usernameValue.(string); ok && strings.TrimSpace(username) != "" {
+			return strings.TrimSpace(username)
+		}
+	}
+	if strings.TrimSpace(c.GetHeader("X-API-Key")) != "" {
+		return "api-key"
+	}
+	return ""
 }
 
 // parseOrderID 解析路径中的订单主键，非法时直接回 400。
@@ -200,6 +214,15 @@ func MarkOrderPaid(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"code": http.StatusBadRequest, "msg": "参数错误: " + err.Error()})
 		return
 	}
+	note := strings.TrimSpace(req.Note)
+	if note == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"code": http.StatusBadRequest, "msg": "备注 note 不能为空"})
+		return
+	}
+	if len([]rune(note)) > 255 {
+		c.JSON(http.StatusBadRequest, gin.H{"code": http.StatusBadRequest, "msg": "备注最多 255 字"})
+		return
+	}
 
 	order, err := models.GetSubscriptionOrderByID(id)
 	if err != nil {
@@ -207,7 +230,7 @@ func MarkOrderPaid(c *gin.Context) {
 		return
 	}
 
-	alreadyPaid, err := order.ConfirmPaidManually(currentOperatorID(c), req.Note, time.Now())
+	alreadyPaid, err := order.ConfirmPaidManually(currentOperatorID(c), currentOperatorName(c), note, time.Now())
 	if err != nil {
 		writeOrderError(c, err)
 		return

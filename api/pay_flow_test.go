@@ -95,12 +95,7 @@ func TestPayStartBuildsSignedSubmitForm(t *testing.T) {
 	merchant, _ := configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
 
 	share := newPaidGateShare(t, "pay-start-form", 1990, 30*24*60*60, nil)
-	order, returnToken, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
-	if err != nil {
-		t.Fatalf("create order: %v", err)
-	}
-
-	recorder := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", payStartParams(order, returnToken))
+	recorder := payStartFormRequest(t, share.Token)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -119,6 +114,8 @@ func TestPayStartBuildsSignedSubmitForm(t *testing.T) {
 		t.Fatal("submit form leaks the subscription token")
 	}
 
+	order := mustPendingGateOrder(t, share.ID)
+	returnToken := returnTokenFromSubmitBody(t, body)
 	values := parseSubmitFields(t, body)
 	for _, key := range []string{"pid", "out_trade_no", "notify_url", "return_url", "name", "money", "timestamp", "sign_type", "sign"} {
 		if values.Get(key) == "" {
@@ -156,6 +153,9 @@ func TestPayStartBuildsSignedSubmitForm(t *testing.T) {
 	if stored.CheckoutAt == nil {
 		t.Fatal("pay start did not record checkout_at")
 	}
+	if !stored.VerifyReturnToken(returnToken) {
+		t.Fatal("submit return token does not match stored hash")
+	}
 }
 
 func TestPayStartIncludesConfiguredPaymentType(t *testing.T) {
@@ -163,12 +163,10 @@ func TestPayStartIncludesConfiguredPaymentType(t *testing.T) {
 	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "alipay")
 
 	share := newPaidGateShare(t, "pay-start-type", 500, 24*60*60, nil)
-	order, returnToken, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
-	if err != nil {
-		t.Fatalf("create order: %v", err)
+	recorder := payStartFormRequest(t, share.Token)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
-
-	recorder := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", payStartParams(order, returnToken))
 	values := parseSubmitFields(t, recorder.Body.String())
 	if values.Get("type") != "alipay" {
 		t.Fatalf("type=%q, want alipay", values.Get("type"))
@@ -177,43 +175,53 @@ func TestPayStartIncludesConfiguredPaymentType(t *testing.T) {
 
 func TestPayStartRejectsWrongToken(t *testing.T) {
 	setupPayFlowTest(t)
+
+	cases := []struct {
+		name   string
+		token  string
+		status int
+	}{
+		{name: "unknown token", token: "pay-start-unknown", status: http.StatusNotFound},
+		{name: "missing token", token: "", status: http.StatusBadRequest},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			recorder := payStartFormRequest(t, tc.token)
+			if recorder.Code != tc.status {
+				t.Fatalf("status=%d body=%s, want %d", recorder.Code, recorder.Body.String(), tc.status)
+			}
+			if strings.Contains(recorder.Body.String(), "merchant") {
+				t.Fatal("error page leaks config")
+			}
+		})
+	}
+}
+
+func TestPayStartLegacyRouteCompatibility(t *testing.T) {
+	setupPayFlowTest(t)
 	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
 
-	share := newPaidGateShare(t, "pay-start-wrong-token", 500, 24*60*60, nil)
+	share := newPaidGateShare(t, "pay-start-legacy-route", 500, 24*60*60, nil)
 	order, returnToken, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
 	if err != nil {
 		t.Fatalf("create order: %v", err)
 	}
 
-	cases := []struct {
-		name   string
-		params gin.Params
-	}{
-		{
-			name: "wrong token",
-			params: gin.Params{
-				{Key: "out_trade_no", Value: order.OutTradeNo},
-				{Key: "return_token", Value: returnToken + "x"},
-			},
-		},
-		{
-			name: "unknown order",
-			params: gin.Params{
-				{Key: "out_trade_no", Value: "SL-does-not-exist"},
-				{Key: "return_token", Value: returnToken},
-			},
-		},
+	recorder := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", payStartParams(order, returnToken))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			recorder := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", tc.params)
-			if recorder.Code != http.StatusNotFound {
-				t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
-			}
-			if strings.Contains(recorder.Body.String(), "merchant") {
-				t.Fatal("404 page leaks config")
-			}
-		})
+	if !strings.Contains(recorder.Body.String(), `action="https://pay.example.com/api/pay/submit"`) {
+		t.Fatalf("legacy route did not return gateway form: %q", recorder.Body.String())
+	}
+
+	wrong := gin.Params{
+		{Key: "out_trade_no", Value: order.OutTradeNo},
+		{Key: "return_token", Value: returnToken + "x"},
+	}
+	recorder = performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", wrong)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("wrong legacy token status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 }
 
@@ -222,7 +230,7 @@ func TestPayStartPaidOrderShowsSuccessPage(t *testing.T) {
 	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
 
 	share := newPaidGateShare(t, "pay-start-paid", 500, 24*60*60, nil)
-	order, returnToken, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
+	order, _, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
 	if err != nil {
 		t.Fatalf("create order: %v", err)
 	}
@@ -230,7 +238,7 @@ func TestPayStartPaidOrderShowsSuccessPage(t *testing.T) {
 		t.Fatalf("confirm paid: %v", err)
 	}
 
-	recorder := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", payStartParams(order, returnToken))
+	recorder := payStartFormRequest(t, share.Token)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -276,21 +284,12 @@ func TestPayStartConfigErrorIs503(t *testing.T) {
 	setupPayFlowTest(t)
 
 	share := newPaidGateShare(t, "pay-start-no-config", 500, 24*60*60, nil)
-	order, returnToken, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
-	if err != nil {
-		t.Fatalf("create order: %v", err)
-	}
-
-	recorder := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", payStartParams(order, returnToken))
+	recorder := payStartFormRequest(t, share.Token)
 	if recorder.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
-	stored, err := models.GetSubscriptionOrderByID(order.ID)
-	if err != nil {
-		t.Fatalf("reload order: %v", err)
-	}
-	if stored.Status != models.OrderStatusPending {
-		t.Fatalf("status=%q, want pending", stored.Status)
+	if count := countGateOrders(t, share.ID); count != 0 {
+		t.Fatalf("config error created %d order(s), want 0", count)
 	}
 }
 
@@ -314,11 +313,17 @@ func TestPayReturnPendingDoesNotGrant(t *testing.T) {
 	if !strings.Contains(body, "等待支付确认") {
 		t.Fatalf("body=%q, want pending page", body)
 	}
-	if strings.Contains(body, "/pay/start/") {
+	if strings.Contains(body, `action="/pay/start"`) || strings.Contains(body, "/api/pay/submit") {
 		t.Fatal("pending return page shows a payment button")
 	}
 	if !strings.Contains(body, "/pay/status/") {
-		t.Fatalf("pending return page has no status poll URL: %q", body)
+		t.Fatalf("pending return page has no status URL: %q", body)
+	}
+	if strings.Contains(body, "setInterval") {
+		t.Fatalf("pending return page still auto-polls: %q", body)
+	}
+	if !strings.Contains(body, `id="refresh-button"`) {
+		t.Fatalf("pending return page has no manual refresh button: %q", body)
 	}
 
 	reloaded, err := models.GetSubscriptionShareByID(share.ID)

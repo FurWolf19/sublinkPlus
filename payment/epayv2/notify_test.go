@@ -89,7 +89,7 @@ func TestParseNotificationRejectsUnsupportedSignType(t *testing.T) {
 
 func TestParseNotificationRejectsMissingRequiredFields(t *testing.T) {
 	signer := newTestSigner(t)
-	for _, field := range []string{"pid", "out_trade_no", "money"} {
+	for _, field := range []string{"pid", "out_trade_no", "money", "timestamp"} {
 		values := notifyValues(t, func(values url.Values) {
 			values.Del(field)
 		})
@@ -201,32 +201,50 @@ func TestParseNotificationFormEncodedRoundTrip(t *testing.T) {
 func TestNotificationAmountAndTimestampErrors(t *testing.T) {
 	signer := newTestSigner(t)
 
-	invalidMoney := notifyValues(t, func(values url.Values) {
-		values.Set("money", "12.345")
-	})
-	notification, err := signer.ParseNotification(invalidMoney)
-	if err != nil {
-		t.Fatalf("ParseNotification: %v", err)
+	for _, raw := range []string{"12.345", "19.901"} {
+		values := notifyValues(t, func(values url.Values) {
+			values.Set("money", raw)
+		})
+		notification, err := signer.ParseNotification(values)
+		if err != nil {
+			t.Fatalf("ParseNotification(%s): %v", raw, err)
+		}
+		requireErrorIs(t, "非零小数金额 "+raw, amountError(notification), ErrInvalidAmount)
 	}
-	requireErrorIs(t, "三位小数金额", amountError(notification), ErrInvalidAmount)
+
+	for _, tc := range []struct {
+		raw  string
+		want int64
+	}{
+		{raw: "19.900", want: 1990},
+		{raw: "19.000", want: 1900},
+		{raw: "1.0", want: 100},
+	} {
+		values := notifyValues(t, func(values url.Values) {
+			values.Set("money", tc.raw)
+		})
+		notification, err := signer.ParseNotification(values)
+		if err != nil {
+			t.Fatalf("ParseNotification(%s): %v", tc.raw, err)
+		}
+		cents, err := notification.AmountCents()
+		if err != nil {
+			t.Fatalf("AmountCents(%s): %v", tc.raw, err)
+		}
+		if cents != tc.want {
+			t.Fatalf("AmountCents(%s)=%d, want %d", tc.raw, cents, tc.want)
+		}
+	}
 
 	invalidTimestamp := notifyValues(t, func(values url.Values) {
 		values.Set("timestamp", "not-a-number")
 	})
-	notification, err = signer.ParseNotification(invalidTimestamp)
-	if err != nil {
-		t.Fatalf("ParseNotification: %v", err)
-	}
-	requireErrorIs(t, "非法时间戳", timestampError(notification), ErrInvalidField)
+	requireErrorIs(t, "非法时间戳", parseNotificationError(signer, invalidTimestamp), ErrInvalidField)
 
 	missingTimestamp := notifyValues(t, func(values url.Values) {
 		values.Del("timestamp")
 	})
-	notification, err = signer.ParseNotification(missingTimestamp)
-	if err != nil {
-		t.Fatalf("ParseNotification: %v", err)
-	}
-	requireErrorIs(t, "缺失时间戳", timestampError(notification), ErrMissingField)
+	requireErrorIs(t, "缺失时间戳", parseNotificationError(signer, missingTimestamp), ErrMissingField)
 }
 
 func TestParseNotificationRejectsMissingNotificationFields(t *testing.T) {
@@ -248,12 +266,6 @@ func parseNotificationError(signer *Signer, values url.Values) error {
 
 func amountError(notification Notification) error {
 	_, err := notification.AmountCents()
-
-	return err
-}
-
-func timestampError(notification Notification) error {
-	_, err := notification.TimestampUnix()
 
 	return err
 }

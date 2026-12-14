@@ -9,8 +9,9 @@ import (
 
 // ParseAmountCents 把元字符串转换为分。
 //
-// 接受 "1"、"1.0"、"1.00" 这类写法（统一得到 100 分），首尾空白会被忽略；
-// 拒绝空值、负数、正号、非数字、超过两位小数与超出 int64 范围的金额。
+// 接受 "1"、"1.0"、"1.00" 以及多余小数位全为 0 的写法（如 "19.900"），
+// 统一得到整数分，首尾空白会被忽略；拒绝空值、负数、正号、非数字、
+// 超过两位且含非零小数位与超出 int64 范围的金额。
 // 全程按十进制整数处理，不经过 float。
 func ParseAmountCents(raw string) (int64, error) {
 	trimmed := strings.TrimSpace(raw)
@@ -28,8 +29,16 @@ func ParseAmountCents(raw string) (int64, error) {
 	if !isASCIIDigits(whole) {
 		return 0, fmt.Errorf("%w: 整数部分不是数字 %q", ErrInvalidAmount, raw)
 	}
-	if hasFraction && (fraction == "" || len(fraction) > 2 || !isASCIIDigits(fraction)) {
-		return 0, fmt.Errorf("%w: 小数部分必须是 1 到 2 位数字 %q", ErrInvalidAmount, raw)
+	if hasFraction {
+		if fraction == "" || !isASCIIDigits(fraction) {
+			return 0, fmt.Errorf("%w: 小数部分必须是数字 %q", ErrInvalidAmount, raw)
+		}
+		if len(fraction) > 2 {
+			if strings.Trim(fraction[2:], "0") != "" {
+				return 0, fmt.Errorf("%w: 超过两位的小数位必须为 0 %q", ErrInvalidAmount, raw)
+			}
+			fraction = fraction[:2]
+		}
 	}
 
 	wholeValue, err := strconv.ParseInt(whole, 10, 64)

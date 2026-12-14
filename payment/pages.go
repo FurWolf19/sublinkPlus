@@ -29,6 +29,7 @@ type PageData struct {
 	Amount          string
 	DurationDays    int64
 	StartURL        string
+	StartToken      string
 	StatusURL       string
 	SubscriptionURL string
 	FormAction      string

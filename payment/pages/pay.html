@@ -18,6 +18,7 @@
     <dd>{{.DurationDays}} 天</dd>
   </dl>
   <form method="post" action="{{.StartURL}}">
+    <input type="hidden" name="token" value="{{.StartToken}}">
     <button type="submit">前往支付</button>
   </form>
   <p class="pay-hint">支付完成后回到本页刷新即可。</p>

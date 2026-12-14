@@ -16,6 +16,7 @@ import (
 	"sublink/cache"
 	"sublink/config"
 	"sublink/database"
+	"sublink/middlewares"
 	"sublink/models"
 	"sublink/node/protocol"
 	"sublink/routers"
@@ -416,8 +417,9 @@ func Run() {
 	utils.Info("启动 SublinkPro 版本: %s", version)
 	utils.Info("日志等级: %s", utils.GetLogLevel())
 
-	// 初始化gin框架
-	r := gin.Default()
+	// 初始化gin框架：访问日志不带 query，保留 Recovery。
+	r := gin.New()
+	r.Use(middlewares.AccessLogger(), gin.Recovery())
 	trustedProxies := cfg.TrustedProxies
 	if len(trustedProxies) == 0 {
 		trustedProxies = nil
@@ -682,10 +684,8 @@ func Run() {
 			return
 		}
 
-		// 订阅请求（/c/）由路由处理，这里不应该到达
-		// 如果到达这里说明订阅链接无效
-		if strings.HasPrefix(path, "/c/") {
-			c.JSON(404, gin.H{"error": "Subscription not found"})
+		// /c 命名空间未匹配到路由时给最小 HTML 错误页，不落入 SPA fallback。
+		if routers.HandleClientFallback(c) {
 			return
 		}
 

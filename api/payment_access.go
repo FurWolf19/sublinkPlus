@@ -56,10 +56,6 @@ func subscriptionPageURL(shareToken string) string {
 	return "/c?token=" + token
 }
 
-func paymentStartPath(outTradeNo, returnToken string) string {
-	return "/pay/start/" + url.PathEscape(outTradeNo) + "/" + url.PathEscape(returnToken)
-}
-
 func paymentReturnPath(outTradeNo, returnToken string) string {
 	return "/pay/return/" + url.PathEscape(outTradeNo) + "/" + url.PathEscape(returnToken)
 }
@@ -83,17 +79,25 @@ func reusablePendingOrder(shareID int, now time.Time) (*models.SubscriptionOrder
 	return order, true, nil
 }
 
-func writePendingPaymentPage(c *gin.Context, order *models.SubscriptionOrder, returnToken string) {
-	writePaymentPage(c, http.StatusForbidden, "pending.html", payment.PageData{
-		Title:     "等待支付确认",
-		Heading:   "等待支付确认",
-		Message:   "正在确认支付结果，请稍候。",
-		StatusURL: paymentStatusPath(order.OutTradeNo, returnToken),
-	})
+func writePendingPaymentPageWithStatus(c *gin.Context, status int, shareToken string, order *models.SubscriptionOrder, returnToken string) {
+	data := payment.PageData{
+		Title:           "等待支付确认",
+		Heading:         "等待支付确认",
+		Message:         "正在确认支付结果，请点击刷新查看最新状态。",
+		SubscriptionURL: subscriptionPageURL(shareToken),
+	}
+	if returnToken != "" {
+		data.StatusURL = paymentStatusPath(order.OutTradeNo, returnToken)
+	}
+	writePaymentPage(c, status, "pending.html", data)
 }
 
-func writeCheckoutPaymentPage(c *gin.Context, order *models.SubscriptionOrder, returnToken, message string) {
-	amount, err := epayv2.FormatAmountCents(order.AmountCents)
+func writePendingPaymentPage(c *gin.Context, shareToken string, order *models.SubscriptionOrder, returnToken string) {
+	writePendingPaymentPageWithStatus(c, http.StatusForbidden, shareToken, order, returnToken)
+}
+
+func writeCheckoutPaymentPage(c *gin.Context, shareToken string, amountCents, durationSeconds int64, message string) {
+	amount, err := epayv2.FormatAmountCents(amountCents)
 	if err != nil {
 		utils.Error("格式化订单金额失败: %v", err)
 		writePaymentPage(c, http.StatusServiceUnavailable, "unavailable.html", payment.PageData{
@@ -119,8 +123,9 @@ func writeCheckoutPaymentPage(c *gin.Context, order *models.SubscriptionOrder, r
 		Heading:      "完成支付后订阅生效",
 		Message:      message,
 		Amount:       amount,
-		DurationDays: paymentDurationDays(order.DurationSeconds),
-		StartURL:     paymentStartPath(order.OutTradeNo, returnToken),
+		DurationDays: paymentDurationDays(durationSeconds),
+		StartURL:     "/pay/start",
+		StartToken:   strings.TrimSpace(shareToken),
 	})
 }
 
@@ -151,27 +156,22 @@ func paymentConfigured(c *gin.Context) bool {
 	return true
 }
 
-// showPaymentOrder 按订单是否刚进过收银台显示确认中页或付款页。
-// 付款页需要可用配置；确认中页只轮询本地状态，不依赖配置。
-func showPaymentOrder(c *gin.Context, order *models.SubscriptionOrder, now time.Time, message string) bool {
-	returnToken, err := order.RotateReturnToken()
-	if err != nil {
-		utils.Error("换发返回票据失败: %v", err)
-		unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
-		return false
-	}
-	if order.IsCheckoutFresh(now) {
-		writePendingPaymentPage(c, order, returnToken)
+// showPaymentOrder 按订单是否进入过收银台显示确认中页或付款页。
+// 只读：不得建单、换发返回票据或写入 checkout_at；付款页需要可用配置。
+func showPaymentOrder(c *gin.Context, share *models.SubscriptionShare, order *models.SubscriptionOrder, message string) bool {
+	if order.IsCheckoutFresh(time.Now()) {
+		writePendingPaymentPage(c, share.Token, order, "")
 		return false
 	}
 	if !paymentConfigured(c) {
 		return false
 	}
-	writeCheckoutPaymentPage(c, order, returnToken, message)
+	writeCheckoutPaymentPage(c, share.Token, order.AmountCents, order.DurationSeconds, message)
 	return false
 }
 
 // authorizePaidShareAccess 按 paid_until 与待支付订单判定付费分享的访问。
+// GET/HEAD 只读：不创建或修改订单、不换发票据，也不更新访问统计。
 // 返回 true 表示可以继续渲染订阅；false 表示已经写出页面。
 func authorizePaidShareAccess(c *gin.Context, share *models.SubscriptionShare) bool {
 	now := time.Now()
@@ -194,46 +194,23 @@ func authorizePaidShareAccess(c *gin.Context, share *models.SubscriptionShare) b
 			expirePaymentPage(c)
 			return false
 		}
-		return showPaymentOrder(c, order, now, "订阅已到期，完成续费后继续使用。")
+		return showPaymentOrder(c, share, order, "订阅已到期，完成续费后继续使用。")
 	}
 
-	// 从未支付：复用未过期的 pending，否则创建 public 订单。
+	// 从未支付：有可复用的待支付订单时按其状态展示；否则只渲染付款页，
+	// 真正的订单创建留给 POST /pay/start。
 	if reusable {
-		return showPaymentOrder(c, order, now, "该链接需要付费订阅后使用。")
+		return showPaymentOrder(c, share, order, "该链接需要付费订阅后使用。")
 	}
-
-	// 建单前先确认配置可用，配置缺失时不留下无法支付的订单。
+	if err := models.ValidateShareBilling(share.BillingMode, share.PriceCents, share.DurationSeconds); err != nil {
+		utils.Warn("分享计费配置无效，无法展示付款页: %v", err)
+		unavailablePaymentPage(c, "该订阅的计费配置无效，请联系管理员。")
+		return false
+	}
 	if !paymentConfigured(c) {
 		return false
 	}
-	if order != nil {
-		if closeErr := order.Close(); closeErr != nil && !errors.Is(closeErr, models.ErrOrderStateConflict) {
-			utils.Warn("关闭过期待支付订单失败: %v", closeErr)
-		}
-	}
-	created, returnToken, createErr := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
-	switch {
-	case createErr == nil:
-		order = created
-	case errors.Is(createErr, models.ErrPendingOrderExists):
-		// 并发建单：另一个请求已经创建，复用它的订单。
-		pending, findErr := models.GetPendingSubscriptionOrderByShareID(share.ID)
-		if findErr != nil {
-			utils.Error("复用待支付订单失败: %v", findErr)
-			unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
-			return false
-		}
-		return showPaymentOrder(c, pending, now, "该链接需要付费订阅后使用。")
-	case errors.Is(createErr, models.ErrOrderBillingInvalid):
-		unavailablePaymentPage(c, "该订阅的计费配置无效，请联系管理员。")
-		return false
-	default:
-		utils.Error("创建待支付订单失败: %v", createErr)
-		unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
-		return false
-	}
-
-	writeCheckoutPaymentPage(c, order, returnToken, "该链接需要付费订阅后使用。")
+	writeCheckoutPaymentPage(c, share.Token, share.PriceCents, share.DurationSeconds, "该链接需要付费订阅后使用。")
 	return false
 }
 

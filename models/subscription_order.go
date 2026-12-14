@@ -38,9 +38,6 @@ const (
 const (
 	// OrderTTL 是待支付订单的有效期。超过后不再复用，应重新建单。
 	OrderTTL = 24 * time.Hour
-	// OrderCheckoutConfirmWindow 是“已进入收银台、等待支付结果”的时间窗口。
-	// 窗口内显示确认中页面，窗口外或从未进入收银台显示付款页。
-	OrderCheckoutConfirmWindow = 10 * time.Minute
 )
 
 // 订单层可判别错误。
@@ -70,6 +67,7 @@ type SubscriptionOrder struct {
 	ReturnTokenHash string     `gorm:"size:64;not null;default:''" json:"-"`
 	Source          string     `gorm:"size:32;not null;default:'public'" json:"source"`
 	AdminID         int        `gorm:"not null;default:0" json:"admin_id"`
+	Operator        string     `gorm:"size:64;not null;default:''" json:"operator"`
 	Note            string     `gorm:"size:255;not null;default:''" json:"note"`
 	CreatedAt       time.Time  `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt       time.Time  `gorm:"autoUpdateTime" json:"updated_at"`
@@ -129,12 +127,13 @@ func (o *SubscriptionOrder) IsExpired(now time.Time) bool {
 	return !now.Before(o.CreatedAt.Add(OrderTTL))
 }
 
-// IsCheckoutFresh 判断订单是否处于等待支付结果的窗口内。
+// IsCheckoutFresh 判断订单是否已进入收银台并等待支付结果。
+// 确认中状态不设固定超时窗口，一直持续到订单按 OrderTTL 过期或关闭。
 func (o *SubscriptionOrder) IsCheckoutFresh(now time.Time) bool {
 	if o == nil || o.CheckoutAt == nil {
 		return false
 	}
-	return now.Sub(*o.CheckoutAt) < OrderCheckoutConfirmWindow
+	return true
 }
 
 // RotateReturnToken 为已有的待支付订单换发一次性返回票据并落库哈希。
@@ -364,24 +363,25 @@ func (o *SubscriptionOrder) ConfirmPaid(tradeNo string, now time.Time) (bool, er
 	if tradeNo == "" {
 		return false, fmt.Errorf("subscription order: trade_no 不能为空")
 	}
-	return confirmSubscriptionOrderPaid(o, tradeNo, now, nil)
+	return confirmSubscriptionOrderPaid(o, tradeNo, now, true, nil)
 }
 
 // ConfirmPaidManually 由管理员人工确认支付，不依赖网关交易号。
-// 同一事务内记录管理员、备注并把来源标为 admin_manual。
-func (o *SubscriptionOrder) ConfirmPaidManually(adminID int, note string, now time.Time) (bool, error) {
+// 只允许待支付订单；同一事务内记录管理员、操作人、备注并把来源标为 admin_manual。
+func (o *SubscriptionOrder) ConfirmPaidManually(adminID int, operator, note string, now time.Time) (bool, error) {
 	trimmedNote := strings.TrimSpace(note)
 	if len([]rune(trimmedNote)) > 255 {
 		return false, fmt.Errorf("subscription order: 备注最多 255 字")
 	}
-	return confirmSubscriptionOrderPaid(o, "", now, map[string]any{
+	return confirmSubscriptionOrderPaid(o, "", now, false, map[string]any{
 		"source":   OrderSourceAdminManual,
 		"admin_id": adminID,
+		"operator": strings.TrimSpace(operator),
 		"note":     trimmedNote,
 	})
 }
 
-func confirmSubscriptionOrderPaid(o *SubscriptionOrder, tradeNo string, now time.Time, extra map[string]any) (bool, error) {
+func confirmSubscriptionOrderPaid(o *SubscriptionOrder, tradeNo string, now time.Time, allowClosed bool, extra map[string]any) (bool, error) {
 	if o == nil || o.ID <= 0 {
 		return false, gorm.ErrRecordNotFound
 	}
@@ -403,7 +403,7 @@ func confirmSubscriptionOrderPaid(o *SubscriptionOrder, tradeNo string, now time
 			*o = current
 			return nil
 		}
-		if current.Status != OrderStatusPending {
+		if current.Status != OrderStatusPending && (!allowClosed || current.Status != OrderStatusClosed) {
 			return ErrOrderStateConflict
 		}
 		if current.DurationSeconds < 1 {
@@ -429,9 +429,13 @@ func confirmSubscriptionOrderPaid(o *SubscriptionOrder, tradeNo string, now time
 		for key, value := range extra {
 			updates[key] = value
 		}
-		result := tx.Model(&SubscriptionOrder{}).
-			Where("id = ? AND status = ?", current.ID, OrderStatusPending).
-			Updates(updates)
+		query := tx.Model(&SubscriptionOrder{}).Where("id = ?", current.ID)
+		if allowClosed {
+			query = query.Where("status IN ?", []string{OrderStatusPending, OrderStatusClosed})
+		} else {
+			query = query.Where("status = ?", OrderStatusPending)
+		}
+		result := query.Updates(updates)
 		if result.Error != nil {
 			return result.Error
 		}
