@@ -15,4 +15,16 @@ func Payment(r *gin.Engine) {
 		settingsGroup.GET("/payment", middlewares.DemoModeRestrict, api.GetPaymentSettings)
 		settingsGroup.POST("/payment", middlewares.DemoModeRestrict, api.UpdatePaymentSettings)
 	}
+
+	// 公开支付流程：付款页提交、网关回跳与状态轮询都不需要登录。
+	// 访问凭据是订单的返回票据，订单本身只能用 out_trade_no 定位。
+	r.POST("/pay/start/:out_trade_no/:return_token", api.PayStart)
+	r.GET("/pay/return/:out_trade_no/:return_token", api.PayReturn)
+	r.GET("/pay/status/:out_trade_no/:return_token", api.PayStatus)
+
+	// 网关异步通知没有会话，验签与金额校验在处理器内完成。
+	publicGroup := r.Group("/api/v1/public/payments")
+	{
+		publicGroup.GET("/epay/notify", api.EpayNotify)
+	}
 }

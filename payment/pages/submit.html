@@ -1,0 +1,25 @@
+{{define "submit.html"}}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>{{.Title}}</title>
+{{template "paymentStyles" .}}
+</head>
+<body>
+<main>
+  <h1>{{.Heading}}</h1>
+  <p>{{.Message}}</p>
+  <form method="post" action="{{.FormAction}}">
+    {{range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">
+    {{end}}
+    <noscript><button type="submit">继续支付</button></noscript>
+  </form>
+</main>
+<script>
+document.forms[0].submit();
+</script>
+</body>
+</html>{{end}}

@@ -15,6 +15,12 @@ import (
 //go:embed pages/*.html
 var pageFS embed.FS
 
+// FormField 是自动提交表单里的一个隐藏字段。
+type FormField struct {
+	Name  string
+	Value string
+}
+
 // PageData 是付款/确认/成功等页面共用的渲染数据。
 type PageData struct {
 	Title           string
@@ -25,6 +31,8 @@ type PageData struct {
 	StartURL        string
 	StatusURL       string
 	SubscriptionURL string
+	FormAction      string
+	Fields          []FormField
 }
 
 var (

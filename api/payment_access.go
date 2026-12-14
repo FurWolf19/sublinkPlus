@@ -26,6 +26,9 @@ func writePaymentPage(c *gin.Context, status int, templateName string, data paym
 	}
 
 	c.Header("Content-Type", "text/html; charset=utf-8")
+	c.Header("Cache-Control", "private, no-store")
+	c.Header("Referrer-Policy", "no-referrer")
+	c.Header("X-Content-Type-Options", "nosniff")
 	c.Status(status)
 	if c.Request.Method == http.MethodHead {
 		c.Writer.WriteHeaderNow()
@@ -235,7 +238,7 @@ func authorizePaidShareAccess(c *gin.Context, share *models.SubscriptionShare) b
 }
 
 // paidOrderPageData 填充成功页需要的数据。
-func paidOrderPageData(order *models.SubscriptionOrder, shareToken string) payment.PageData {
+func paidOrderPageData(shareToken string) payment.PageData {
 	return payment.PageData{
 		Title:           "支付成功",
 		Heading:         "支付成功",

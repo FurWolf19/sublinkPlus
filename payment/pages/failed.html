@@ -11,7 +11,7 @@
 <main>
   <h1>{{.Heading}}</h1>
   <p>{{.Message}}</p>
-  <p><a href="{{.SubscriptionURL}}" rel="noreferrer">返回订阅页面</a></p>
+  {{if .SubscriptionURL}}<p><a href="{{.SubscriptionURL}}" rel="noreferrer">返回订阅页面</a></p>{{end}}
 </main>
 </body>
 </html>{{end}}

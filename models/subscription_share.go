@@ -437,6 +437,19 @@ func GetSubscriptionShareByToken(token string) (*SubscriptionShare, error) {
 	return &share, nil
 }
 
+// GetSubscriptionShareByID 按主键查找分享。订单只保存 share_id，
+// 回跳页与状态接口需要据此取回订阅 token。
+func GetSubscriptionShareByID(id int) (*SubscriptionShare, error) {
+	if id <= 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	var share SubscriptionShare
+	if err := database.DB.First(&share, id).Error; err != nil {
+		return nil, err
+	}
+	return &share, nil
+}
+
 // GetSharesBySubscriptionID 获取订阅的所有分享
 func GetSharesBySubscriptionID(subID int, keyword ...string) []SubscriptionShare {
 	shares := subscriptionShareCache.GetByIndex("subscriptionID", strconv.Itoa(subID))
