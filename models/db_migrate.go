@@ -256,6 +256,7 @@ func RunMigrations() error {
 		{name: "Host", model: &Host{}},
 		{name: "SubscriptionShare", model: &SubscriptionShare{}},
 		{name: "ShareDevice", model: &ShareDevice{}},
+		{name: "SubscriptionOrder", model: &SubscriptionOrder{}},
 		{name: "SubscriptionChainRule", model: &SubscriptionChainRule{}},
 		{name: "Airport", model: &Airport{}},
 		{name: "GroupAirportSort", model: &GroupAirportSort{}},
@@ -1233,6 +1234,12 @@ DIRECT = direct
 		utils.Error("执行迁移 0038_migrate_mieru_node_links 失败: %v", err)
 	}
 
+	if err := database.RunCustomMigration("0039_backfill_share_billing", func() error {
+		return backfillSubscriptionShareBilling(db)
+	}); err != nil {
+		utils.Error("执行迁移 0039_backfill_share_billing 失败: %v", err)
+	}
+
 	// 0023_normalize_subscription_share_timestamps - 清理分享表中的零时间/无效时间占位
 	if err := database.RunCustomMigration("0023_normalize_subscription_share_timestamps", func() error {
 		if !db.Migrator().HasTable(&SubscriptionShare{}) {
@@ -1292,6 +1299,30 @@ DIRECT = direct
 	// 设置初始化标志为 true
 	database.IsInitialized = true
 	utils.Info("数据库初始化成功")
+	return nil
+}
+
+// backfillSubscriptionShareBilling 把 0038 之前创建的分享回填为免费计费。
+//
+// 只处理 billing_mode 为空或 NULL 的行：已有计费配置（例如付费分享）保持原样，
+// 因此重复执行不会覆盖升级后写入的数据。token、过期时间与启用状态不在更新集合里。
+func backfillSubscriptionShareBilling(db *gorm.DB) error {
+	if db == nil || !db.Migrator().HasTable(&SubscriptionShare{}) {
+		return nil
+	}
+
+	updates := map[string]any{
+		"billing_mode":     BillingModeFree,
+		"price_cents":      0,
+		"duration_seconds": 0,
+		"paid_until":       nil,
+	}
+	if err := db.Model(&SubscriptionShare{}).
+		Where("billing_mode IS NULL OR billing_mode = ?", "").
+		Updates(updates).Error; err != nil {
+		return fmt.Errorf("回填分享计费字段失败: %w", err)
+	}
+
 	return nil
 }
 

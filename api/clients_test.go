@@ -59,6 +59,7 @@ func setupClientsAPITestDB(t *testing.T) {
 		&models.SubcriptionScript{},
 		&models.SubscriptionShare{},
 		&models.ShareDevice{},
+		&models.SubscriptionOrder{},
 		&models.SubscriptionChainRule{},
 		&models.Script{},
 		&models.SystemSetting{},
