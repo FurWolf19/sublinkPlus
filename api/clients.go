@@ -197,17 +197,23 @@ func prepareClientResponse(c *gin.Context, clientType, token string) (preparedCl
 		writeAccessErrorPage(c, http.StatusForbidden, "分享链接已失效", "分享者已停用该订阅链接。")
 		return preparedClientResponse{}, false
 	}
-	if isShareExpired(share) {
-		utils.Warn("分享链接已过期: %d", share.ID)
-		writeAccessErrorPage(c, http.StatusForbidden, "分享链接已过期", "该订阅链接已过期，请联系分享者。")
-		return preparedClientResponse{}, false
-	}
 
 	var sub models.Subcription
 	sub.ID = share.SubscriptionID
 	if err := sub.Find(); err != nil {
 		utils.Warn("订阅不存在: %d", share.SubscriptionID)
 		writeAccessErrorPage(c, http.StatusNotFound, "分享链接无效", "该订阅链接不存在或已被删除。")
+		return preparedClientResponse{}, false
+	}
+
+	// 付费分享只看 paid_until 与待支付订单；免费分享保留原有的到期判定。
+	if share.BillingMode == models.BillingModePaid {
+		if !authorizePaidShareAccess(c, share) {
+			return preparedClientResponse{}, false
+		}
+	} else if isShareExpired(share) {
+		utils.Warn("分享链接已过期: %d", share.ID)
+		writeAccessErrorPage(c, http.StatusForbidden, "分享链接已过期", "该订阅链接已过期，请联系分享者。")
 		return preparedClientResponse{}, false
 	}
 

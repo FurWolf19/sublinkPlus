@@ -1,0 +1,51 @@
+{{define "pending.html"}}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.Title}}</title>
+{{template "paymentStyles" .}}
+</head>
+<body>
+<main>
+  <h1>{{.Heading}}</h1>
+  <p id="pay-status">{{.Message}}</p>
+  <p><a id="pay-link" href="{{.SubscriptionURL}}" hidden rel="noreferrer">获取订阅链接</a></p>
+</main>
+<script>
+(function () {
+  var statusURL = {{.StatusURL}};
+  if (!statusURL) { return; }
+  var statusNode = document.getElementById("pay-status");
+  var linkNode = document.getElementById("pay-link");
+  var timer = 0;
+  function stop() { window.clearInterval(timer); }
+  function render(data) {
+    if (!data) { return; }
+    if (data.paid) {
+      stop();
+      statusNode.textContent = "支付已确认。";
+      if (data.subscription_url) {
+        linkNode.href = data.subscription_url;
+        linkNode.hidden = false;
+      }
+      return;
+    }
+    if (data.status === "closed" || data.status === "expired") {
+      stop();
+      statusNode.textContent = "订单已关闭或已过期，请重新打开订阅链接发起支付。";
+    }
+  }
+  function poll() {
+    fetch(statusURL, { cache: "no-store", headers: { "Accept": "application/json" } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(render)
+      .catch(function () {});
+  }
+  timer = window.setInterval(poll, 3000);
+  poll();
+})();
+</script>
+</body>
+</html>{{end}}

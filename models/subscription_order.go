@@ -14,6 +14,7 @@ import (
 
 	"sublink/database"
 	"sublink/payment/epayv2"
+	"sublink/utils"
 
 	"gorm.io/gorm"
 )
@@ -32,6 +33,14 @@ const (
 
 	// OrderReturnTokenBytes 是返回票据的随机字节数。
 	OrderReturnTokenBytes = 32
+)
+
+const (
+	// OrderTTL 是待支付订单的有效期。超过后不再复用，应重新建单。
+	OrderTTL = 24 * time.Hour
+	// OrderCheckoutConfirmWindow 是“已进入收银台、等待支付结果”的时间窗口。
+	// 窗口内显示确认中页面，窗口外或从未进入收银台显示付款页。
+	OrderCheckoutConfirmWindow = 10 * time.Minute
 )
 
 // 订单层可判别错误。
@@ -109,6 +118,75 @@ func (o *SubscriptionOrder) VerifyReturnToken(token string) bool {
 
 	expected := HashOrderReturnToken(token)
 	return subtle.ConstantTimeCompare([]byte(expected), []byte(o.ReturnTokenHash)) == 1
+}
+
+// IsExpired 判断待支付订单是否已超过 OrderTTL。
+// 只对 pending 有意义：已支付与已关闭订单不因 TTL 改变状态。
+func (o *SubscriptionOrder) IsExpired(now time.Time) bool {
+	if o == nil || o.Status != OrderStatusPending || o.CreatedAt.IsZero() {
+		return false
+	}
+	return !now.Before(o.CreatedAt.Add(OrderTTL))
+}
+
+// IsCheckoutFresh 判断订单是否处于等待支付结果的窗口内。
+func (o *SubscriptionOrder) IsCheckoutFresh(now time.Time) bool {
+	if o == nil || o.CheckoutAt == nil {
+		return false
+	}
+	return now.Sub(*o.CheckoutAt) < OrderCheckoutConfirmWindow
+}
+
+// RotateReturnToken 为已有的待支付订单换发一次性返回票据并落库哈希。
+//
+// 明文票据只能当场返回给调用方一次；复用陈旧的待支付订单时必须换发，
+// 否则服务端无法从哈希还原出付款页需要的明文票据。
+func (o *SubscriptionOrder) RotateReturnToken() (string, error) {
+	if o == nil || o.ID <= 0 {
+		return "", gorm.ErrRecordNotFound
+	}
+
+	token, hash, err := GenerateOrderReturnToken()
+	if err != nil {
+		return "", err
+	}
+
+	result := database.DB.Model(&SubscriptionOrder{}).
+		Where("id = ? AND status = ?", o.ID, OrderStatusPending).
+		Update("return_token_hash", hash)
+	if result.Error != nil {
+		return "", result.Error
+	}
+	if result.RowsAffected != 1 {
+		return "", ErrOrderStateConflict
+	}
+
+	o.ReturnTokenHash = hash
+	return token, nil
+}
+
+// MarkCheckoutAt 记录订单最近一次进入收银台的时间。
+func (o *SubscriptionOrder) MarkCheckoutAt(checkoutAt time.Time) error {
+	if o == nil || o.ID <= 0 {
+		return gorm.ErrRecordNotFound
+	}
+	if checkoutAt.IsZero() {
+		checkoutAt = time.Now()
+	}
+	checkoutAt = checkoutAt.UTC()
+
+	result := database.DB.Model(&SubscriptionOrder{}).
+		Where("id = ? AND status = ?", o.ID, OrderStatusPending).
+		Update("checkout_at", checkoutAt)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return ErrOrderStateConflict
+	}
+
+	o.CheckoutAt = &checkoutAt
+	return nil
 }
 
 // CreateSubscriptionOrder 为付费分享创建待支付订单，并返回一次性明文返回票据。
@@ -274,4 +352,217 @@ func (o *SubscriptionOrder) Close() error {
 
 	o.Status = OrderStatusClosed
 	return nil
+}
+
+// ConfirmPaid 确认网关支付：把待支付订单转为已支付，并延时分享的 paid_until。
+//
+// 返回已支付过（alreadyPaid=true）时不再延期，供重复通知直接回 success。
+// 延期的基准是 max(now, 当前 paid_until)，因此提前续费会叠加而不是覆盖。
+// 订单状态的条件更新与分享延期在同一事务里完成。
+func (o *SubscriptionOrder) ConfirmPaid(tradeNo string, now time.Time) (bool, error) {
+	tradeNo = strings.TrimSpace(tradeNo)
+	if tradeNo == "" {
+		return false, fmt.Errorf("subscription order: trade_no 不能为空")
+	}
+	return confirmSubscriptionOrderPaid(o, tradeNo, now, nil)
+}
+
+// ConfirmPaidManually 由管理员人工确认支付，不依赖网关交易号。
+// 同一事务内记录管理员、备注并把来源标为 admin_manual。
+func (o *SubscriptionOrder) ConfirmPaidManually(adminID int, note string, now time.Time) (bool, error) {
+	trimmedNote := strings.TrimSpace(note)
+	if len([]rune(trimmedNote)) > 255 {
+		return false, fmt.Errorf("subscription order: 备注最多 255 字")
+	}
+	return confirmSubscriptionOrderPaid(o, "", now, map[string]any{
+		"source":   OrderSourceAdminManual,
+		"admin_id": adminID,
+		"note":     trimmedNote,
+	})
+}
+
+func confirmSubscriptionOrderPaid(o *SubscriptionOrder, tradeNo string, now time.Time, extra map[string]any) (bool, error) {
+	if o == nil || o.ID <= 0 {
+		return false, gorm.ErrRecordNotFound
+	}
+	if now.IsZero() {
+		now = time.Now()
+	}
+	paidAt := now.UTC()
+
+	var shareID int
+	alreadyPaid := false
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		var current SubscriptionOrder
+		if err := tx.First(&current, o.ID).Error; err != nil {
+			return err
+		}
+		if current.Status == OrderStatusPaid {
+			alreadyPaid = true
+			current.TradeNo = strings.TrimSpace(current.TradeNo)
+			*o = current
+			return nil
+		}
+		if current.Status != OrderStatusPending {
+			return ErrOrderStateConflict
+		}
+		if current.DurationSeconds < 1 {
+			return fmt.Errorf("%w: duration_seconds=%d", ErrOrderBillingInvalid, current.DurationSeconds)
+		}
+
+		share, err := lockShare(tx, current.ShareID)
+		if err != nil {
+			return err
+		}
+		base := paidAt
+		if share.PaidUntil != nil && share.PaidUntil.After(base) {
+			base = share.PaidUntil.UTC()
+		}
+		nextPaidUntil := base.Add(time.Duration(current.DurationSeconds) * time.Second)
+
+		updates := map[string]any{
+			"status":     OrderStatusPaid,
+			"trade_no":   tradeNo,
+			"paid_at":    paidAt,
+			"expires_at": nextPaidUntil,
+		}
+		for key, value := range extra {
+			updates[key] = value
+		}
+		result := tx.Model(&SubscriptionOrder{}).
+			Where("id = ? AND status = ?", current.ID, OrderStatusPending).
+			Updates(updates)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 {
+			return ErrOrderStateConflict
+		}
+		if err := tx.Model(&SubscriptionShare{}).
+			Where("id = ?", current.ShareID).
+			Update("paid_until", nextPaidUntil).Error; err != nil {
+			return err
+		}
+
+		shareID = current.ShareID
+		return nil
+	})
+	if err != nil {
+		return false, err
+	}
+
+	if shareID > 0 {
+		if _, err := refreshSubscriptionShareCache(shareID); err != nil {
+			utils.Warn("支付确认后刷新分享缓存失败: %v", err)
+			invalidateSubscriptionShareCache(shareID)
+		}
+	}
+	if fresh, err := GetSubscriptionOrderByID(o.ID); err == nil {
+		*o = *fresh
+	}
+	return alreadyPaid, nil
+}
+
+// CreateAdminRenewalOrder 关闭旧待支付订单并创建管理员续费订单。
+//
+// 金额与时长取请求值并作为快照落库，不改动分享 token 与计费配置。
+func CreateAdminRenewalOrder(share *SubscriptionShare, priceCents, durationSeconds int64, note string, adminID int) (*SubscriptionOrder, error) {
+	if share == nil || share.ID <= 0 {
+		return nil, fmt.Errorf("subscription order: 分享不存在")
+	}
+	if err := ValidateShareBilling(BillingModePaid, priceCents, durationSeconds); err != nil {
+		return nil, err
+	}
+	trimmedNote := strings.TrimSpace(note)
+	if len([]rune(trimmedNote)) > 255 {
+		return nil, fmt.Errorf("subscription order: 备注最多 255 字")
+	}
+
+	outTradeNo, err := epayv2.NewOutTradeNo()
+	if err != nil {
+		return nil, fmt.Errorf("subscription order: 生成订单号失败: %w", err)
+	}
+
+	order := &SubscriptionOrder{
+		ShareID:         share.ID,
+		OutTradeNo:      outTradeNo,
+		Provider:        OrderProviderEpay,
+		Status:          OrderStatusPending,
+		AmountCents:     priceCents,
+		DurationSeconds: durationSeconds,
+		Source:          OrderSourceAdminRenewal,
+		AdminID:         adminID,
+		Note:            trimmedNote,
+	}
+
+	err = database.DB.Transaction(func(tx *gorm.DB) error {
+		current, err := lockShare(tx, share.ID)
+		if err != nil {
+			return err
+		}
+		if current.BillingMode != BillingModePaid {
+			return fmt.Errorf("%w: share_id=%d", ErrOrderBillingInvalid, share.ID)
+		}
+		if err := tx.Model(&SubscriptionOrder{}).
+			Where("share_id = ? AND status = ?", share.ID, OrderStatusPending).
+			Update("status", OrderStatusClosed).Error; err != nil {
+			return err
+		}
+		return tx.Create(order).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return order, nil
+}
+
+// SubscriptionOrderFilter 是后台订单列表的查询条件。
+type SubscriptionOrderFilter struct {
+	ShareID  int
+	Status   string
+	Page     int
+	PageSize int
+}
+
+// ListSubscriptionOrders 按分享、状态分页查询订单，按 ID 倒序返回。
+func ListSubscriptionOrders(filter SubscriptionOrderFilter) ([]SubscriptionOrder, int64, error) {
+	build := func() *gorm.DB {
+		query := database.DB.Model(&SubscriptionOrder{})
+		if filter.ShareID > 0 {
+			query = query.Where("share_id = ?", filter.ShareID)
+		}
+		if status := strings.TrimSpace(filter.Status); status != "" {
+			query = query.Where("status = ?", status)
+		}
+		return query
+	}
+
+	var total int64
+	if err := build().Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	page := filter.Page
+	if page < 1 {
+		page = 1
+	}
+	pageSize := filter.PageSize
+	if pageSize < 1 {
+		pageSize = 20
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+
+	orders := make([]SubscriptionOrder, 0)
+	if err := build().
+		Order("id DESC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return orders, total, nil
 }

@@ -665,6 +665,7 @@ func Run() {
 	routers.Host(r)
 	routers.RuleProviders(r)
 	routers.Share(r)
+	routers.Payment(r)
 	routers.Airport(r)
 	routers.GroupSort(r)
 	routers.NodeCheck(r)
