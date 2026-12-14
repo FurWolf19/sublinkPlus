@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -17,7 +16,6 @@ import (
 	"sublink/node/protocol"
 	"sublink/services/substore"
 	"sublink/utils"
-	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -37,25 +35,15 @@ type clientResponseMode int
 
 const (
 	clientResponseNormal clientResponseMode = iota
-	clientResponseSyntheticFallback
-)
-
-type fallbackIdentityPolicy int
-
-const (
-	fallbackIdentityOriginalEnvelope fallbackIdentityPolicy = iota
-	fallbackIdentitySyntheticEnvelope
 )
 
 type preparedClientResponse struct {
-	ClientType       string
-	Mode             clientResponseMode
-	Subscription     models.Subcription
-	SubName          string
-	ShareID          int
-	DeviceLimited    bool
-	FallbackName     string
-	FallbackIdentity fallbackIdentityPolicy
+	ClientType    string
+	Mode          clientResponseMode
+	Subscription  models.Subcription
+	SubName       string
+	ShareID       int
+	DeviceLimited bool
 }
 
 type resolvedPreparedResponse struct {
@@ -68,32 +56,18 @@ type mihomoBridgeOutput struct {
 	Resolved resolvedPreparedResponse
 }
 
-const syntheticClashTemplate = `port: 7890
-proxies: []
-proxy-groups:
-  - name: 节点选择
-    type: select
-    proxies: []
-`
-
-const syntheticSurgeTemplate = `[General]
-
-[Proxy]
-
-[Proxy Group]
-节点选择 = select
-`
-
 var testGetClientAfterResolveSubscriptionNameHook func(*gin.Context)
 
 var subscriptionURIPrefix = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)
 
-var (
-	syntheticTemplateOnce sync.Once
-	syntheticClashPath    string
-	syntheticSurgePath    string
-	syntheticTemplateErr  error
-)
+// accessErrorPageTemplate 是 403/404 共用的最小说明页。文案必须保持静态：
+// 错误页不得回显 token，也不得携带任何订阅内容。
+const accessErrorPageTemplate = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title></head>
+<body><main><h1>%s</h1><p>%s</p></main></body>
+</html>
+`
 
 func getRemoteSubscription(ctx context.Context, link string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
@@ -132,12 +106,13 @@ func resolvedSubscriptionNameOrWriteError(c *gin.Context) (string, bool) {
 }
 
 func GetClient(c *gin.Context) {
-	c.Header("Cache-Control", "private, no-store")
+	writeAccessResponseHeaders(c)
+
 	// 获取协议头
 	token := c.Query("token")
 	if token == "" {
 		utils.Warn("token为空")
-		_, _ = c.Writer.WriteString("Not Found")
+		writeAccessErrorPage(c, http.StatusNotFound, "分享链接无效", "该订阅链接不存在或已被删除。")
 		return
 	}
 	clientType := resolveSubscriptionClient(c)
@@ -161,6 +136,50 @@ func GetClient(c *gin.Context) {
 	dispatchPreparedClientResponse(c, prepared)
 }
 
+// writeAccessResponseHeaders 为订阅入口统一加安全头。200 与 403/404 共用，
+// 订阅客户端与浏览器都会读这些头，因此不能只写在错误分支里。
+func writeAccessResponseHeaders(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	c.Header("Referrer-Policy", "no-referrer")
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Vary", "User-Agent, Accept")
+}
+
+// writeAccessErrorPage 输出静态 HTML 说明页。HEAD 只回状态与 Content-Type，
+// 不写 body；正文不含 token，避免把尝试值回显给探测方。
+func writeAccessErrorPage(c *gin.Context, status int, title, message string) {
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	c.Status(status)
+	// HEAD 不写 body，必须显式刷出状态头；否则直接调用 handler 的路径上
+	// 状态会停在默认 200。
+	c.Writer.WriteHeaderNow()
+	if c.Request.Method == http.MethodHead {
+		return
+	}
+	_, _ = fmt.Fprintf(c.Writer, accessErrorPageTemplate, title, title, message)
+}
+
+// isShareExpired 只判定到期，不看 Enabled：禁用与到期在门禁里是两种状态，
+// 不能复用把两者合并的 SubscriptionShare.IsExpired()。
+func isShareExpired(share *models.SubscriptionShare) bool {
+	switch share.ExpireType {
+	case models.ExpireTypeDays:
+		if share.ExpireDays <= 0 {
+			return false
+		}
+		return time.Now().After(share.CreatedAt.AddDate(0, 0, share.ExpireDays))
+	case models.ExpireTypeDateTime:
+		if share.ExpireAt == nil || share.ExpireAt.IsZero() {
+			return false
+		}
+		return time.Now().After(*share.ExpireAt)
+	default:
+		return false
+	}
+}
+
+// prepareClientResponse 先按服务端状态判定访问权限，只有允许访问的分享才继续
+// 做 IP 与设备校验并渲染节点：token 无效或订阅已删除返回 404，分享禁用或过期返回 403。
 func prepareClientResponse(c *gin.Context, clientType, token string) (preparedClientResponse, bool) {
 	share, err := models.GetSubscriptionShareByToken(token)
 	if err != nil {
@@ -169,29 +188,27 @@ func prepareClientResponse(c *gin.Context, clientType, token string) (preparedCl
 			return preparedClientResponse{}, false
 		}
 		utils.Warn("无效的分享链接")
-		return buildSyntheticFallbackResponse(clientType, "无效的分享链接"), true
+		writeAccessErrorPage(c, http.StatusNotFound, "分享链接无效", "该订阅链接不存在或已被删除。")
+		return preparedClientResponse{}, false
 	}
 
-	if share.IsExpired() {
-		utils.Warn("分享链接已过期")
-		if share.MaxDevices > 0 {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": "share_unavailable", "msg": "分享已失效或已禁用"})
-			return preparedClientResponse{}, false
-		}
-		var expiredSub models.Subcription
-		expiredSub.ID = share.SubscriptionID
-		if err := expiredSub.Find(); err != nil {
-			utils.Warn("过期分享关联订阅不存在: %d", share.SubscriptionID)
-			return buildSyntheticFallbackResponse(clientType, "订阅不存在"), true
-		}
-		return buildPreparedExpiredShareResponse(expiredSub, clientType, "订阅已过期", share.ID)
+	if !share.Enabled {
+		utils.Warn("分享链接已禁用: %d", share.ID)
+		writeAccessErrorPage(c, http.StatusForbidden, "分享链接已失效", "分享者已停用该订阅链接。")
+		return preparedClientResponse{}, false
+	}
+	if isShareExpired(share) {
+		utils.Warn("分享链接已过期: %d", share.ID)
+		writeAccessErrorPage(c, http.StatusForbidden, "分享链接已过期", "该订阅链接已过期，请联系分享者。")
+		return preparedClientResponse{}, false
 	}
 
 	var sub models.Subcription
 	sub.ID = share.SubscriptionID
 	if err := sub.Find(); err != nil {
 		utils.Warn("订阅不存在: %d", share.SubscriptionID)
-		return buildSyntheticFallbackResponse(clientType, "订阅不存在"), true
+		writeAccessErrorPage(c, http.StatusNotFound, "分享链接无效", "该订阅链接不存在或已被删除。")
+		return preparedClientResponse{}, false
 	}
 
 	// IP 黑白名单检查
@@ -264,97 +281,6 @@ func dispatchPreparedClientResponse(c *gin.Context, prepared preparedClientRespo
 	}
 }
 
-func buildSyntheticFallbackResponse(clientType, message string) preparedClientResponse {
-	config, err := buildSyntheticFallbackConfig()
-	if err != nil {
-		utils.Warn("构造 synthetic fallback 配置失败: %v", err)
-	}
-	sub := models.Subcription{
-		Name:                  message,
-		Config:                config,
-		Nodes:                 buildSyntheticErrorNodes(message),
-		RefreshUsageOnRequest: false,
-	}
-	return preparedClientResponse{
-		ClientType:       clientType,
-		Mode:             clientResponseSyntheticFallback,
-		Subscription:     sub,
-		SubName:          sub.Name,
-		FallbackName:     message,
-		FallbackIdentity: fallbackIdentitySyntheticEnvelope,
-	}
-}
-
-func buildSyntheticErrorNodes(message string) []models.Node {
-	link := buildSyntheticErrorLink(message)
-	return []models.Node{{
-		ID:       -1,
-		Name:     message,
-		LinkName: message,
-		Link:     link,
-		Protocol: "ss",
-		Source:   "manual",
-		SourceID: 0,
-	}}
-}
-
-func buildSyntheticErrorLink(message string) string {
-	link := protocol.EncodeSSURL(protocol.Ss{
-		Name:   message,
-		Server: "placeholder.invalid",
-		Port:   80,
-		Param: protocol.Param{
-			Cipher:   "aes-128-gcm",
-			Password: "placeholder",
-		},
-	})
-	return strings.Replace(link, "#"+url.QueryEscape(message), "#"+message, 1)
-}
-
-func buildSyntheticFallbackConfig() (string, error) {
-	clashPath, surgePath, err := getSyntheticTemplatePaths()
-	if err != nil {
-		return "", err
-	}
-
-	config := map[string]string{
-		"clash": clashPath,
-		"surge": surgePath,
-	}
-	encoded, err := json.Marshal(config)
-	if err != nil {
-		return "", err
-	}
-
-	return string(encoded), nil
-}
-
-func getSyntheticTemplatePaths() (string, string, error) {
-	syntheticTemplateOnce.Do(func() {
-		syntheticClashPath, syntheticTemplateErr = writeSyntheticTemplateFile("synthetic-clash-*.yaml", syntheticClashTemplate)
-		if syntheticTemplateErr != nil {
-			return
-		}
-		syntheticSurgePath, syntheticTemplateErr = writeSyntheticTemplateFile("synthetic-surge-*.conf", syntheticSurgeTemplate)
-	})
-
-	return syntheticClashPath, syntheticSurgePath, syntheticTemplateErr
-}
-
-func writeSyntheticTemplateFile(pattern, content string) (string, error) {
-	file, err := os.CreateTemp("", pattern)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = file.Close() }()
-
-	if _, err := file.WriteString(content); err != nil {
-		return "", err
-	}
-
-	return file.Name(), nil
-}
-
 func buildPreparedResponseFromSubscription(sub models.Subcription, clientType string, shareID int) (preparedClientResponse, bool) {
 	preparedSub := sub
 	materializeClientType := clientType
@@ -365,44 +291,12 @@ func buildPreparedResponseFromSubscription(sub models.Subcription, clientType st
 		return preparedClientResponse{}, false
 	}
 	return preparedClientResponse{
-		ClientType:       clientType,
-		Mode:             clientResponseNormal,
-		Subscription:     preparedSub,
-		SubName:          preparedSub.Name,
-		ShareID:          shareID,
-		FallbackIdentity: fallbackIdentityOriginalEnvelope,
+		ClientType:   clientType,
+		Mode:         clientResponseNormal,
+		Subscription: preparedSub,
+		SubName:      preparedSub.Name,
+		ShareID:      shareID,
 	}, true
-}
-
-func buildPreparedExpiredShareResponse(sub models.Subcription, clientType, message string, shareID int) (preparedClientResponse, bool) {
-	prepared, ok := buildPreparedResponseFromSubscription(sub, clientType, shareID)
-	if !ok {
-		return preparedClientResponse{}, false
-	}
-	prepared.Mode = clientResponseSyntheticFallback
-	prepared.FallbackName = message
-	prepared.FallbackIdentity = fallbackIdentityOriginalEnvelope
-	return prepared, true
-}
-
-func applyPreparedResponseMode(prepared preparedClientResponse) resolvedPreparedResponse {
-	sub := prepared.Subscription
-	subName := prepared.SubName
-
-	switch prepared.Mode {
-	case clientResponseSyntheticFallback:
-		sub.Nodes = buildSyntheticErrorNodes(prepared.FallbackName)
-		sub.RefreshUsageOnRequest = false
-		if prepared.FallbackIdentity == fallbackIdentitySyntheticEnvelope {
-			sub.Name = prepared.FallbackName
-			subName = prepared.FallbackName
-		}
-	}
-
-	return resolvedPreparedResponse{
-		Subscription: sub,
-		SubName:      subName,
-	}
 }
 
 // buildNodeExportName 计算节点导出到客户端时使用的最终名称。
@@ -477,7 +371,7 @@ func resolveClashDialerProxy(node models.Node, finalNodeName string, chainNodeDi
 }
 
 func prepareRendererResponse(c *gin.Context, prepared preparedClientResponse) (resolvedPreparedResponse, bool) {
-	resolved := applyPreparedResponseMode(prepared)
+	resolved := resolvedPreparedResponse{Subscription: prepared.Subscription, SubName: prepared.SubName}
 	sub := resolved.Subscription
 	if sub.RefreshUsageOnRequest {
 		node.RefreshUsageForSubscriptionNodes(sub.Nodes)

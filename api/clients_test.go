@@ -1066,21 +1066,25 @@ func TestParseSubscriptionUpdateIntervalBoundsValues(t *testing.T) {
 	}
 }
 
-func TestGetClientInvalidShareReturnsSyntheticV2rayNode(t *testing.T) {
+// 旧断言（基线）：200 + base64 内合成节点“#无效的分享链接” + subscription-userinfo。
+// 该断言编码了本次要修的缺陷：无效 token 曾返回 200 订阅内容，现要求 404 统一页。
+func TestGetClientInvalidShareReturns404(t *testing.T) {
 	setupClientsAPITestDB(t)
 
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=missing-token&client=v2ray")
-	decoded := strings.TrimSpace(utils.Base64Decode(recorder.Body.String()))
 
-	if !strings.Contains(decoded, "ss://") || !strings.Contains(decoded, "#无效的分享链接") {
-		t.Fatalf("expected synthetic invalid-share node in v2ray payload, got %q", decoded)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("invalid share: got %d, want 404 (body %q)", recorder.Code, recorder.Body.String())
 	}
-	if got := recorder.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
-		t.Fatalf("expected v2ray content type, got %q", got)
+	body := recorder.Body.String()
+	if strings.Contains(body, "ss://") {
+		t.Fatalf("invalid share leaked node body: %q", body)
 	}
-	if got := recorder.Header().Get("subscription-userinfo"); got == "" {
-		t.Fatal("expected subscription-userinfo header for invalid v2ray share")
+	if decoded := utils.Base64Decode(body); strings.Contains(decoded, "ss://") {
+		t.Fatalf("invalid share leaked node payload: %q", decoded)
 	}
+	assertHTMLContentType(t, recorder, "GET invalid share client=v2ray")
+	assertNoSubscriptionLeak(t, recorder, "missing-token", "GET invalid share client=v2ray")
 }
 
 func TestGetClientURIRendersNativeLinks(t *testing.T) {
@@ -1402,7 +1406,9 @@ func TestGetClientExpandedTargetMapsQuanxToQX(t *testing.T) {
 	}
 }
 
-func TestGetClientExpiredShareReturnsSyntheticClashNode(t *testing.T) {
+// 旧断言（基线）：200 + “name: 订阅已过期”“type: ss”“server: placeholder.invalid”
+// + 原始订阅文件名。需求改为过期即 403 说明页，不生成任何合成节点。
+func TestGetClientExpiredShareReturnsForbiddenPage(t *testing.T) {
 	setupClientsAPITestDB(t)
 	clashTemplatePath := writeTestClashTemplate(t)
 	surgeTemplatePath := writeTestSurgeTemplate(t)
@@ -1412,27 +1418,24 @@ func TestGetClientExpiredShareReturnsSyntheticClashNode(t *testing.T) {
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=expired-token&client=clash")
 	body := recorder.Body.String()
 
-	if !strings.Contains(body, "name: 订阅已过期") {
-		t.Fatalf("expected synthetic expired-share clash node, got %q", body)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("expired share: got %d, want 403 (body %q)", recorder.Code, body)
 	}
-	if !strings.Contains(body, "type: ss") {
-		t.Fatalf("expected synthetic expired-share clash node to use ss type, got %q", body)
+	for _, marker := range []string{"name: 订阅已过期", "type: ss", "server: placeholder.invalid", "- 订阅已过期", "proxies:"} {
+		if strings.Contains(body, marker) {
+			t.Fatalf("expired share leaked synthetic node %q: %q", marker, body)
+		}
 	}
-	if !strings.Contains(body, "server: placeholder.invalid") {
-		t.Fatalf("expected synthetic expired-share clash node to use placeholder host, got %q", body)
+	if got := recorder.Header().Get("Content-Disposition"); got != "" {
+		t.Fatalf("expired share must not carry subscription filename, got %q", got)
 	}
-	if !strings.Contains(body, "- 订阅已过期") {
-		t.Fatalf("expected clash proxy group to reference synthetic node, got %q", body)
-	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "expired-sub.yaml") {
-		t.Fatalf("expected expired share to keep original subscription envelope filename, got %q", recorder.Header().Get("Content-Disposition"))
-	}
-	if got := recorder.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
-		t.Fatalf("expected clash content type, got %q", got)
-	}
+	assertHTMLContentType(t, recorder, "GET expired share client=clash")
+	assertNoSubscriptionLeak(t, recorder, "expired-token", "GET expired share client=clash")
 }
 
-func TestGetClientInvalidShareHeadReturnsHeadersOnly(t *testing.T) {
+// 旧断言（基线）：200 + Content-Disposition(.conf) + subscription-userinfo。
+// 保留“HEAD 无 body”的断言；状态与订阅头按新语义改为 404 且不带任何订阅元数据。
+func TestGetClientInvalidShareHeadReturns404EmptyBody(t *testing.T) {
 	setupClientsAPITestDB(t)
 
 	recorder := performClientRequest(t, http.MethodHead, "/c/?token=missing-token&client=surge")
@@ -1440,35 +1443,40 @@ func TestGetClientInvalidShareHeadReturnsHeadersOnly(t *testing.T) {
 	if body := recorder.Body.String(); body != "" {
 		t.Fatalf("expected empty HEAD body for invalid share, got %q", body)
 	}
-	if got := recorder.Header().Get("Content-Disposition"); !strings.Contains(got, ".conf") {
-		t.Fatalf("expected surge content disposition for invalid share HEAD, got %q", got)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("invalid share HEAD: got %d, want 404", recorder.Code)
 	}
-	if got := recorder.Header().Get("subscription-userinfo"); got == "" {
-		t.Fatal("expected subscription-userinfo header for invalid share HEAD")
+	if got := recorder.Header().Get("Content-Disposition"); got != "" {
+		t.Fatalf("invalid share HEAD must not carry subscription filename, got %q", got)
+	}
+	if got := recorder.Header().Get("subscription-userinfo"); got != "" {
+		t.Fatalf("invalid share HEAD must not carry subscription-userinfo, got %q", got)
 	}
 }
 
-func TestGetClientInvalidShareReturnsSyntheticSurgeNode(t *testing.T) {
+// 旧断言（基线）：200 + “[Proxy]” + “无效的分享链接 = ss, placeholder.invalid, 80”。
+// 该断言编码了本次要修的缺陷；无效 token 现要求 404 且不返回任何节点。
+func TestGetClientInvalidShareSurgeReturns404(t *testing.T) {
 	setupClientsAPITestDB(t)
 
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=missing-token&client=surge")
 	body := recorder.Body.String()
 
-	if !strings.Contains(body, "[Proxy]") {
-		t.Fatalf("expected surge proxy section, got %q", body)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("invalid share: got %d, want 404 (body %q)", recorder.Code, body)
 	}
-	if !strings.Contains(body, "无效的分享链接 = ss, placeholder.invalid, 80") {
-		t.Fatalf("expected synthetic invalid-share surge node, got %q", body)
+	for _, marker := range []string{"[Proxy]", "无效的分享链接 = ss, placeholder.invalid, 80", "节点选择 = select, 无效的分享链接"} {
+		if strings.Contains(body, marker) {
+			t.Fatalf("invalid share leaked synthetic node %q: %q", marker, body)
+		}
 	}
-	if !strings.Contains(body, "节点选择 = select, 无效的分享链接") {
-		t.Fatalf("expected surge proxy group to reference synthetic node, got %q", body)
-	}
-	if got := recorder.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
-		t.Fatalf("expected surge content type, got %q", got)
-	}
+	assertHTMLContentType(t, recorder, "GET invalid share client=surge")
+	assertNoSubscriptionLeak(t, recorder, "missing-token", "GET invalid share client=surge")
 }
 
-func TestGetClientMissingSubscriptionReturnsSyntheticNode(t *testing.T) {
+// 旧断言（基线）：200 + base64 内“#订阅不存在” + 订阅文件名。
+// A-15/Q-P1-02 采纳选项 A：share 在、订阅被删视同 token 无效，返回 404 统一页。
+func TestGetClientMissingSubscriptionReturns404(t *testing.T) {
 	setupClientsAPITestDB(t)
 	clashTemplatePath := writeTestClashTemplate(t)
 	surgeTemplatePath := writeTestSurgeTemplate(t)
@@ -1476,17 +1484,24 @@ func TestGetClientMissingSubscriptionReturnsSyntheticNode(t *testing.T) {
 	deleteClientSubscriptionByToken(t, "missing-sub-token")
 
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=missing-sub-token&client=v2ray")
-	decoded := strings.TrimSpace(utils.Base64Decode(recorder.Body.String()))
+	body := recorder.Body.String()
 
-	if !strings.Contains(decoded, "ss://") || !strings.Contains(decoded, "#订阅不存在") {
-		t.Fatalf("expected synthetic missing-subscription node in v2ray payload, got %q", decoded)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("missing subscription: got %d, want 404 (body %q)", recorder.Code, body)
 	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "%E8%AE%A2%E9%98%85%E4%B8%8D%E5%AD%98%E5%9C%A8.txt") {
-		t.Fatalf("expected fallback filename for missing subscription, got %q", recorder.Header().Get("Content-Disposition"))
+	if strings.Contains(body, "ss://") {
+		t.Fatalf("missing subscription leaked node body: %q", body)
 	}
+	if decoded := utils.Base64Decode(body); strings.Contains(decoded, "ss://") {
+		t.Fatalf("missing subscription leaked node payload: %q", decoded)
+	}
+	assertHTMLContentType(t, recorder, "GET missing subscription client=v2ray")
+	assertNoSubscriptionLeak(t, recorder, "missing-sub-token", "GET missing subscription client=v2ray")
 }
 
-func TestGetClientExpiredSharePreservesSurgeEnvelopeWithSyntheticNode(t *testing.T) {
+// 旧断言（基线）：200 + “订阅已过期 = ss, placeholder.invalid, 80” + 原始 .conf 文件名。
+// 需求改为过期即 403 说明页，不生成合成节点。
+func TestGetClientExpiredShareSurgeReturnsForbiddenPage(t *testing.T) {
 	setupClientsAPITestDB(t)
 	clashTemplatePath := writeTestClashTemplate(t)
 	surgeTemplatePath := writeTestSurgeTemplate(t)
@@ -1496,15 +1511,24 @@ func TestGetClientExpiredSharePreservesSurgeEnvelopeWithSyntheticNode(t *testing
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=expired-surge-token&client=surge")
 	body := recorder.Body.String()
 
-	if !strings.Contains(body, "订阅已过期 = ss, placeholder.invalid, 80") {
-		t.Fatalf("expected synthetic expired-share surge node, got %q", body)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("expired surge share: got %d, want 403 (body %q)", recorder.Code, body)
 	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "expired-surge-sub.conf") {
-		t.Fatalf("expected expired surge share to keep original subscription envelope filename, got %q", recorder.Header().Get("Content-Disposition"))
+	for _, marker := range []string{"[Proxy]", "订阅已过期 = ss, placeholder.invalid, 80"} {
+		if strings.Contains(body, marker) {
+			t.Fatalf("expired surge share leaked synthetic node %q: %q", marker, body)
+		}
 	}
+	if got := recorder.Header().Get("Content-Disposition"); got != "" {
+		t.Fatalf("expired surge share must not carry subscription filename, got %q", got)
+	}
+	assertHTMLContentType(t, recorder, "GET expired share client=surge")
+	assertNoSubscriptionLeak(t, recorder, "expired-surge-token", "GET expired share client=surge")
 }
 
-func TestGetClientExpiredSharePreservesV2rayEnvelopeWithSyntheticNode(t *testing.T) {
+// 旧断言（基线）：200 + base64 内“#订阅已过期” + 原始 .txt 文件名。
+// 需求改为过期即 403 说明页，不生成合成节点。
+func TestGetClientExpiredShareV2rayReturnsForbiddenPage(t *testing.T) {
 	setupClientsAPITestDB(t)
 	clashTemplatePath := writeTestClashTemplate(t)
 	surgeTemplatePath := writeTestSurgeTemplate(t)
@@ -1512,14 +1536,22 @@ func TestGetClientExpiredSharePreservesV2rayEnvelopeWithSyntheticNode(t *testing
 	expireClientSubscriptionShare(t, "expired-v2ray-token")
 
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=expired-v2ray-token&client=v2ray")
-	decoded := strings.TrimSpace(utils.Base64Decode(recorder.Body.String()))
+	body := recorder.Body.String()
 
-	if !strings.Contains(decoded, "ss://") || !strings.Contains(decoded, "#订阅已过期") {
-		t.Fatalf("expected synthetic expired-share v2ray node, got %q", decoded)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("expired v2ray share: got %d, want 403 (body %q)", recorder.Code, body)
 	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "expired-v2ray-sub.txt") {
-		t.Fatalf("expected expired v2ray share to keep original subscription envelope filename, got %q", recorder.Header().Get("Content-Disposition"))
+	if strings.Contains(body, "ss://") {
+		t.Fatalf("expired v2ray share leaked node body: %q", body)
 	}
+	if decoded := utils.Base64Decode(body); strings.Contains(decoded, "ss://") {
+		t.Fatalf("expired v2ray share leaked node payload: %q", decoded)
+	}
+	if got := recorder.Header().Get("Content-Disposition"); got != "" {
+		t.Fatalf("expired v2ray share must not carry subscription filename, got %q", got)
+	}
+	assertHTMLContentType(t, recorder, "GET expired share client=v2ray")
+	assertNoSubscriptionLeak(t, recorder, "expired-v2ray-token", "GET expired share client=v2ray")
 }
 
 func TestGetClientConcurrentClashRequestsKeepSubscriptionScoped(t *testing.T) {

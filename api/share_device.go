@@ -162,7 +162,7 @@ func dispatchDeviceCheckedResponse(c *gin.Context, prepared preparedClientRespon
 		original.Header()[key] = values
 	}
 	c.Header("Cache-Control", "private, no-store")
-	c.Header("Vary", "User-Agent, X-HWID")
+	c.Header("Vary", "User-Agent, Accept, X-HWID")
 	if c.Request.Method == http.MethodHead {
 		c.Status(buffer.status)
 		return
