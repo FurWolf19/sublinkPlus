@@ -1,0 +1,162 @@
+English | [简体中文](paid-subscription.zh-CN.md)
+
+[Guide index](../README.md)
+
+# Paid subscriptions with epay v2
+
+SublinkPro can charge for a subscription share through an external epay v2 merchant gateway. A share is either free or paid. Paid shares keep the same subscription URL and the same node output; the difference is what `/c` returns before payment, after payment, and after expiry.
+
+This page is for the administrator of a self-hosted instance. It covers payment settings, callback URLs, order handling, and what to do when a paid link stops working.
+
+> [!NOTE]
+> This integration is not bundled with a payment processor. You need a merchant account on an epay v2 gateway that follows the protocol described below. Verify the integration with your gateway's sandbox or a minimum-amount order before you sell anything. Nothing here confirms that a specific gateway is reachable or correctly configured.
+
+---
+
+## How a paid link behaves
+
+The server decides the response from the database: whether the share is enabled, its billing mode, `paid_until`, and any unpaid order. The browser, the client user agent, and query parameters never grant access.
+
+| Share state | Browser | Proxy client (Clash, Surge, others) |
+|:---|:---|:---|
+| Token unknown or share deleted | 404 page | 404, no nodes |
+| Share disabled | 403 page | 403, no nodes |
+| Free and not expired | Subscription content | Subscription content |
+| Free and expired | 403 page | 403, no nodes |
+| Paid, `paid_until` in the future | Subscription content | Subscription content |
+| Paid, never paid, no pending order | 403 payment page | 403, no nodes |
+| Paid, order waiting for gateway result | 403 “waiting for confirmation” page | 403, no nodes |
+| Paid, expired, no renewal order | 403 expired page | 403, no nodes |
+| Paid, expired, renewal order open | 403 payment page, or the waiting page just after checkout | 403, no nodes |
+| Paid, unpaid, payment settings incomplete or invalid | 503 page | 503, no nodes |
+
+Three rules matter when something is broken:
+
+- A paid share that is still valid keeps returning nodes even when the payment settings are incomplete or the private key cannot be decrypted. A broken gateway never removes access that was already paid for.
+- A paid share that has expired with no renewal order returns the 403 expired page, not 503, because there is nothing to pay until you create a renewal order.
+- When a payment page would be shown but the gateway settings are unusable, the answer is 503 instead of 403. The waiting page does not read the gateway settings, so it stays 403 during the 10-minute window.
+
+When the subscription link is opened, the payment, waiting, expired, 404, and 503 pages are served with those HTTP status codes. A paid link that nobody has paid for is expected to answer `403`. Do not alert on that status for paid share URLs, and do not treat it as an outage.
+
+---
+
+## Configure the gateway
+
+Open the payment settings in the admin UI. It is the only place to configure the gateway; there are no environment variables or `config.yaml` keys for these fields. The API contract is `GET` and `POST /api/v1/settings/payment` behind administrator authentication, and both are disabled in demo mode.
+
+| Field | Meaning |
+|:---|:---|
+| `api_url` | Gateway API base address, including scheme and host. SublinkPro appends `/api/pay/submit`. |
+| `pid` | Merchant ID issued by the gateway. |
+| `merchant_private_key` | Your RSA private key used to sign checkout requests. |
+| `platform_public_key` | Gateway RSA public key used to verify callbacks. |
+| `public_base_url` | Public root address of this instance, used to build callback URLs. |
+| `payment_type` | Optional default channel passed to the gateway as `type`, such as `alipay`. Leave empty to let the payer choose in the gateway cashier. |
+
+Notes on individual fields:
+
+- **Private keys and public keys** are accepted as PEM or as bare base64 DER. The private key may be PKCS#8 or PKCS#1; the public key may be PKIX or PKCS#1. A key that cannot be parsed is rejected.
+- **`public_base_url`** must be the address payers and the gateway can reach, including the scheme and host that your reverse proxy serves. A path prefix is allowed when the instance is mounted under one. A query string or fragment is rejected. A trailing slash is removed, so `https://p.example.com/` and `https://p.example.com` produce the same callback URLs.
+- **`api_url`** follows the same address rules as `public_base_url`.
+- **`merchant_private_key` is never returned.** The settings response contains `has_private_key` and a masked value only. Submit an empty `merchant_private_key` to keep the stored key; submit a new value to replace it.
+
+Saving validates the whole set before writing anything: a missing field, an unparsable key, or an address that is not an absolute http/https URL returns `400` and leaves the previous settings untouched. A rejected save does not half-apply.
+
+---
+
+## Callback URLs and merchant allowlists
+
+Both callback URLs are derived from `public_base_url` on the server. Request parameters cannot override them.
+
+| Purpose | URL |
+|:---|:---|
+| Asynchronous notification | `{public_base_url}/api/v1/public/payments/epay/notify` |
+| Browser return | `{public_base_url}/pay/return/{out_trade_no}/{return_token}` |
+
+Requirements for the gateway to reach you:
+
+1. The address must be reachable from the internet. A gateway that cannot open the notification URL cannot confirm anything, and the paid link stays on the “waiting for confirmation” page.
+2. Use HTTPS. Terminate TLS at your reverse proxy and keep the original `Host` and path when forwarding. Do not rewrite the path prefix that `public_base_url` includes.
+3. No extra redirect. If the notification URL answers with a 301/302, the gateway follows or drops it depending on its own rules, and you will see missing payments that the payer completed.
+4. If the merchant gateway has domain restrictions enabled (`pay_domain_forbid` or an equivalent “callback domain allowlist”), add the `public_base_url` host to that allowlist. Without it the gateway rejects your notification URL and payments are never confirmed, even though the payer sees a successful result.
+5. When both the API and the notify endpoint are behind the same reverse proxy, allow `GET` on the notification path without authentication. It is public by design and protected by signature verification.
+
+The notification endpoint answers the literal string `success` only after the signature, merchant ID, amount, and order state all pass and the order is committed. Every rejection answers `fail`, and the gateway retries.
+
+---
+
+## Encryption key and stored private key
+
+The merchant private key is stored encrypted in the database, using the instance's local key, which defaults to the instance API encryption key.
+
+- Set `SUBLINK_API_ENCRYPTION_KEY` and keep it stable. The value must be at least 32 characters; a shorter value cannot encrypt the merchant key, and saving the payment settings fails. If the variable is absent, SublinkPro generates a 64-character key on first start and stores it in the database.
+- Changing this key makes the stored merchant private key undecryptable. Unpaid paid links then answer `503` until you enter the private key again.
+- While the stored key cannot be decrypted, saving the settings with an empty `merchant_private_key` fails with `400`. Enter the key itself, not an empty value, to recover.
+- Back up the key source together with the database: either the `SUBLINK_API_ENCRYPTION_KEY` set in the environment or config file, or the local key the instance generated and stored in the database. A database backup that does not carry that key source is incomplete for payment settings.
+- After restoring, check that the restored instance still has the same effective key source. If it does not, the stored merchant private key cannot be decrypted: open the payment settings, submit the merchant private key again, and verify the flow with a minimum-amount order.
+- When running several instances against one database, give every instance the same `SUBLINK_API_ENCRYPTION_KEY`. Otherwise one instance can read a key that another instance wrote.
+
+The key is never displayed in the UI or returned by the API. Do not paste it into chat logs, issue reports, or screenshots.
+
+---
+
+## Orders, durations, and manual confirmation
+
+A paid share drives one order at a time.
+
+- **First visit creates the order.** Opening a paid link that has never been paid and has no pending order creates a pending order with the share's current price and duration as a snapshot. The payment page reuses that order; submitting it records the moment the payer entered the gateway.
+- **One pending order per share.** Reopening the link reuses the pending order and keeps its snapshot. A price change on the share does not change an order that already exists.
+- **Order window is 24 hours** from creation. After that the order stops being reusable: a public order is closed and a new one is created on the next visit; an expired renewal order is not reused, and when the share was previously paid the link returns to the expired page until you create another renewal order. For a share that was never paid, the next visit creates a public order at the share defaults.
+- **Waiting-for-confirmation window is 10 minutes.** After a payer is sent to the gateway, reopening the link within this window shows the “waiting for confirmation” page instead of the payment page, so the payer is not charged twice. After the window passes, the payment page returns and the same order is used again.
+- **Payment and waiting pages carry a one-time ticket.** Reopening the subscription link issues a new ticket, and the payment button in an older tab stops working. Use the link you just opened.
+- **Renewal orders are created by an administrator.** Use a renewal order when a share has expired, or when you want to charge a different price or duration than the share defaults. The share must already be in paid mode; a renewal order on a free share is rejected. Creating one closes the share's other pending order. The token does not change.
+- **Manual confirmation starts at the confirmation time.** `paid_until` becomes `max(now, current paid_until) + order duration`, so remaining time is extended rather than overwritten, and confirming an already paid order is refused instead of adding time twice.
+- **Notifications are idempotent.** A repeated or concurrent notification for the same order returns `success` but does not extend `paid_until` again.
+- **Amounts are compared as numbers** against the order snapshot, so a changed amount, a wrong merchant ID, an unknown order number, or a non-success trade status changes nothing.
+- **Browser return does not grant access.** The return page only reads local order state. A payer who lands there before the notification arrives sees “waiting for confirmation”.
+
+Administrator order endpoints, all behind administrator authentication and disabled in demo mode:
+
+| Action | Endpoint |
+|:---|:---|
+| List orders | `GET /api/v1/orders?share_id=&status=&page=&page_size=` |
+| Read one order | `GET /api/v1/orders/{id}` |
+| Create a renewal order | `POST /api/v1/orders/renew` |
+| Confirm payment manually | `POST /api/v1/orders/{id}/mark-paid` |
+| Close a pending order | `POST /api/v1/orders/{id}/close` |
+
+Price and duration limits when you configure a paid share or a renewal order: at least 1 cent and at least 1 day; at most 100,000,000 cents (1,000,000.00) and 3,650 days.
+
+---
+
+## Backups, migration, and domain changes
+
+- Back up the database and the instance API encryption key together. A database backup alone is enough only while the key is still the effective key of the instance you restore to.
+- After restoring a backup from another instance, check the payment settings and re-enter the merchant private key if needed. Then place one small order and confirm that the notification arrives.
+- After changing the domain or mount path, update `public_base_url` and the merchant callback allowlist in the same maintenance window. Callbacks sent to the old address are lost, and the affected payers stay unpaid until the gateway retries or you confirm manually.
+- The payment migration adds share billing fields and fills existing shares with the free mode. It only moves forward. A database downgrade is not supported; restoring the pre-upgrade backup is the way back.
+
+## Rolling back to a release without the paid gate
+
+A release that predates the paid gate does not read the billing fields. It treats every share as a free share and serves nodes to anyone holding the link.
+
+Before you start an older binary against a database that contains paid shares:
+
+1. Disable every paid share. A disabled share answers `403` on old and new releases.
+2. Keep the database as it is; the new columns are ignored by the old binary.
+3. After rolling forward again, re-enable the shares and check several `paid_until` values in the order list.
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|:---|:---|:---|
+| Paid link answers `503` before payment | A required payment field is missing, the private key cannot be decrypted, a key cannot be parsed, or the share has no valid price and duration | Open the payment settings, fill the missing fields, and submit the merchant private key again; check the share's price and duration |
+| Paid link works in the browser but the client gets `403` | The share was never paid, the order is still waiting, or `paid_until` has passed | Check the order list for the share; confirm the payment or create a renewal order |
+| Payer reports success, link still shows “waiting for confirmation” | Notification did not arrive, was rejected, or the amount did not match | Check the reverse proxy for the notify path, the callback allowlist, HTTPS, and the order's amount snapshot |
+| Notification arrives but the order stays pending | Merchant ID, amount, or trade status did not match; the gateway retries every rejection | Compare the order snapshot with the gateway record, then confirm manually if the payment is genuine |
+| Expired share shows the expired page and no payment page | No open renewal order exists | Create a renewal order, or confirm manually |
+| Payment page shows an amount that no longer matches the share | The order keeps the snapshot taken when it was created | Close the pending order and let the next visit create a new one |
+| Gateway answers a redirect or a gateway error page | `api_url` points to the wrong host or path, or the gateway rejects the merchant | Verify `api_url`, then test the checkout with a minimum-amount order |
+| Everything worked until the instance was moved | The API encryption key changed with the move | Restore the original key, restart, and verify; otherwise re-enter the merchant private key |

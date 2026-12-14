@@ -65,6 +65,15 @@ Case 3: Access tracking
 > [!NOTE]
 > **Client compatibility**: Share links can detect client type automatically. Clash, Surge, V2ray, and other client formats can also be specified manually.
 
+## Paid Share Links
+
+A share can be sold instead of given away. Switch the share to the paid billing mode and set a price and duration; the subscription URL and its token stay the same before and after payment.
+
+- Unpaid links answer `403`: browsers see a payment page, proxy clients receive no nodes.
+- After payment the same link returns nodes until `paid_until` passes, then answers `403` again.
+- A disabled share always answers `403`, whether it is free or paid.
+- Renewal orders, manual confirmation, and gateway settings are described in [Paid subscriptions with epay v2](paid-subscription.md).
+
 ## Subscription Output Formats
 
 - Built-in outputs include `clash`, `mihomo`, `surge`, `v2ray`, and `uri`.

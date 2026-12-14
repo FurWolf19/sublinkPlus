@@ -63,6 +63,7 @@ suffix for Chinese.
 | AI template editing, operation sessions, server preview validation, read-only diff review, validation warnings, accept into editor, normal save | `docs/user/features/template-ai.md` |
 | Airport management — import, scheduled updates, traffic monitoring | `docs/user/features/airport.md` |
 | Subscription sharing — multiple links, expiration policies, access stats | `docs/user/features/subscription-share.md` |
+| Paid subscriptions (epay v2) — gateway settings, callback URLs, orders, renewal, manual confirmation, backups, rollback | `docs/user/features/paid-subscription.md` (`docs/user/features/paid-subscription.zh-CN.md`) |
 | Rule providers — manual files, remote fetching, scheduled and bulk refresh, public download URLs | `docs/user/features/rule-providers.md` |
 | Host management — domain mappings, DNS, CDN preferred IPs | `docs/user/features/host.md` |
 | Cloudflare Tunnel — create tunnel, token, public access | `docs/user/features/cloudflare-tunnel.md` |

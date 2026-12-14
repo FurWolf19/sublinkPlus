@@ -914,6 +914,28 @@ Database migration and WebDAV restore import the source API encryption key with 
 
 ---
 
+## Paid Subscriptions (epay v2)
+
+A subscription share can be free or paid. Paid shares use an external epay v2 merchant gateway. Gateway settings and order management require authentication (X-API-Key or a web session) and are demo-restricted. Public payment paths are unauthenticated and authorized only by the order's one-time return ticket; the notification path is verified by its RSA signature and PID/amount checks.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/settings/payment` | authenticated, demo-restricted | Read gateway settings; the merchant private key is never returned. |
+| POST | `/api/v1/settings/payment` | authenticated, demo-restricted | Validate and save the whole gateway setting set atomically; an empty `merchant_private_key` keeps the stored key. |
+| GET | `/api/v1/orders` | authenticated, demo-restricted | List orders; query `share_id`, `status`, `page`, `page_size`. |
+| GET | `/api/v1/orders/{id}` | authenticated, demo-restricted | Read one order. |
+| POST | `/api/v1/orders/renew` | authenticated, demo-restricted | Create a renewal order for a paid share; the share token does not change. |
+| POST | `/api/v1/orders/{id}/mark-paid` | authenticated, demo-restricted | Confirm payment manually from the confirmation time. |
+| POST | `/api/v1/orders/{id}/close` | authenticated, demo-restricted | Close a pending order. |
+| POST | `/pay/start/{out_trade_no}/{return_token}` | public, order return ticket | Render the auto-submit form that sends the payer to the gateway. |
+| GET | `/pay/return/{out_trade_no}/{return_token}` | public, order return ticket | Browser return page; reads local order state only and never grants access. |
+| GET | `/pay/status/{out_trade_no}/{return_token}` | public, order return ticket | Return order status JSON; includes the subscription URL only after payment. |
+| GET | `/api/v1/public/payments/epay/notify` | public, signature-verified | Gateway asynchronous notification; answers `success` or `fail`. |
+
+Field names, validation, callback URLs, order windows, 403/503 behavior, backups, and rollback are covered in the [paid subscriptions guide](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/paid-subscription.md) ([中文](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/paid-subscription.zh-CN.md)).
+
+---
+
 ## Dashboard / Stats
 
 Base: `/api/v1/total`
