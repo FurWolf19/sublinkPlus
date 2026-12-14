@@ -27,4 +27,15 @@ func Payment(r *gin.Engine) {
 	{
 		publicGroup.GET("/epay/notify", api.EpayNotify)
 	}
+
+	// 订单管理：后台查看、管理员续费、人工补单与关闭。
+	orderGroup := r.Group("/api/v1/orders")
+	orderGroup.Use(middlewares.AuthToken, middlewares.DemoModeRestrict)
+	{
+		orderGroup.GET("", api.ListOrders)
+		orderGroup.GET("/:id", api.GetOrder)
+		orderGroup.POST("/renew", api.RenewOrder)
+		orderGroup.POST("/:id/mark-paid", api.MarkOrderPaid)
+		orderGroup.POST("/:id/close", api.CloseOrder)
+	}
 }
