@@ -20,6 +20,8 @@ import PsychologyIcon from '@mui/icons-material/Psychology';
 import CloudQueueIcon from '@mui/icons-material/CloudQueue';
 import ExtensionIcon from '@mui/icons-material/Extension';
 import BackupIcon from '@mui/icons-material/Backup';
+import CreditCardIcon from '@mui/icons-material/CreditCard';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 
 // project imports
 import MainCard from 'ui-component/cards/MainCard';
@@ -33,6 +35,8 @@ import AIAssistantSettings from './components/AIAssistantSettings';
 import CloudflareTunnelSettings from './components/CloudflareTunnelSettings';
 import SubStoreSettings from './components/SubStoreSettings';
 import BackupSettings from './components/BackupSettings';
+import PaymentSettings from './components/PaymentSettings';
+import PaymentOrderManagement from './components/PaymentOrderManagement';
 import { useAuth } from 'contexts/AuthContext';
 
 // ==============================|| Tab Panel ||============================== //
@@ -107,7 +111,9 @@ export default function UserSettings() {
       'Cloudflare Tunnel',
       t('settings.tabs.subStore'),
       t('settings.tabs.backup'),
-      t('settings.tabs.dataMigration')
+      t('settings.tabs.dataMigration'),
+      t('settings.tabs.payment'),
+      t('settings.tabs.orders')
     ];
     return tabTitles[tabValue] || t('settings.title');
   };
@@ -162,6 +168,8 @@ export default function UserSettings() {
             {...a11yProps(8)}
           />
           <Tab icon={<StorageIcon sx={{ mr: 1 }} />} iconPosition="start" label={t('settings.tabs.dataMigration')} {...a11yProps(9)} />
+          <Tab icon={<CreditCardIcon sx={{ mr: 1 }} />} iconPosition="start" label={t('settings.tabs.payment')} {...a11yProps(10)} />
+          <Tab icon={<ReceiptLongIcon sx={{ mr: 1 }} />} iconPosition="start" label={t('settings.tabs.orders')} {...a11yProps(11)} />
         </Tabs>
       </Box>
 
@@ -203,6 +211,14 @@ export default function UserSettings() {
 
       <TabPanel value={tabValue} index={9}>
         <DatabaseMigrationSettings showMessage={showMessage} />
+      </TabPanel>
+
+      <TabPanel value={tabValue} index={10}>
+        <PaymentSettings showMessage={showMessage} />
+      </TabPanel>
+
+      <TabPanel value={tabValue} index={11}>
+        <PaymentOrderManagement showMessage={showMessage} />
       </TabPanel>
 
       {/* 提示消息 */}
