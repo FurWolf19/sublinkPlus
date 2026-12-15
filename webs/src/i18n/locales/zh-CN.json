@@ -593,7 +593,108 @@
       "subStore": "Sub-Store",
       "backup": "系统备份",
       "dataMigration": "数据迁移",
-      "countryRules": "国家规则"
+      "countryRules": "国家规则",
+      "payment": "支付设置",
+      "orders": "订单管理"
+    },
+    "paymentPanel": {
+      "title": "易支付设置",
+      "subheader": "配置易支付网关的接口地址、商户身份与签名密钥。",
+      "privateKeyHint": "商户私钥只用于服务端签名。保存后不会回显，留空表示保留已保存的私钥。",
+      "privateKeyStatus": "商户私钥",
+      "status": {
+        "configured": "已配置",
+        "notConfigured": "未配置",
+        "savedPrivateKey": "已保存：{{key}}"
+      },
+      "fields": {
+        "apiUrl": "支付接口地址",
+        "pid": "商户 PID",
+        "merchantPrivateKey": "商户私钥",
+        "merchantPrivateKeyHelper": "留空保留旧值；填写新值会覆盖已保存的私钥。",
+        "keepPrivateKey": "留空保留已保存的私钥",
+        "enterPrivateKey": "输入商户私钥",
+        "platformPublicKey": "平台公钥",
+        "publicBaseUrl": "站点公网地址",
+        "paymentType": "默认支付方式",
+        "paymentTypeHelper": "可选，如 alipay、wxpay；留空则由网关决定。"
+      },
+      "messages": {
+        "loadFailed": "加载支付设置失败：{{message}}",
+        "saveSuccess": "支付设置已保存",
+        "saveFailed": "保存支付设置失败：{{message}}"
+      }
+    },
+    "paymentOrders": {
+      "title": "订单管理",
+      "subheader": "查看支付订单，为分享创建续费订单或人工确认到账。",
+      "orderMeta": "订单 #{{id}} · 分享 #{{shareId}}",
+      "amountValue": "¥{{amount}}",
+      "durationValue": "{{count}} 天",
+      "empty": "暂无订单",
+      "retry": "重试",
+      "loadFailed": "加载订单失败：{{message}}",
+      "filters": {
+        "shareId": "分享 ID",
+        "shareIdInvalid": "分享 ID 必须是整数",
+        "status": "订单状态",
+        "allStatuses": "全部状态",
+        "search": "查询",
+        "reset": "重置"
+      },
+      "status": {
+        "pending": "待支付",
+        "paid": "已支付",
+        "closed": "已关闭"
+      },
+      "source": {
+        "public": "用户支付",
+        "admin_renewal": "管理员续费",
+        "admin_manual": "人工补单"
+      },
+      "fields": {
+        "amount": "金额",
+        "duration": "时长",
+        "createdAt": "创建时间",
+        "paidAt": "支付时间",
+        "expiresAt": "权益到期",
+        "note": "备注"
+      },
+      "actions": {
+        "renew": "续费",
+        "markPaid": "人工确认",
+        "close": "关闭"
+      },
+      "pagination": {
+        "rowsPerPage": "每页条数",
+        "displayed": "第 {{from}}–{{to}} 条，共 {{count}} 条"
+      },
+      "renewDialog": {
+        "title": "创建续费订单",
+        "subtitle": "为分享 #{{shareId}} 创建新的续费订单，分享链接保持不变。",
+        "price": "价格（元）",
+        "duration": "时长（天）",
+        "note": "备注",
+        "submit": "创建订单",
+        "success": "续费订单已创建",
+        "failed": "创建续费订单失败：{{message}}"
+      },
+      "markPaidDialog": {
+        "title": "人工确认到账",
+        "warning": "确认后将立即为该分享延期，且无法撤销。请先核对实际收款。",
+        "note": "备注",
+        "noteRequired": "请填写备注。",
+        "submit": "确认到账",
+        "success": "订单已确认到账",
+        "failed": "确认到账失败：{{message}}"
+      },
+      "closeDialog": {
+        "title": "关闭订单",
+        "content": "确定关闭订单 {{outTradeNo}} 吗？关闭后无法恢复。",
+        "submit": "确认关闭",
+        "success": "订单已关闭",
+        "failed": "关闭订单失败：{{message}}"
+      }
     },
     "socks5": {
       "title": "代理网关",
@@ -3258,6 +3359,30 @@
         "expireTypeNever": "永不过期",
         "expireTypeDays": "按天数过期",
         "expireTypeDateTime": "指定时间过期"
+      },
+      "billing": {
+        "mode": "计费模式",
+        "free": "免费",
+        "paid": "付费",
+        "price": "价格（元）",
+        "priceHelper": "最多两位小数，付费时至少 0.01 元",
+        "durationDays": "有效时长（天）",
+        "durationHelper": "整数天，付费时至少 1 天，最多 3650 天",
+        "paidUntilValue": "当前付费到期：{{date}}",
+        "paidUntilNone": "尚未开通付费权益",
+        "paidActive": "付费有效",
+        "paidExpired": "付费已过期",
+        "paidInactive": "未开通",
+        "errors": {
+          "priceRequired": "付费分享必须填写价格",
+          "priceInvalid": "价格格式无效，最多两位小数",
+          "priceMin": "价格至少为 0.01 元",
+          "priceMax": "价格不能超过 1,000,000 元",
+          "durationRequired": "付费分享必须填写有效时长",
+          "durationInvalid": "时长必须是整数天",
+          "durationMin": "时长至少为 1 天",
+          "durationMax": "时长不能超过 3650 天"
+        }
       },
       "batch": {
         "create": "批量添加",

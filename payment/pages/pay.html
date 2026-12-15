@@ -1,0 +1,27 @@
+{{define "pay.html"}}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.Title}}</title>
+{{template "paymentStyles" .}}
+</head>
+<body>
+<main>
+  <h1>{{.Heading}}</h1>
+  <p>{{.Message}}</p>
+  <dl>
+    <dt>应付金额</dt>
+    <dd class="pay-amount">¥{{.Amount}}</dd>
+    <dt>订阅时长</dt>
+    <dd>{{.DurationDays}} 天</dd>
+  </dl>
+  <form method="post" action="{{.StartURL}}">
+    <input type="hidden" name="token" value="{{.StartToken}}">
+    <button type="submit">前往支付</button>
+  </form>
+  <p class="pay-hint">支付完成后会返回确认页，可手动刷新状态。</p>
+</main>
+</body>
+</html>{{end}}

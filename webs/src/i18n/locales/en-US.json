@@ -593,7 +593,108 @@
       "subStore": "Sub-Store",
       "backup": "Backup",
       "dataMigration": "Data migration",
-      "countryRules": "Country Rules"
+      "countryRules": "Country Rules",
+      "payment": "Payment",
+      "orders": "Orders"
+    },
+    "paymentPanel": {
+      "title": "Epay settings",
+      "subheader": "Configure the Epay gateway URL, merchant identity and signing keys.",
+      "privateKeyHint": "The merchant private key is only used for server-side signing. It is never echoed back; leave the field blank to keep the saved key.",
+      "privateKeyStatus": "Merchant private key",
+      "status": {
+        "configured": "Configured",
+        "notConfigured": "Not configured",
+        "savedPrivateKey": "Saved: {{key}}"
+      },
+      "fields": {
+        "apiUrl": "Payment API URL",
+        "pid": "Merchant PID",
+        "merchantPrivateKey": "Merchant private key",
+        "merchantPrivateKeyHelper": "Leave blank to keep the saved key. Entering a new value replaces it.",
+        "keepPrivateKey": "Leave blank to keep the saved key",
+        "enterPrivateKey": "Enter merchant private key",
+        "platformPublicKey": "Platform public key",
+        "publicBaseUrl": "Public site URL",
+        "paymentType": "Default payment method",
+        "paymentTypeHelper": "Optional, for example alipay or wxpay. Leave blank to let the gateway decide."
+      },
+      "messages": {
+        "loadFailed": "Failed to load payment settings: {{message}}",
+        "saveSuccess": "Payment settings saved",
+        "saveFailed": "Failed to save payment settings: {{message}}"
+      }
+    },
+    "paymentOrders": {
+      "title": "Orders",
+      "subheader": "Review payment orders, create renewal orders and confirm manual payments.",
+      "orderMeta": "Order #{{id}} · Share #{{shareId}}",
+      "amountValue": "CNY {{amount}}",
+      "durationValue": "{{count}} days",
+      "empty": "No orders yet",
+      "retry": "Retry",
+      "loadFailed": "Failed to load orders: {{message}}",
+      "filters": {
+        "shareId": "Share ID",
+        "shareIdInvalid": "Share ID must be an integer",
+        "status": "Order status",
+        "allStatuses": "All statuses",
+        "search": "Search",
+        "reset": "Reset"
+      },
+      "status": {
+        "pending": "Pending",
+        "paid": "Paid",
+        "closed": "Closed"
+      },
+      "source": {
+        "public": "Customer payment",
+        "admin_renewal": "Admin renewal",
+        "admin_manual": "Manual confirmation"
+      },
+      "fields": {
+        "amount": "Amount",
+        "duration": "Duration",
+        "createdAt": "Created",
+        "paidAt": "Paid",
+        "expiresAt": "Access expires",
+        "note": "Note"
+      },
+      "actions": {
+        "renew": "Renew",
+        "markPaid": "Confirm payment",
+        "close": "Close"
+      },
+      "pagination": {
+        "rowsPerPage": "Rows per page",
+        "displayed": "{{from}}–{{to}} of {{count}}"
+      },
+      "renewDialog": {
+        "title": "Create renewal order",
+        "subtitle": "Create a new renewal order for share #{{shareId}}. The share link stays the same.",
+        "price": "Price (CNY)",
+        "duration": "Duration (days)",
+        "note": "Note",
+        "submit": "Create order",
+        "success": "Renewal order created",
+        "failed": "Failed to create renewal order: {{message}}"
+      },
+      "markPaidDialog": {
+        "title": "Confirm payment manually",
+        "warning": "Confirming extends access immediately and cannot be undone. Verify the payment was received first.",
+        "note": "Note",
+        "noteRequired": "Note is required.",
+        "submit": "Confirm payment",
+        "success": "Order marked as paid",
+        "failed": "Failed to confirm payment: {{message}}"
+      },
+      "closeDialog": {
+        "title": "Close order",
+        "content": "Close order {{outTradeNo}}? This cannot be undone.",
+        "submit": "Close order",
+        "success": "Order closed",
+        "failed": "Failed to close order: {{message}}"
+      }
     },
     "socks5": {
       "title": "Proxy gateway",
@@ -3258,6 +3359,30 @@
         "expireTypeNever": "Never expires",
         "expireTypeDays": "Expire by days",
         "expireTypeDateTime": "Expire at specific time"
+      },
+      "billing": {
+        "mode": "Billing mode",
+        "free": "Free",
+        "paid": "Paid",
+        "price": "Price (CNY)",
+        "priceHelper": "Up to two decimals; at least 0.01 CNY for paid shares",
+        "durationDays": "Duration (days)",
+        "durationHelper": "Whole days; at least 1 day and at most 3,650 days for paid shares",
+        "paidUntilValue": "Paid access until {{date}}",
+        "paidUntilNone": "No paid access yet",
+        "paidActive": "Paid access active",
+        "paidExpired": "Paid access expired",
+        "paidInactive": "Not activated",
+        "errors": {
+          "priceRequired": "Paid shares require a price",
+          "priceInvalid": "Invalid price; use at most two decimals",
+          "priceMin": "Price must be at least 0.01 CNY",
+          "priceMax": "Price cannot exceed 1,000,000 CNY",
+          "durationRequired": "Paid shares require a duration",
+          "durationInvalid": "Duration must be a whole number of days",
+          "durationMin": "Duration must be at least 1 day",
+          "durationMax": "Duration cannot exceed 3,650 days"
+        }
       },
       "batch": {
         "create": "Batch Add",

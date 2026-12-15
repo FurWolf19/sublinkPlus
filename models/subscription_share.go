@@ -23,24 +23,76 @@ const (
 	ExpireTypeDateTime = 2 // 指定时间过期
 )
 
+// 计费模式与后台可配置的边界值。
+// 上限集中在这里，避免 API、模型和后续服务层各写一份。
+const (
+	BillingModeFree = "free"
+	BillingModePaid = "paid"
+
+	// MaxSharePriceCents 是后台可配置的单价上限（1,000,000.00 元）。
+	MaxSharePriceCents int64 = 100_000_000
+	// MinPaidDurationSeconds 是付费分享的最短时长（1 天）。
+	MinPaidDurationSeconds int64 = 24 * 60 * 60
+	// MaxShareDurationSeconds 是后台可配置的时长上限（3650 天）。
+	MaxShareDurationSeconds int64 = 3650 * 24 * 60 * 60
+)
+
+// ValidateShareBilling 校验计费模式与价格、时长组合。
+//
+// free 分享不要求价格与时长，允许都为 0；paid 分享至少 1 分、至少 1 天。
+// 负数、超出上限和未知模式一律拒绝。
+func ValidateShareBilling(billingMode string, priceCents, durationSeconds int64) error {
+	if priceCents < 0 {
+		return fmt.Errorf("价格不能为负")
+	}
+	if durationSeconds < 0 {
+		return fmt.Errorf("时长不能为负")
+	}
+	if priceCents > MaxSharePriceCents {
+		return fmt.Errorf("价格不能超过 %d 分", MaxSharePriceCents)
+	}
+	if durationSeconds > MaxShareDurationSeconds {
+		return fmt.Errorf("时长不能超过 %d 秒", MaxShareDurationSeconds)
+	}
+
+	switch billingMode {
+	case BillingModeFree:
+		return nil
+	case BillingModePaid:
+		if priceCents < 1 {
+			return fmt.Errorf("付费分享价格至少为 1 分")
+		}
+		if durationSeconds < MinPaidDurationSeconds {
+			return fmt.Errorf("付费分享时长至少为 1 天（%d 秒）", MinPaidDurationSeconds)
+		}
+		return nil
+	default:
+		return fmt.Errorf("不支持的计费模式: %q", billingMode)
+	}
+}
+
 // SubscriptionShare 订阅分享表
 type SubscriptionShare struct {
-	MaxDevices     int        `gorm:"default:0" json:"max_devices"`
-	DeviceRevision int64      `gorm:"default:0" json:"-"`
-	DeviceCount    int        `gorm:"-" json:"device_count"`
-	ID             int        `gorm:"primaryKey" json:"id"`
-	SubscriptionID int        `gorm:"index" json:"subscription_id"`     // 关联订阅ID
-	Token          string     `gorm:"uniqueIndex;size:64" json:"token"` // 分享token（支持自定义或自动生成）
-	Name           string     `gorm:"size:100" json:"name"`             // 分享名称/备注
-	ExpireType     int        `gorm:"default:0" json:"expire_type"`     // 过期类型
-	ExpireDays     int        `gorm:"default:0" json:"expire_days"`     // 过期天数
-	ExpireAt       *time.Time `json:"expire_at"`                        // 过期时间
-	IsLegacy       bool       `gorm:"default:false" json:"is_legacy"`   // 是否为迁移的老链接
-	Enabled        bool       `gorm:"default:true" json:"enabled"`      // 是否启用
-	AccessCount    int        `gorm:"default:0" json:"access_count"`    // 访问次数
-	LastAccessAt   *time.Time `json:"last_access_at"`                   // 最后访问时间
-	CreatedAt      time.Time  `gorm:"autoCreateTime" json:"created_at"`
-	UpdatedAt      time.Time  `gorm:"autoUpdateTime" json:"updated_at"`
+	MaxDevices      int        `gorm:"default:0" json:"max_devices"`
+	DeviceRevision  int64      `gorm:"default:0" json:"-"`
+	DeviceCount     int        `gorm:"-" json:"device_count"`
+	ID              int        `gorm:"primaryKey" json:"id"`
+	SubscriptionID  int        `gorm:"index" json:"subscription_id"`     // 关联订阅ID
+	Token           string     `gorm:"uniqueIndex;size:64" json:"token"` // 分享token（支持自定义或自动生成）
+	Name            string     `gorm:"size:100" json:"name"`             // 分享名称/备注
+	ExpireType      int        `gorm:"default:0" json:"expire_type"`     // 过期类型
+	ExpireDays      int        `gorm:"default:0" json:"expire_days"`     // 过期天数
+	ExpireAt        *time.Time `json:"expire_at"`                        // 过期时间
+	IsLegacy        bool       `gorm:"default:false" json:"is_legacy"`   // 是否为迁移的老链接
+	Enabled         bool       `gorm:"default:true" json:"enabled"`      // 是否启用
+	AccessCount     int        `gorm:"default:0" json:"access_count"`    // 访问次数
+	LastAccessAt    *time.Time `json:"last_access_at"`                   // 最后访问时间
+	BillingMode     string     `gorm:"size:16;not null;default:'free'" json:"billing_mode"`
+	PriceCents      int64      `gorm:"not null;default:0" json:"price_cents"`
+	DurationSeconds int64      `gorm:"not null;default:0" json:"duration_seconds"`
+	PaidUntil       *time.Time `json:"paid_until"`
+	CreatedAt       time.Time  `gorm:"autoCreateTime" json:"created_at"`
+	UpdatedAt       time.Time  `gorm:"autoUpdateTime" json:"updated_at"`
 }
 
 // subscriptionShareCache 使用泛型缓存
@@ -275,7 +327,8 @@ func (s *SubscriptionShare) UpdateFields(fields map[string]any) error {
 	updates := make(map[string]any, len(fields))
 	for field, value := range fields {
 		switch field {
-		case "name", "token", "expire_type", "expire_days", "expire_at", "enabled", "max_devices":
+		case "name", "token", "expire_type", "expire_days", "expire_at", "enabled", "max_devices",
+			"billing_mode", "price_cents", "duration_seconds", "paid_until":
 			updates[field] = value
 		default:
 			return fmt.Errorf("不支持更新字段: %s", field)
@@ -379,6 +432,19 @@ func (s *SubscriptionShare) Find() error {
 func GetSubscriptionShareByToken(token string) (*SubscriptionShare, error) {
 	var share SubscriptionShare
 	if err := database.DB.Where("token = ?", token).First(&share).Error; err != nil {
+		return nil, err
+	}
+	return &share, nil
+}
+
+// GetSubscriptionShareByID 按主键查找分享。订单只保存 share_id，
+// 回跳页与状态接口需要据此取回订阅 token。
+func GetSubscriptionShareByID(id int) (*SubscriptionShare, error) {
+	if id <= 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	var share SubscriptionShare
+	if err := database.DB.First(&share, id).Error; err != nil {
 		return nil, err
 	}
 	return &share, nil

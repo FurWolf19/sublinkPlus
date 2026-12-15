@@ -373,3 +373,20 @@ export function restoreS3Backup(data) {
     timeout: 0
   });
 }
+
+// 获取支付设置（商户私钥只返回掩码与存在标记）
+export function getPaymentSettings() {
+  return request({
+    url: '/v1/settings/payment',
+    method: 'get'
+  });
+}
+
+// 保存支付设置（商户私钥留空表示保留旧值）
+export function updatePaymentSettings(data) {
+  return request({
+    url: '/v1/settings/payment',
+    method: 'post',
+    data
+  });
+}

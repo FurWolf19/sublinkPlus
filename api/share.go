@@ -43,35 +43,44 @@ type ShareBatchDeleteReq struct {
 
 // ShareBatchUpdateReq 批量更新分享请求
 type ShareBatchUpdateReq struct {
-	MaxDevices *int    `json:"max_devices" binding:"omitempty,min=0,max=10000"`
-	IDs        []int   `json:"ids" binding:"required,min=1"`
-	Enabled    *bool   `json:"enabled"` // 指针允许 null
-	ExpireType *int    `json:"expire_type"`
-	ExpireDays *int    `json:"expire_days"`
-	ExpireAt   *string `json:"expire_at"`
+	MaxDevices      *int    `json:"max_devices" binding:"omitempty,min=0,max=10000"`
+	IDs             []int   `json:"ids" binding:"required,min=1"`
+	Enabled         *bool   `json:"enabled"` // 指针允许 null
+	ExpireType      *int    `json:"expire_type"`
+	ExpireDays      *int    `json:"expire_days"`
+	ExpireAt        *string `json:"expire_at"`
+	BillingMode     *string `json:"billing_mode"`
+	PriceCents      *int64  `json:"price_cents"`
+	DurationSeconds *int64  `json:"duration_seconds"`
 }
 
 // ShareCreateReq 创建分享请求
 type ShareCreateReq struct {
-	MaxDevices     *int   `json:"max_devices" binding:"omitempty,min=0,max=10000"`
-	SubscriptionID int    `json:"subscription_id" binding:"required"`
-	Name           string `json:"name"`
-	Token          string `json:"token"` // 可选，为空则自动生成
-	ExpireType     int    `json:"expire_type"`
-	ExpireDays     int    `json:"expire_days"`
-	ExpireAt       string `json:"expire_at"` // ISO格式日期时间字符串
+	MaxDevices      *int   `json:"max_devices" binding:"omitempty,min=0,max=10000"`
+	SubscriptionID  int    `json:"subscription_id" binding:"required"`
+	Name            string `json:"name"`
+	Token           string `json:"token"` // 可选，为空则自动生成
+	ExpireType      int    `json:"expire_type"`
+	ExpireDays      int    `json:"expire_days"`
+	ExpireAt        string `json:"expire_at"` // ISO格式日期时间字符串
+	BillingMode     string `json:"billing_mode"`
+	PriceCents      int64  `json:"price_cents"`
+	DurationSeconds int64  `json:"duration_seconds"`
 }
 
 // ShareUpdateReq 更新分享请求
 type ShareUpdateReq struct {
-	MaxDevices *int    `json:"max_devices" binding:"omitempty,min=0,max=10000"`
-	ID         int     `json:"id" binding:"required"`
-	Name       *string `json:"name"`
-	Token      *string `json:"token"`
-	ExpireType *int    `json:"expire_type"`
-	ExpireDays *int    `json:"expire_days"`
-	ExpireAt   *string `json:"expire_at"`
-	Enabled    *bool   `json:"enabled"`
+	MaxDevices      *int    `json:"max_devices" binding:"omitempty,min=0,max=10000"`
+	ID              int     `json:"id" binding:"required"`
+	Name            *string `json:"name"`
+	Token           *string `json:"token"`
+	ExpireType      *int    `json:"expire_type"`
+	ExpireDays      *int    `json:"expire_days"`
+	ExpireAt        *string `json:"expire_at"`
+	Enabled         *bool   `json:"enabled"`
+	BillingMode     *string `json:"billing_mode"`
+	PriceCents      *int64  `json:"price_cents"`
+	DurationSeconds *int64  `json:"duration_seconds"`
 }
 
 func parseShareExpireAt(expireType int, raw string) (*time.Time, error) {
@@ -119,6 +128,51 @@ func addShareExpiryUpdates(updates map[string]any, expireType, expireDays *int, 
 	}
 	updates["expire_at"] = parsed
 	return nil
+}
+
+// normalizeBillingMode 把空值视为 free，其余原样返回交给 ValidateShareBilling 判定。
+func normalizeBillingMode(raw string) string {
+	mode := strings.TrimSpace(raw)
+	if mode == "" {
+		return models.BillingModeFree
+	}
+	return mode
+}
+
+// effectiveShareBilling 计算本次更新后的计费配置：未提供的字段沿用现有值。
+func effectiveShareBilling(share *models.SubscriptionShare, billingMode *string, priceCents, durationSeconds *int64) (string, int64, int64) {
+	mode := share.BillingMode
+	if mode == "" {
+		mode = models.BillingModeFree
+	}
+	price := share.PriceCents
+	duration := share.DurationSeconds
+	if billingMode != nil {
+		mode = normalizeBillingMode(*billingMode)
+	}
+	if priceCents != nil {
+		price = *priceCents
+	}
+	if durationSeconds != nil {
+		duration = *durationSeconds
+	}
+	return mode, price, duration
+}
+
+func shareBillingTouched(billingMode *string, priceCents, durationSeconds *int64) bool {
+	return billingMode != nil || priceCents != nil || durationSeconds != nil
+}
+
+func addShareBillingUpdates(updates map[string]any, billingMode *string, priceCents, durationSeconds *int64) {
+	if billingMode != nil {
+		updates["billing_mode"] = normalizeBillingMode(*billingMode)
+	}
+	if priceCents != nil {
+		updates["price_cents"] = *priceCents
+	}
+	if durationSeconds != nil {
+		updates["duration_seconds"] = *durationSeconds
+	}
 }
 
 // ShareGet 获取订阅的所有分享列表（支持分页、搜索、IP筛选、排序）
@@ -192,14 +246,23 @@ func ShareAdd(c *gin.Context) {
 		return
 	}
 
+	billingMode := normalizeBillingMode(req.BillingMode)
+	if err := models.ValidateShareBilling(billingMode, req.PriceCents, req.DurationSeconds); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "msg": err.Error()})
+		return
+	}
+
 	share := &models.SubscriptionShare{
-		SubscriptionID: req.SubscriptionID,
-		Name:           req.Name,
-		Token:          req.Token,
-		ExpireType:     req.ExpireType,
-		ExpireDays:     req.ExpireDays,
-		ExpireAt:       expireAt,
-		Enabled:        true,
+		SubscriptionID:  req.SubscriptionID,
+		Name:            req.Name,
+		Token:           req.Token,
+		ExpireType:      req.ExpireType,
+		ExpireDays:      req.ExpireDays,
+		ExpireAt:        expireAt,
+		Enabled:         true,
+		BillingMode:     billingMode,
+		PriceCents:      req.PriceCents,
+		DurationSeconds: req.DurationSeconds,
 	}
 
 	if err := inheritShareDevicePolicy(share, req.MaxDevices); err != nil {
@@ -247,6 +310,14 @@ func ShareUpdate(c *gin.Context) {
 	}
 	if req.MaxDevices != nil {
 		updates["max_devices"] = *req.MaxDevices
+	}
+	if shareBillingTouched(req.BillingMode, req.PriceCents, req.DurationSeconds) {
+		mode, price, duration := effectiveShareBilling(share, req.BillingMode, req.PriceCents, req.DurationSeconds)
+		if err := models.ValidateShareBilling(mode, price, duration); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"code": 400, "msg": err.Error()})
+			return
+		}
+		addShareBillingUpdates(updates, req.BillingMode, req.PriceCents, req.DurationSeconds)
 	}
 	if err := share.UpdateFields(updates); err != nil {
 		utils.Error("更新分享失败: %v", err)
@@ -521,6 +592,19 @@ func ShareBatchUpdate(c *gin.Context) {
 	}
 	if req.MaxDevices != nil {
 		updates["max_devices"] = *req.MaxDevices
+	}
+	if shareBillingTouched(req.BillingMode, req.PriceCents, req.DurationSeconds) {
+		for _, share := range shares {
+			mode, price, duration := effectiveShareBilling(share, req.BillingMode, req.PriceCents, req.DurationSeconds)
+			if err := models.ValidateShareBilling(mode, price, duration); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{
+					"code": 400,
+					"msg":  fmt.Sprintf("分享ID %d: %s", share.ID, err.Error()),
+				})
+				return
+			}
+		}
+		addShareBillingUpdates(updates, req.BillingMode, req.PriceCents, req.DurationSeconds)
 	}
 
 	// 批量更新

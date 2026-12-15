@@ -62,6 +62,14 @@ SublinkPro 可以使用外部 Sub-Store 后端作为可选 sidecar，为订阅�
 
 ---
 
+## 付费订阅
+
+订阅分享可以是免费或付费。付费分享的订阅链接与节点输出不变。未付款时浏览器看到付款页，代理客户端得到 `403`。网关设置不完整或无效、已保存的私钥无法解密时，未付款的链接返回 `503`；已付费的链接照常返回节点。在后台的支付设置页配置网关，字段包括 `api_url`、`pid`、商户私钥、平台公钥、`public_base_url`，以及可选的默认支付方式。这些设置只存在数据库里，没有对应的环境变量或 `config.yaml` 配置项。
+
+商户私钥使用实例 API 加密密钥（环境变量 `SUBLINK_API_ENCRYPTION_KEY` 或 `config.yaml` 中的 `api_encryption_key`）加密保存。更换或丢失该密钥会导致已保存的私钥无法解密，未支付的付费链接返回 `503`，直到重新填写私钥。回调地址、订单处理、备份与回滚方式见 [用易支付 v2 销售付费订阅](features/paid-subscription.zh-CN.md)。
+
+---
+
 ## Cloudflare Tunnel
 
 用户中心的 **Cloudflare Tunnel** 标签页可以托管本机 `cloudflared` 进程，将当前 SublinkPro 实例连接到 Cloudflare Zero Trust 中的 remotely-managed Tunnel。

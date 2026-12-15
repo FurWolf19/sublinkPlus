@@ -118,7 +118,14 @@ func CheckShareDevice(id int, token string, identity ShareDeviceIdentity, bind b
 }
 
 func validateShareDeviceAccess(share *SubscriptionShare, token string, identity ShareDeviceIdentity) error {
-	if share.Token != token || share.IsExpired() {
+	if share.Token != token {
+		return deviceDenied("share_unavailable", "分享已失效或已禁用")
+	}
+	if share.BillingMode == BillingModePaid {
+		if !share.Enabled || share.PaidUntil == nil || !share.PaidUntil.After(time.Now()) {
+			return deviceDenied("share_unavailable", "分享已失效或已禁用")
+		}
+	} else if share.IsExpired() {
 		return deviceDenied("share_unavailable", "分享已失效或已禁用")
 	}
 	if share.MaxDevices == 0 {

@@ -1,8 +1,19 @@
+import { BILLING_MODE_FREE, BILLING_MODE_PAID, daysToSeconds, yuanToCents } from 'utils/billing';
+
 export function buildShareUpdateData(formData, share, subscriptionId) {
-  const data = { ...formData, subscription_id: subscriptionId };
+  const { price_yuan: priceYuan, duration_days: durationDays, ...rest } = formData;
+  const data = { ...rest, subscription_id: subscriptionId };
   if (share) {
     data.id = share.id;
     if (data.token === share.token) delete data.token;
+  }
+  if (data.billing_mode === BILLING_MODE_PAID) {
+    data.price_cents = yuanToCents(priceYuan) ?? 0;
+    data.duration_seconds = daysToSeconds(durationDays) ?? 0;
+  } else {
+    data.billing_mode = BILLING_MODE_FREE;
+    data.price_cents = 0;
+    data.duration_seconds = 0;
   }
   return data;
 }

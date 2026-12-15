@@ -63,6 +63,16 @@ import DevicePolicyFields, { validDeviceLimit } from './DevicePolicyFields';
 import ShareDevicesDialog from './ShareDevicesDialog';
 import { buildShareUpdateData, buildShareBatchUpdates, resolveSelectedShares, runShareBatchUpdates } from './shareBatchUpdate';
 import DevicesIcon from '@mui/icons-material/Devices';
+import {
+  BILLING_MODE_FREE,
+  BILLING_MODE_PAID,
+  MAX_DURATION_DAYS,
+  MIN_PAID_DURATION_DAYS,
+  centsToYuan,
+  getPaidAccessStatus,
+  secondsToDays,
+  validateShareBillingForm
+} from 'utils/billing';
 
 const EXPIRE_TYPE_NEVER = 0;
 const EXPIRE_TYPE_DAYS = 1;
@@ -141,8 +151,13 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
     expire_days: 30,
     expire_at: '',
     enabled: true,
-    max_devices: subscription?.DefaultMaxDevices ?? 0
+    max_devices: subscription?.DefaultMaxDevices ?? 0,
+    billing_mode: BILLING_MODE_FREE,
+    price_yuan: '',
+    duration_days: ''
   });
+  const [billingErrors, setBillingErrors] = useState({});
+  const [formError, setFormError] = useState('');
 
   const [qrOpen, setQrOpen] = useState(false);
   const [qrUrl, setQrUrl] = useState('');
@@ -321,6 +336,8 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
 
   const handleAdd = () => {
     setEditingShare(null);
+    setBillingErrors({});
+    setFormError('');
     setFormData({
       name: '',
       token: '',
@@ -328,7 +345,10 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
       expire_days: 30,
       expire_at: '',
       enabled: true,
-      max_devices: subscription?.DefaultMaxDevices ?? 0
+      max_devices: subscription?.DefaultMaxDevices ?? 0,
+      billing_mode: BILLING_MODE_FREE,
+      price_yuan: '',
+      duration_days: ''
     });
     setFormOpen(true);
   };
@@ -336,6 +356,8 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
   const handleEdit = (share, e) => {
     e?.stopPropagation();
     setEditingShare(share);
+    setBillingErrors({});
+    setFormError('');
     setFormData({
       name: share.name || '',
       token: share.token || '',
@@ -343,7 +365,10 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
       expire_days: share.expire_days || 30,
       expire_at: share.expire_at ? share.expire_at.substring(0, 16) : '',
       enabled: share.enabled !== false,
-      max_devices: share.max_devices ?? 0
+      max_devices: share.max_devices ?? 0,
+      billing_mode: share.billing_mode === BILLING_MODE_PAID ? BILLING_MODE_PAID : BILLING_MODE_FREE,
+      price_yuan: share.price_cents > 0 ? centsToYuan(share.price_cents) : '',
+      duration_days: share.duration_seconds > 0 ? String(secondsToDays(share.duration_seconds)) : ''
     });
     setFormOpen(true);
   };
@@ -353,6 +378,20 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
       showMessage?.(t('subscriptions.devices.limitHelp'), 'error');
       return;
     }
+    const billing = validateShareBillingForm({
+      billingMode: formData.billing_mode,
+      priceYuan: formData.price_yuan,
+      durationDays: formData.duration_days
+    });
+    const nextErrors = {};
+    if (billing.price) nextErrors.price = t(`subscriptions.share.billing.errors.${billing.price}`);
+    if (billing.duration) nextErrors.duration = t(`subscriptions.share.billing.errors.${billing.duration}`);
+    if (Object.keys(nextErrors).length > 0) {
+      setBillingErrors(nextErrors);
+      return;
+    }
+    setBillingErrors({});
+    setFormError('');
     try {
       const data = buildShareUpdateData(formData, editingShare, subscription.ID);
 
@@ -367,7 +406,9 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
       fetchShares();
     } catch (error) {
       console.error('Failed to save:', error);
-      showMessage?.(error.response?.data?.msg || t('subscriptions.share.messages.saveFailed'), 'error');
+      const message = error.response?.data?.msg || t('subscriptions.share.messages.saveFailed');
+      setFormError(message);
+      showMessage?.(message, 'error');
     }
   };
 
@@ -717,6 +758,9 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
 
   const renderShareCard = (share) => {
     const expired = isExpired(share);
+    const paidStatus = getPaidAccessStatus(share);
+    const paidStatusColor = paidStatus === 'active' ? 'success' : paidStatus === 'expired' ? 'error' : 'default';
+    const paidStatusLabelKey = paidStatus === 'active' ? 'paidActive' : paidStatus === 'expired' ? 'paidExpired' : 'paidInactive';
     const accentColor = share.is_legacy ? palette.primary.main : expired ? palette.error.main : palette.info.main;
     const accentSurface = share.is_legacy
       ? withAlpha(palette.primary.main, isDark ? 0.16 : 0.06)
@@ -749,7 +793,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
         }}
       >
         <CardContent sx={{ px: 2, py: 1.75, '&:last-child': { pb: 1.75 } }}>
-          <Stack direction="row" alignItems="center" spacing={1.25}>
+          <Stack direction="row" alignItems="center" spacing={1.25} useFlexGap flexWrap="wrap">
             {/* 复选框 */}
             <Checkbox
               checked={selectedShares.includes(share.id)}
@@ -788,11 +832,17 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
                 <LinkIcon fontSize="small" />
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.35 }}>
-                  <Typography variant="body2" fontWeight={600} noWrap sx={{ color: primaryText }}>
+                <Stack direction="row" alignItems="center" spacing={0.75} useFlexGap flexWrap="wrap" sx={{ mb: 0.35 }}>
+                  <Typography variant="body2" fontWeight={600} sx={{ color: primaryText, overflowWrap: 'anywhere' }}>
                     {share.name || t('subscriptions.share.unnamed')}
                   </Typography>
                   {share.is_legacy && <Chip label={t('subscriptions.share.defaultChip')} size="small" sx={legacyChipSx} />}
+                  {paidStatus !== 'free' && (
+                    <>
+                      <Chip label={t('subscriptions.share.billing.paid')} size="small" variant="outlined" />
+                      <Chip label={t(`subscriptions.share.billing.${paidStatusLabelKey}`)} size="small" color={paidStatusColor} />
+                    </>
+                  )}
                 </Stack>
                 <Typography variant="caption" sx={{ color: expired ? tertiaryText : secondaryText }}>
                   {t('subscriptions.share.cardMeta', { expire: getExpireText(share), count: share.access_count || 0 })}
@@ -801,7 +851,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
                 </Typography>
               </Box>
             </Box>
-            <Stack direction="row" spacing={0.5}>
+            <Stack direction="row" spacing={0.5} sx={{ width: { xs: '100%', sm: 'auto' }, justifyContent: 'flex-end' }}>
               <Tooltip title={t('subscriptions.devices.manage')}>
                 <IconButton
                   size="small"
@@ -912,19 +962,25 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
           }}
         >
           <Stack spacing={1.5}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              justifyContent="space-between"
+              spacing={1}
+            >
               <Typography variant="h6">{t('subscriptions.share.title', { name: subscription?.Name })}</Typography>
-              <Stack direction="row" spacing={1}>
+              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" justifyContent={{ xs: 'flex-start', sm: 'flex-end' }}>
                 <IconButton size="small" onClick={handleManualRefresh} disabled={loading || searching || refreshing} sx={iconButtonBaseSx}>
                   {refreshing ? <CircularProgress size={18} /> : <RefreshIcon fontSize="small" />}
                 </IconButton>
-                <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={handleAdd}>
+                <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={handleAdd} sx={{ whiteSpace: 'nowrap' }}>
                   {t('subscriptions.share.addSingle')}
                 </Button>
                 <Button
                   variant="outlined"
                   size="small"
                   startIcon={<AddIcon />}
+                  sx={{ whiteSpace: 'nowrap' }}
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedShares([]);
@@ -1173,7 +1229,11 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
 
       <Dialog
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setFormOpen(false);
+          setFormError('');
+          setBillingErrors({});
+        }}
         maxWidth="xs"
         fullWidth
         slotProps={{
@@ -1195,6 +1255,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
         </DialogTitle>
         <DialogContent sx={{ bgcolor: dialogSurface }}>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {formError && <Alert severity="error">{formError}</Alert>}
             <TextField
               label={t('subscriptions.share.form.name')}
               value={formData.name}
@@ -1251,6 +1312,69 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
               />
             )}
 
+            <Divider />
+
+            <FormControl size="small" fullWidth>
+              <InputLabel>{t('subscriptions.share.billing.mode')}</InputLabel>
+              <Select
+                value={formData.billing_mode}
+                label={t('subscriptions.share.billing.mode')}
+                onChange={(e) => {
+                  setFormData({ ...formData, billing_mode: e.target.value });
+                  setBillingErrors({});
+                }}
+              >
+                <MenuItem value={BILLING_MODE_FREE}>{t('subscriptions.share.billing.free')}</MenuItem>
+                <MenuItem value={BILLING_MODE_PAID}>{t('subscriptions.share.billing.paid')}</MenuItem>
+              </Select>
+            </FormControl>
+
+            {formData.billing_mode === BILLING_MODE_PAID && editingShare && (
+              <Typography variant="caption" sx={{ color: secondaryText }}>
+                {editingShare.paid_until
+                  ? t('subscriptions.share.billing.paidUntilValue', {
+                      date: formatDateTime(editingShare.paid_until, i18n.resolvedLanguage || i18n.language)
+                    })
+                  : t('subscriptions.share.billing.paidUntilNone')}
+              </Typography>
+            )}
+
+            {formData.billing_mode === BILLING_MODE_PAID && (
+              <>
+                <TextField
+                  label={t('subscriptions.share.billing.price')}
+                  value={formData.price_yuan}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (!/^\d*(\.\d{0,2})?$/.test(value)) return;
+                    setFormData({ ...formData, price_yuan: value });
+                    setBillingErrors((prev) => ({ ...prev, price: '' }));
+                  }}
+                  size="small"
+                  fullWidth
+                  error={Boolean(billingErrors.price)}
+                  helperText={billingErrors.price || t('subscriptions.share.billing.priceHelper')}
+                  inputProps={{ inputMode: 'decimal', maxLength: 10 }}
+                />
+                <TextField
+                  label={t('subscriptions.share.billing.durationDays')}
+                  type="number"
+                  value={formData.duration_days}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (!/^\d*$/.test(value)) return;
+                    setFormData({ ...formData, duration_days: value });
+                    setBillingErrors((prev) => ({ ...prev, duration: '' }));
+                  }}
+                  size="small"
+                  fullWidth
+                  error={Boolean(billingErrors.duration)}
+                  helperText={billingErrors.duration || t('subscriptions.share.billing.durationHelper')}
+                  inputProps={{ min: MIN_PAID_DURATION_DAYS, max: MAX_DURATION_DAYS, step: 1 }}
+                />
+              </>
+            )}
+
             <DevicePolicyFields
               maxDevices={formData.max_devices}
               onChange={(patch) =>
@@ -1269,7 +1393,15 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 2.5, py: 1.75, bgcolor: mutedPanelSurface, borderTop: '1px solid', borderColor: panelBorder }}>
-          <Button onClick={() => setFormOpen(false)}>{t('common.cancel')}</Button>
+          <Button
+            onClick={() => {
+              setFormOpen(false);
+              setFormError('');
+              setBillingErrors({});
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
           <Button variant="contained" onClick={handleSave}>
             {t('common.save')}
           </Button>

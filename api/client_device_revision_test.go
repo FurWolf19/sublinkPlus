@@ -145,6 +145,9 @@ func TestGenericDeviceClientOutputAndRefreshLifecycle(t *testing.T) {
 					if w.Code != http.StatusOK {
 						t.Fatalf("import/refresh: %d %s", w.Code, w.Body)
 					}
+					if vary := strings.ToLower(strings.Join(w.Header().Values("Vary"), ",")); !strings.Contains(vary, "user-agent") || !strings.Contains(vary, "accept") {
+						t.Fatalf("import/refresh Vary=%q, want User-Agent and Accept", w.Header().Values("Vary"))
+					}
 					if format == "clash" {
 						var config map[string]any
 						if err := yaml.Unmarshal(w.Body.Bytes(), &config); err != nil || config["proxies"] == nil {

@@ -1,0 +1,31 @@
+{{define "success.html"}}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.Title}}</title>
+{{template "paymentStyles" .}}
+</head>
+<body>
+<main>
+  <h1>{{.Heading}}</h1>
+  <p>{{.Message}}</p>
+  <input id="subscription-url" type="text" readonly value="{{.SubscriptionURL}}">
+  <button id="copy-button" type="button">复制链接</button>
+</main>
+<script>
+(function () {
+  var button = document.getElementById("copy-button");
+  var input = document.getElementById("subscription-url");
+  if (!button || !input) { return; }
+  button.addEventListener("click", function () {
+    input.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value).catch(function () {});
+    }
+  });
+})();
+</script>
+</body>
+</html>{{end}}
