@@ -80,6 +80,12 @@ func assertGateSecurityHeaders(t *testing.T, recorder *httptest.ResponseRecorder
 	if got := recorder.Header().Get("X-Content-Type-Options"); got != "nosniff" {
 		t.Fatalf("%s: X-Content-Type-Options=%q", label, got)
 	}
+	if got := recorder.Header().Get("X-Frame-Options"); got != "DENY" {
+		t.Fatalf("%s: X-Frame-Options=%q", label, got)
+	}
+	if got := recorder.Header().Get("Content-Security-Policy"); got != "frame-ancestors 'none'" {
+		t.Fatalf("%s: Content-Security-Policy=%q", label, got)
+	}
 }
 
 func TestPaidGateActiveBeatsConfigError(t *testing.T) {
@@ -155,6 +161,7 @@ func TestPaidGateExpiredPaidRejectsLegacyFutureExpireAt(t *testing.T) {
 	if strings.Contains(recorder.Body.String(), "proxies:") {
 		t.Fatal("expired paid share leaked nodes because legacy expire_at is in the future")
 	}
+	assertGateSecurityHeaders(t, recorder, "expired payment page")
 	if count := countGateOrders(t, share.ID); count != 0 {
 		t.Fatalf("expired paid share created %d order(s)", count)
 	}

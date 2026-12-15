@@ -318,6 +318,8 @@ func PayReturn(c *gin.Context) {
 // PayStatus 返回订单状态的 JSON。只有票据正确且已支付时才返回订阅链接。
 func PayStatus(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
+	c.Header("X-Frame-Options", "DENY")
+	c.Header("Content-Security-Policy", "frame-ancestors 'none'")
 
 	order, err := loadOrderWithReturnToken(c.Param("out_trade_no"), c.Param("return_token"))
 	if err != nil {

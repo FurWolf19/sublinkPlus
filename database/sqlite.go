@@ -170,13 +170,7 @@ func buildSQLiteConnectionInfo(rawDSN string) (*dbConnectionInfo, error) {
 	if strings.HasPrefix(strings.ToLower(driverDSN), "sqlite://") {
 		driverDSN = driverDSN[len("sqlite://"):]
 	}
-	driverDSN = mergeQueryParams(driverDSN, map[string]string{
-		"_busy_timeout": "5000",
-		"_journal_mode": "WAL",
-		"_synchronous":  "NORMAL",
-		"_cache_size":   "-64000",
-		"_foreign_keys": "ON",
-	})
+	driverDSN = mergeSQLitePragmas(driverDSN, sqlitePragmaDefaults)
 
 	if err := ensureSQLiteDir(driverDSN); err != nil {
 		return nil, err
@@ -418,7 +412,19 @@ func quoteIdentifier(dialect, value string) string {
 	}
 }
 
-func mergeQueryParams(rawValue string, defaults map[string]string) string {
+// sqlitePragmaDefaults 是需要对每条 SQLite 连接生效的 PRAGMA。
+//
+// glebarez/sqlite 只识别可重复的 `_pragma` 参数；mattn 风格的
+// `_busy_timeout` / `_journal_mode` 会被静默忽略，写成前者才会真正执行。
+var sqlitePragmaDefaults = []string{
+	"busy_timeout(5000)",
+	"journal_mode(WAL)",
+	"synchronous(NORMAL)",
+	"cache_size(-64000)",
+}
+
+// mergeSQLitePragmas 保留调用方已显式给出的同名 PRAGMA，只追加缺失的默认值。
+func mergeSQLitePragmas(rawValue string, defaults []string) string {
 	base := rawValue
 	rawQuery := ""
 	if idx := strings.Index(rawValue, "?"); idx >= 0 {
@@ -431,10 +437,17 @@ func mergeQueryParams(rawValue string, defaults map[string]string) string {
 		return rawValue
 	}
 
-	for key, value := range defaults {
-		if values.Get(key) == "" {
-			values.Set(key, value)
+	existing := make(map[string]bool, len(values["_pragma"]))
+	for _, pragma := range values["_pragma"] {
+		name, _, _ := strings.Cut(pragma, "(")
+		existing[strings.ToLower(strings.TrimSpace(name))] = true
+	}
+	for _, pragma := range defaults {
+		name, _, _ := strings.Cut(pragma, "(")
+		if existing[strings.ToLower(strings.TrimSpace(name))] {
+			continue
 		}
+		values.Add("_pragma", pragma)
 	}
 
 	encoded := values.Encode()

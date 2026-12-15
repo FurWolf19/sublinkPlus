@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -453,6 +454,62 @@ func TestMarkOrderPaidRequiresNote(t *testing.T) {
 	}
 	if stored.Status != models.OrderStatusPending {
 		t.Fatalf("status=%q, want pending", stored.Status)
+	}
+}
+
+func TestOrderNoteLengthLimit(t *testing.T) {
+	setupOrdersAdminTest(t)
+
+	share := newOrderAdminShare(t, "orders-note-length", 990, 24*60*60, nil)
+	tooLong := strings.Repeat("备", 256)
+
+	renew := performOrderAdminRequest(t, RenewOrder, http.MethodPost, "/api/v1/orders/renew", nil, map[string]any{
+		"share_id":         share.ID,
+		"price_cents":      500,
+		"duration_seconds": 24 * 60 * 60,
+		"note":             tooLong,
+	})
+	if renew.Code != http.StatusBadRequest {
+		t.Fatalf("overlong renew status=%d body=%s, want 400", renew.Code, renew.Body.String())
+	}
+	if !strings.Contains(renew.Body.String(), "备注最多 255 字") {
+		t.Fatalf("overlong renew body=%s, want readable message", renew.Body.String())
+	}
+	var count int64
+	if err := database.DB.Model(&models.SubscriptionOrder{}).Where("share_id = ?", share.ID).Count(&count).Error; err != nil {
+		t.Fatalf("count orders: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("overlong note created %d order(s)", count)
+	}
+
+	accepted := performOrderAdminRequest(t, RenewOrder, http.MethodPost, "/api/v1/orders/renew", nil, map[string]any{
+		"share_id":         share.ID,
+		"price_cents":      500,
+		"duration_seconds": 24 * 60 * 60,
+		"note":             strings.Repeat("备", 255),
+	})
+	if accepted.Code != http.StatusOK {
+		t.Fatalf("255-char note status=%d body=%s, want 200", accepted.Code, accepted.Body.String())
+	}
+
+	order := mustPendingGateOrder(t, share.ID)
+	markPaid := performOrderAdminRequest(t, MarkOrderPaid, http.MethodPost,
+		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)),
+		map[string]any{"note": tooLong})
+	if markPaid.Code != http.StatusBadRequest {
+		t.Fatalf("overlong mark-paid status=%d body=%s, want 400", markPaid.Code, markPaid.Body.String())
+	}
+	if !strings.Contains(markPaid.Body.String(), "备注最多 255 字") {
+		t.Fatalf("overlong mark-paid body=%s, want readable message", markPaid.Body.String())
+	}
+
+	stored, err := models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if stored.Status != models.OrderStatusPending {
+		t.Fatalf("overlong note changed order status to %q", stored.Status)
 	}
 }
 

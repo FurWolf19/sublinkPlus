@@ -1,7 +1,7 @@
 // Package epayv2 实现易支付（epay）v2 的签名、验签、金额与订单号工具。
 //
 // 该包只做协议适配，不发网络请求、不读写数据库、不依赖第三方库：
-// 后续服务层用 Configuration 构造 Signer，再用 BuildSubmitParams 取得表单参数，
+// 后续服务层用 Config 构造 Signer，再用 BuildSubmitParams 取得表单参数，
 // 用 ParseNotification 解析网关通知或浏览器回跳。
 //
 // 规范串按易支付 v2 约定构造：取全部非空参数，剔除 sign 与 sign_type，

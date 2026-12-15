@@ -44,7 +44,7 @@ func WithRetry(maxRetries int, delay time.Duration, fn func() error) error {
 		}
 
 		// Check if it's a retryable database lock/deadlock error
-		if isLockError(err) {
+		if IsLockError(err) {
 			if i < maxRetries-1 {
 				utils.Warn("数据库锁冲突，第 %d 次重试，等待 %v...", i+1, delay)
 				time.Sleep(delay)
@@ -58,8 +58,9 @@ func WithRetry(maxRetries int, delay time.Duration, fn func() error) error {
 	return err
 }
 
-// isLockError checks if the error is a database lock error
-func isLockError(err error) bool {
+// IsLockError 判断错误是否来自数据库锁冲突。
+// 覆盖 sqlite/mysql/postgres 常见锁冲突与死锁场景，供重试逻辑复用。
+func IsLockError(err error) bool {
 	if err == nil {
 		return false
 	}

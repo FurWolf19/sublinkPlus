@@ -40,12 +40,20 @@ const (
 	OrderTTL = 24 * time.Hour
 )
 
+// SQLite 的并发写会在拿不到锁时立即返回 SQLITE_BUSY/LOCKED，而不是等待
+// busy timeout；确认支付因此允许有限次重试，让后到的通知看到已支付状态。
+const (
+	confirmPaidSQLiteAttempts = 5
+	confirmPaidRetryDelay     = 5 * time.Millisecond
+)
+
 // 订单层可判别错误。
 var (
 	ErrPendingOrderExists  = errors.New("subscription order: 该分享已有待支付订单")
 	ErrOrderStateConflict  = errors.New("subscription order: 当前状态不允许该操作")
 	ErrOrderBillingInvalid = errors.New("subscription order: 分享计费配置无效")
 	ErrInvalidOrderSource  = errors.New("subscription order: 订单来源无效")
+	ErrOrderNoteTooLong    = errors.New("subscription order: 备注最多 255 字")
 )
 
 // SubscriptionOrder 是订阅付费订单。
@@ -371,7 +379,7 @@ func (o *SubscriptionOrder) ConfirmPaid(tradeNo string, now time.Time) (bool, er
 func (o *SubscriptionOrder) ConfirmPaidManually(adminID int, operator, note string, now time.Time) (bool, error) {
 	trimmedNote := strings.TrimSpace(note)
 	if len([]rune(trimmedNote)) > 255 {
-		return false, fmt.Errorf("subscription order: 备注最多 255 字")
+		return false, ErrOrderNoteTooLong
 	}
 	return confirmSubscriptionOrderPaid(o, "", now, false, map[string]any{
 		"source":   OrderSourceAdminManual,
@@ -392,64 +400,72 @@ func confirmSubscriptionOrderPaid(o *SubscriptionOrder, tradeNo string, now time
 
 	var shareID int
 	alreadyPaid := false
-	err := database.DB.Transaction(func(tx *gorm.DB) error {
-		var current SubscriptionOrder
-		if err := tx.First(&current, o.ID).Error; err != nil {
-			return err
-		}
-		if current.Status == OrderStatusPaid {
-			alreadyPaid = true
-			current.TradeNo = strings.TrimSpace(current.TradeNo)
-			*o = current
+	attempts := 1
+	if database.IsSQLite() {
+		attempts = confirmPaidSQLiteAttempts
+	}
+	err := database.WithRetry(attempts, confirmPaidRetryDelay, func() error {
+		alreadyPaid = false
+		shareID = 0
+		return database.DB.Transaction(func(tx *gorm.DB) error {
+			var current SubscriptionOrder
+			if err := tx.First(&current, o.ID).Error; err != nil {
+				return err
+			}
+			if current.Status == OrderStatusPaid {
+				alreadyPaid = true
+				current.TradeNo = strings.TrimSpace(current.TradeNo)
+				*o = current
+				return nil
+			}
+			if current.Status != OrderStatusPending && (!allowClosed || current.Status != OrderStatusClosed) {
+				return ErrOrderStateConflict
+			}
+			if current.DurationSeconds < 1 {
+				return fmt.Errorf("%w: duration_seconds=%d", ErrOrderBillingInvalid, current.DurationSeconds)
+			}
+
+			share, err := lockShare(tx, current.ShareID)
+			if err != nil {
+				return err
+			}
+			base := paidAt
+			if share.PaidUntil != nil && share.PaidUntil.After(base) {
+				base = share.PaidUntil.UTC()
+			}
+			nextPaidUntil := base.Add(time.Duration(current.DurationSeconds) * time.Second)
+
+			updates := map[string]any{
+				"status":     OrderStatusPaid,
+				"trade_no":   tradeNo,
+				"paid_at":    paidAt,
+				"expires_at": nextPaidUntil,
+			}
+			for key, value := range extra {
+				updates[key] = value
+			}
+			query := tx.Model(&SubscriptionOrder{}).Where("id = ?", current.ID)
+			if allowClosed {
+				query = query.Where("status IN ?", []string{OrderStatusPending, OrderStatusClosed})
+			} else {
+				query = query.Where("status = ?", OrderStatusPending)
+			}
+			result := query.Updates(updates)
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected != 1 {
+				return ErrOrderStateConflict
+			}
+			if err := tx.Model(&SubscriptionShare{}).
+				Where("id = ?", current.ShareID).
+				Update("paid_until", nextPaidUntil).Error; err != nil {
+				return err
+			}
+
+			shareID = current.ShareID
 			return nil
-		}
-		if current.Status != OrderStatusPending && (!allowClosed || current.Status != OrderStatusClosed) {
-			return ErrOrderStateConflict
-		}
-		if current.DurationSeconds < 1 {
-			return fmt.Errorf("%w: duration_seconds=%d", ErrOrderBillingInvalid, current.DurationSeconds)
-		}
-
-		share, err := lockShare(tx, current.ShareID)
-		if err != nil {
-			return err
-		}
-		base := paidAt
-		if share.PaidUntil != nil && share.PaidUntil.After(base) {
-			base = share.PaidUntil.UTC()
-		}
-		nextPaidUntil := base.Add(time.Duration(current.DurationSeconds) * time.Second)
-
-		updates := map[string]any{
-			"status":     OrderStatusPaid,
-			"trade_no":   tradeNo,
-			"paid_at":    paidAt,
-			"expires_at": nextPaidUntil,
-		}
-		for key, value := range extra {
-			updates[key] = value
-		}
-		query := tx.Model(&SubscriptionOrder{}).Where("id = ?", current.ID)
-		if allowClosed {
-			query = query.Where("status IN ?", []string{OrderStatusPending, OrderStatusClosed})
-		} else {
-			query = query.Where("status = ?", OrderStatusPending)
-		}
-		result := query.Updates(updates)
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected != 1 {
-			return ErrOrderStateConflict
-		}
-		if err := tx.Model(&SubscriptionShare{}).
-			Where("id = ?", current.ShareID).
-			Update("paid_until", nextPaidUntil).Error; err != nil {
-			return err
-		}
-
-		shareID = current.ShareID
-		return nil
+		})
 	})
 	if err != nil {
 		return false, err
@@ -479,7 +495,7 @@ func CreateAdminRenewalOrder(share *SubscriptionShare, priceCents, durationSecon
 	}
 	trimmedNote := strings.TrimSpace(note)
 	if len([]rune(trimmedNote)) > 255 {
-		return nil, fmt.Errorf("subscription order: 备注最多 255 字")
+		return nil, ErrOrderNoteTooLong
 	}
 
 	outTradeNo, err := epayv2.NewOutTradeNo()

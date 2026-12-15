@@ -325,6 +325,7 @@ func TestPayReturnPendingDoesNotGrant(t *testing.T) {
 	if !strings.Contains(body, `id="refresh-button"`) {
 		t.Fatalf("pending return page has no manual refresh button: %q", body)
 	}
+	assertGateSecurityHeaders(t, recorder, "pending return page")
 
 	reloaded, err := models.GetSubscriptionShareByID(share.ID)
 	if err != nil {
@@ -371,6 +372,7 @@ func TestPayReturnPaidShowsSuccessPage(t *testing.T) {
 			t.Fatalf("success page auto-navigates: %q", body)
 		}
 	}
+	assertGateSecurityHeaders(t, recorder, "success page")
 }
 
 func TestPayReturnClosedShowsFailedPage(t *testing.T) {
@@ -436,6 +438,12 @@ func TestPayStatusMinimal(t *testing.T) {
 	}
 	if got := recorder.Header().Get("Cache-Control"); got != "no-store" {
 		t.Fatalf("Cache-Control=%q", got)
+	}
+	if got := recorder.Header().Get("X-Frame-Options"); got != "DENY" {
+		t.Fatalf("X-Frame-Options=%q", got)
+	}
+	if got := recorder.Header().Get("Content-Security-Policy"); got != "frame-ancestors 'none'" {
+		t.Fatalf("Content-Security-Policy=%q", got)
 	}
 	body := recorder.Body.String()
 	for _, forbidden := range []string{order.OutTradeNo, "amount", "operator", share.Token} {

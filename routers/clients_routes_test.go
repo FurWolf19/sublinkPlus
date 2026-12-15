@@ -79,7 +79,7 @@ func newClientsRouteTestEngine(t *testing.T) *gin.Engine {
 	return engine
 }
 
-// AC-P1-01：/c 与 /c/ 都直接注册到同一个处理器，不依赖 trailing-slash 重定向。
+// /c 与 /c/ 都直接注册到同一个处理器，不依赖 trailing-slash 重定向。
 func TestClientsRoutesRegisterBothSlashVariants(t *testing.T) {
 	engine := newClientsRouteTestEngine(t)
 
@@ -113,7 +113,7 @@ func sortedRouteKeys(routes map[string]string) []string {
 	return keys
 }
 
-// AC-P1-01：真实引擎上 /c 和 /c/ 的 GET/HEAD 都不得返回 3xx。
+// 真实引擎上 /c 和 /c/ 的 GET/HEAD 都不得返回 3xx。
 func TestClientRoutesNoTrailingSlashRedirect(t *testing.T) {
 	engine := newClientsRouteTestEngine(t)
 

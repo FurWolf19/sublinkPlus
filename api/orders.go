@@ -93,6 +93,8 @@ func writeOrderError(c *gin.Context, err error) {
 		c.JSON(http.StatusConflict, gin.H{"code": http.StatusConflict, "msg": "当前订单状态不允许该操作"})
 	case errors.Is(err, models.ErrOrderBillingInvalid):
 		c.JSON(http.StatusBadRequest, gin.H{"code": http.StatusBadRequest, "msg": "计费参数无效: " + err.Error()})
+	case errors.Is(err, models.ErrOrderNoteTooLong):
+		c.JSON(http.StatusBadRequest, gin.H{"code": http.StatusBadRequest, "msg": "备注最多 255 字"})
 	default:
 		utils.Error("订单操作失败: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"code": http.StatusInternalServerError, "msg": "订单操作失败"})
