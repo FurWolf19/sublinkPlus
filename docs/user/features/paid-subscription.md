@@ -24,17 +24,17 @@ The server decides the response from the database: whether the share is enabled,
 | Free and not expired | Subscription content | Subscription content |
 | Free and expired | 403 page | 403, no nodes |
 | Paid, `paid_until` in the future | Subscription content | Subscription content |
-| Paid, never paid, no pending order | 403 payment page | 403, no nodes |
-| Paid, order waiting for gateway result | 403 “waiting for confirmation” page | 403, no nodes |
+| Paid, never paid, no active pending order | 403 payment page | 403, no nodes |
+| Paid, pending order with checkout started | 403 “waiting for confirmation” page | 403, no nodes |
 | Paid, expired, no renewal order | 403 expired page | 403, no nodes |
-| Paid, expired, renewal order open | 403 payment page, or the waiting page just after checkout | 403, no nodes |
+| Paid, expired, renewal order open | 403 payment page, or the waiting page once checkout has started | 403, no nodes |
 | Paid, unpaid, payment settings incomplete or invalid | 503 page | 503, no nodes |
 
 Three rules matter when something is broken:
 
 - A paid share that is still valid keeps returning nodes even when the payment settings are incomplete or the private key cannot be decrypted. A broken gateway never removes access that was already paid for.
 - A paid share that has expired with no renewal order returns the 403 expired page, not 503, because there is nothing to pay until you create a renewal order.
-- When a payment page would be shown but the gateway settings are unusable, the answer is 503 instead of 403. The waiting page does not read the gateway settings, so it stays 403 during the 10-minute window.
+- When a payment page would be shown but the gateway settings are unusable, the answer is 503 instead of 403. The waiting page does not read the gateway settings, so it stays 403 while the pending order is open.
 
 When the subscription link is opened, the payment, waiting, expired, 404, and 503 pages are served with those HTTP status codes. A paid link that nobody has paid for is expected to answer `403`. Do not alert on that status for paid share URLs, and do not treat it as an outage.
 
@@ -51,7 +51,7 @@ Open the payment settings in the admin UI. It is the only place to configure the
 | `merchant_private_key` | Your RSA private key used to sign checkout requests. |
 | `platform_public_key` | Gateway RSA public key used to verify callbacks. |
 | `public_base_url` | Public root address of this instance, used to build callback URLs. |
-| `payment_type` | Optional default channel passed to the gateway as `type`, such as `alipay`. Leave empty to let the payer choose in the gateway cashier. |
+| `payment_type` | Optional default channel passed to the gateway as `type`, such as `alipay`. In an API save, omit the field to keep the stored channel; send an explicit empty string to clear it and let the payer choose in the gateway cashier. |
 
 Notes on individual fields:
 
@@ -104,16 +104,17 @@ The key is never displayed in the UI or returned by the API. Do not paste it int
 
 A paid share drives one order at a time.
 
-- **First visit creates the order.** Opening a paid link that has never been paid and has no pending order creates a pending order with the share's current price and duration as a snapshot. The payment page reuses that order; submitting it records the moment the payer entered the gateway.
-- **One pending order per share.** Reopening the link reuses the pending order and keeps its snapshot. A price change on the share does not change an order that already exists.
-- **Order window is 24 hours** from creation. After that the order stops being reusable: a public order is closed and a new one is created on the next visit; an expired renewal order is not reused, and when the share was previously paid the link returns to the expired page until you create another renewal order. For a share that was never paid, the next visit creates a public order at the share defaults.
-- **Waiting-for-confirmation window is 10 minutes.** After a payer is sent to the gateway, reopening the link within this window shows the “waiting for confirmation” page instead of the payment page, so the payer is not charged twice. After the window passes, the payment page returns and the same order is used again.
-- **Payment and waiting pages carry a one-time ticket.** Reopening the subscription link issues a new ticket, and the payment button in an older tab stops working. Use the link you just opened.
-- **Renewal orders are created by an administrator.** Use a renewal order when a share has expired, or when you want to charge a different price or duration than the share defaults. The share must already be in paid mode; a renewal order on a free share is rejected. Creating one closes the share's other pending order. The token does not change.
-- **Manual confirmation starts at the confirmation time.** `paid_until` becomes `max(now, current paid_until) + order duration`, so remaining time is extended rather than overwritten, and confirming an already paid order is refused instead of adding time twice.
-- **Notifications are idempotent.** A repeated or concurrent notification for the same order returns `success` but does not extend `paid_until` again.
-- **Amounts are compared as numbers** against the order snapshot, so a changed amount, a wrong merchant ID, an unknown order number, or a non-success trade status changes nothing.
-- **Browser return does not grant access.** The return page only reads local order state. A payer who lands there before the notification arrives sees “waiting for confirmation”.
+- **Opening the link does not create an order.** `GET` and `HEAD /c` only render the current response—subscription content when access is valid, or a payment, waiting, expired, 404, or 503 page—so link scanners and client probes cannot create orders. The payer starts the flow from the payment button: the browser posts the share token to `POST /pay/start`, which creates or reuses the pending order with the share's current price and duration as a snapshot and forwards the payer to the gateway.
+- **One pending order per share.** A later payment start reuses the pending order and keeps its snapshot; a price change on the share does not change an order that already exists. Once checkout has started, reopening the link shows the waiting page instead of the gateway again, so the payer cannot be charged twice.
+- **Order window is 24 hours** from creation. After that the pending order is no longer reusable. For a share that was never paid, the payment page returns; starting payment closes the old order and creates a new one at the current share price and duration. For a share that was previously paid, an expired renewal order leaves the expired page until you create another renewal order.
+- **The waiting page lasts as long as the order is open.** After a payer has been sent to the gateway, reopening `/c` shows the “waiting for confirmation” page (403) instead of the payment page. It stays that way until the order is paid, closed, or its 24-hour order window expires; then the link falls back to the payment page or the expired page as described above. The page does not poll: the payer or administrator must click the refresh button to check again.
+- **Renewal orders are created by an administrator.** Use a renewal order when a share has expired, or when you want to charge a different price or duration than the share defaults. The share must already be in paid mode; a renewal order on a free share is rejected. Creating one closes the share's other pending order, but the subscription token does not change.
+- **A valid notification still confirms a closed order.** If the gateway later confirms an order that a renewal or close action already closed, that payment is applied: the order becomes paid and the share is extended by the order's duration snapshot. Check the order list before treating a closed order as abandoned.
+- **Manual confirmation starts at the confirmation time.** Manual confirmation requires a note (up to 255 characters) and records the operator. `paid_until` becomes `max(now, current paid_until) + order duration`, so remaining time is extended rather than overwritten, and confirming an already paid order is refused instead of adding time twice.
+- **Notifications are idempotent.** A repeated or concurrent notification for the same order returns `success` but does not extend `paid_until` again; a different `trade_no` for an already-paid order is also safe.
+- **Amounts are compared as numbers** against the order snapshot: `19.900` counts as `19.90` (extra decimal digits are accepted only when they are zero), while a different amount, a wrong merchant ID, an unknown order number, or a non-success trade status changes nothing.
+- **Notifications need a valid signature and timestamp.** A callback missing `timestamp`, or carrying a value that is not an integer, is rejected with `fail`. There is no freshness cutoff: a valid notification that arrives late is still applied while the order is pending or closed.
+- **Browser return does not grant access.** The return page only reads local order state. A payer who lands there before the notification arrives sees “waiting for confirmation” and can refresh that page manually.
 
 Administrator order endpoints, all behind administrator authentication and disabled in demo mode:
 
@@ -131,7 +132,7 @@ Price and duration limits when you configure a paid share or a renewal order: at
 
 ## Backups, migration, and domain changes
 
-- Back up the database and the instance API encryption key together. A database backup alone is enough only while the key is still the effective key of the instance you restore to.
+- Back up the database together with the key source described above: either the `SUBLINK_API_ENCRYPTION_KEY` set in the environment or config file, or the local key generated and stored in the database. A database backup alone is enough only while the restored instance still uses that same effective key.
 - After restoring a backup from another instance, check the payment settings and re-enter the merchant private key if needed. Then place one small order and confirm that the notification arrives.
 - After changing the domain or mount path, update `public_base_url` and the merchant callback allowlist in the same maintenance window. Callbacks sent to the old address are lost, and the affected payers stay unpaid until the gateway retries or you confirm manually.
 - The payment migration adds share billing fields and fills existing shares with the free mode. It only moves forward. A database downgrade is not supported; restoring the pre-upgrade backup is the way back.
@@ -154,9 +155,9 @@ Before you start an older binary against a database that contains paid shares:
 |:---|:---|:---|
 | Paid link answers `503` before payment | A required payment field is missing, the private key cannot be decrypted, a key cannot be parsed, or the share has no valid price and duration | Open the payment settings, fill the missing fields, and submit the merchant private key again; check the share's price and duration |
 | Paid link works in the browser but the client gets `403` | The share was never paid, the order is still waiting, or `paid_until` has passed | Check the order list for the share; confirm the payment or create a renewal order |
-| Payer reports success, link still shows “waiting for confirmation” | Notification did not arrive, was rejected, or the amount did not match | Check the reverse proxy for the notify path, the callback allowlist, HTTPS, and the order's amount snapshot |
-| Notification arrives but the order stays pending | Merchant ID, amount, or trade status did not match; the gateway retries every rejection | Compare the order snapshot with the gateway record, then confirm manually if the payment is genuine |
+| Payer reports success, link still shows “waiting for confirmation” | The waiting page does not poll; the notification may not have arrived, or the page has not been refreshed | Click the refresh button or reopen the link; if it still waits, check the reverse proxy for the notify path, the callback allowlist, HTTPS, and the order's amount snapshot |
+| Notification arrives but the order stays pending | The signature, merchant ID, amount, `timestamp`, or trade status did not pass; the gateway retries every rejection | Compare the order snapshot with the gateway record, then confirm manually if the payment is genuine |
 | Expired share shows the expired page and no payment page | No open renewal order exists | Create a renewal order, or confirm manually |
-| Payment page shows an amount that no longer matches the share | The order keeps the snapshot taken when it was created | Close the pending order and let the next visit create a new one |
+| Payment page shows an amount that no longer matches the share | The order keeps the snapshot taken when it was created | Close the pending order and start payment again; for an expired share, create a new renewal order |
 | Gateway answers a redirect or a gateway error page | `api_url` points to the wrong host or path, or the gateway rejects the merchant | Verify `api_url`, then test the checkout with a minimum-amount order |
 | Everything worked until the instance was moved | The API encryption key changed with the move | Restore the original key, restart, and verify; otherwise re-enter the merchant private key |
