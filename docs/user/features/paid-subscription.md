@@ -89,12 +89,12 @@ The notification endpoint answers the literal string `success` only after the si
 
 The merchant private key is stored encrypted in the database, using the instance's local key, which defaults to the instance API encryption key.
 
-- Set `SUBLINK_API_ENCRYPTION_KEY` and keep it stable. The value must be at least 32 characters; a shorter value cannot encrypt the merchant key, and saving the payment settings fails. If the variable is absent, SublinkPro generates a 64-character key on first start and stores it in the database.
+- Choose one key source and keep it stable: the `SUBLINK_API_ENCRYPTION_KEY` environment variable, or `api_encryption_key` in `config.yaml`. The value must be at least 32 characters; a shorter value cannot encrypt the merchant key, and saving the payment settings fails. If neither source is set, SublinkPro generates a 64-character key on first start and stores it in the database.
 - Changing this key makes the stored merchant private key undecryptable. Unpaid paid links then answer `503` until you enter the private key again.
 - While the stored key cannot be decrypted, saving the settings with an empty `merchant_private_key` fails with `400`. Enter the key itself, not an empty value, to recover.
-- Back up the key source together with the database: either the `SUBLINK_API_ENCRYPTION_KEY` set in the environment or config file, or the local key the instance generated and stored in the database. A database backup that does not carry that key source is incomplete for payment settings.
+- Back up the key source together with the database: the `SUBLINK_API_ENCRYPTION_KEY` environment variable, `api_encryption_key` in `config.yaml`, or the local key the instance generated and stored in the database. A database backup that does not carry that key source is incomplete for payment settings.
 - After restoring, check that the restored instance still has the same effective key source. If it does not, the stored merchant private key cannot be decrypted: open the payment settings, submit the merchant private key again, and verify the flow with a minimum-amount order.
-- When running several instances against one database, give every instance the same `SUBLINK_API_ENCRYPTION_KEY`. Otherwise one instance can read a key that another instance wrote.
+- When running several instances against one database, give every instance the same effective key source: the same `SUBLINK_API_ENCRYPTION_KEY`, the same `api_encryption_key` in `config.yaml`, or the same database-stored local key. Otherwise a merchant private key written by one instance cannot be decrypted by another, and unpaid links answer `503`.
 
 The key is never displayed in the UI or returned by the API. Do not paste it into chat logs, issue reports, or screenshots.
 
@@ -114,7 +114,7 @@ A paid share drives one order at a time.
 - **Notifications are idempotent.** A repeated or concurrent notification for the same order returns `success` but does not extend `paid_until` again; a different `trade_no` for an already-paid order is also safe.
 - **Amounts are compared as numbers** against the order snapshot: `19.900` counts as `19.90` (extra decimal digits are accepted only when they are zero), while a different amount, a wrong merchant ID, an unknown order number, or a non-success trade status changes nothing.
 - **Notifications need a valid signature and timestamp.** A callback missing `timestamp`, or carrying a value that is not an integer, is rejected with `fail`. There is no freshness cutoff: a valid notification that arrives late is still applied while the order is pending or closed.
-- **Browser return does not grant access.** The return page only reads local order state. A payer who lands there before the notification arrives sees “waiting for confirmation” and can refresh that page manually.
+- **Browser return does not grant access.** The gateway returns the browser to the return page (`/pay/return/...`), not to the payment page. The return page only reads local order state. A payer who lands there before the notification arrives sees “waiting for confirmation” and can refresh it manually.
 
 Administrator order endpoints, all behind administrator authentication and disabled in demo mode:
 
@@ -132,7 +132,7 @@ Price and duration limits when you configure a paid share or a renewal order: at
 
 ## Backups, migration, and domain changes
 
-- Back up the database together with the key source described above: either the `SUBLINK_API_ENCRYPTION_KEY` set in the environment or config file, or the local key generated and stored in the database. A database backup alone is enough only while the restored instance still uses that same effective key.
+- Back up the database together with the key source described above: the `SUBLINK_API_ENCRYPTION_KEY` environment variable, `api_encryption_key` in `config.yaml`, or the local key generated and stored in the database. A database backup alone is enough only while the restored instance still uses that same effective key.
 - After restoring a backup from another instance, check the payment settings and re-enter the merchant private key if needed. Then place one small order and confirm that the notification arrives.
 - After changing the domain or mount path, update `public_base_url` and the merchant callback allowlist in the same maintenance window. Callbacks sent to the old address are lost, and the affected payers stay unpaid until the gateway retries or you confirm manually.
 - The payment migration adds share billing fields and fills existing shares with the free mode. It only moves forward. A database downgrade is not supported; restoring the pre-upgrade backup is the way back.

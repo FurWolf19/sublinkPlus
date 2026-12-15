@@ -916,7 +916,7 @@ Database migration and WebDAV restore import the source API encryption key with 
 
 ## Paid Subscriptions (epay v2)
 
-A subscription share can be free or paid. Paid shares use an external epay v2 merchant gateway. Gateway settings and order management require authentication (X-API-Key or a web session) and are demo-restricted. Public payment paths are unauthenticated: the payment page posts the share token to `POST /pay/start`, the return and status paths use the order's one-time return ticket, and the notification path is verified by its RSA signature, merchant ID, amount, and timestamp checks.
+A subscription share can be free or paid. Paid shares use an external epay v2 merchant gateway. Gateway settings and order management require authentication (X-API-Key or a web session) and are demo-restricted. Public payment paths are unauthenticated: the payment page posts the share token to `POST /pay/start`, the return and status paths use the order's return ticket, which remains reusable until a new checkout starts, and the notification path is verified by its RSA signature, merchant ID, amount, and timestamp checks.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|

@@ -66,7 +66,7 @@ Keep the Sub-Store service on a private network or loopback address. SublinkPro 
 
 A subscription share is either free or paid. Paid shares keep the same subscription URL and node output. Before payment, browsers see a payment page and proxy clients get `403`. If the gateway settings are incomplete or invalid, or the stored private key cannot be decrypted, unpaid links answer `503`; links that are already paid keep returning nodes. Configure the gateway on the payment settings page in the admin UI, which stores `api_url`, `pid`, the merchant private key, the platform public key, `public_base_url`, and an optional default payment channel. These settings live in the database only; they have no environment variable or `config.yaml` counterpart.
 
-The merchant private key is stored encrypted with the instance API encryption key (`SUBLINK_API_ENCRYPTION_KEY`). Changing or losing that key makes the stored key unreadable, and unpaid paid links answer `503` until the key is entered again. See [Paid subscriptions with epay v2](features/paid-subscription.md) for callback URLs, order handling, backups, and rollback.
+The merchant private key is stored encrypted with the instance API encryption key (the `SUBLINK_API_ENCRYPTION_KEY` environment variable or `api_encryption_key` in `config.yaml`). Changing or losing that key makes the stored key unreadable, and unpaid paid links answer `503` until the key is entered again. See [Paid subscriptions with epay v2](features/paid-subscription.md) for callback URLs, order handling, backups, and rollback.
 
 ---
 
