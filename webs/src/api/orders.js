@@ -38,7 +38,7 @@ export function renewOrder(data) {
 /**
  * 人工确认订单到账。
  * @param {number} id 订单 ID
- * @param {string} note 备注（可选）
+ * @param {string} note 备注（必填，trim 后不能为空）
  */
 export function markOrderPaid(id, note = '') {
   return request({

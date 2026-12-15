@@ -682,7 +682,8 @@
       "markPaidDialog": {
         "title": "Confirm payment manually",
         "warning": "Confirming extends access immediately and cannot be undone. Verify the payment was received first.",
-        "note": "Note (optional)",
+        "note": "Note",
+        "noteRequired": "Note is required.",
         "submit": "Confirm payment",
         "success": "Order marked as paid",
         "failed": "Failed to confirm payment: {{message}}"

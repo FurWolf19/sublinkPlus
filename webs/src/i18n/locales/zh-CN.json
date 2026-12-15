@@ -682,7 +682,8 @@
       "markPaidDialog": {
         "title": "人工确认到账",
         "warning": "确认后将立即为该分享延期，且无法撤销。请先核对实际收款。",
-        "note": "备注（可选）",
+        "note": "备注",
+        "noteRequired": "请填写备注。",
         "submit": "确认到账",
         "success": "订单已确认到账",
         "failed": "确认到账失败：{{message}}"

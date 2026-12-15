@@ -793,7 +793,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
         }}
       >
         <CardContent sx={{ px: 2, py: 1.75, '&:last-child': { pb: 1.75 } }}>
-          <Stack direction="row" alignItems="center" spacing={1.25}>
+          <Stack direction="row" alignItems="center" spacing={1.25} useFlexGap flexWrap="wrap">
             {/* 复选框 */}
             <Checkbox
               checked={selectedShares.includes(share.id)}
@@ -833,7 +833,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" alignItems="center" spacing={0.75} useFlexGap flexWrap="wrap" sx={{ mb: 0.35 }}>
-                  <Typography variant="body2" fontWeight={600} noWrap sx={{ color: primaryText }}>
+                  <Typography variant="body2" fontWeight={600} sx={{ color: primaryText, overflowWrap: 'anywhere' }}>
                     {share.name || t('subscriptions.share.unnamed')}
                   </Typography>
                   {share.is_legacy && <Chip label={t('subscriptions.share.defaultChip')} size="small" sx={legacyChipSx} />}
@@ -851,7 +851,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
                 </Typography>
               </Box>
             </Box>
-            <Stack direction="row" spacing={0.5}>
+            <Stack direction="row" spacing={0.5} sx={{ width: { xs: '100%', sm: 'auto' }, justifyContent: 'flex-end' }}>
               <Tooltip title={t('subscriptions.devices.manage')}>
                 <IconButton
                   size="small"
@@ -962,19 +962,25 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
           }}
         >
           <Stack spacing={1.5}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              justifyContent="space-between"
+              spacing={1}
+            >
               <Typography variant="h6">{t('subscriptions.share.title', { name: subscription?.Name })}</Typography>
-              <Stack direction="row" spacing={1}>
+              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" justifyContent={{ xs: 'flex-start', sm: 'flex-end' }}>
                 <IconButton size="small" onClick={handleManualRefresh} disabled={loading || searching || refreshing} sx={iconButtonBaseSx}>
                   {refreshing ? <CircularProgress size={18} /> : <RefreshIcon fontSize="small" />}
                 </IconButton>
-                <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={handleAdd}>
+                <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={handleAdd} sx={{ whiteSpace: 'nowrap' }}>
                   {t('subscriptions.share.addSingle')}
                 </Button>
                 <Button
                   variant="outlined"
                   size="small"
                   startIcon={<AddIcon />}
+                  sx={{ whiteSpace: 'nowrap' }}
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedShares([]);

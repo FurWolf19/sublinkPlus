@@ -80,6 +80,7 @@ export default function PaymentOrderManagement({ showMessage }) {
 
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [confirmNote, setConfirmNote] = useState('');
+  const [confirmNoteError, setConfirmNoteError] = useState('');
   const [confirmError, setConfirmError] = useState('');
   const [confirmBusy, setConfirmBusy] = useState(false);
 
@@ -184,14 +185,21 @@ export default function PaymentOrderManagement({ showMessage }) {
   const openConfirm = (order) => {
     setConfirmTarget(order);
     setConfirmNote('');
+    setConfirmNoteError('');
     setConfirmError('');
   };
 
   const handleMarkPaid = async () => {
+    const note = confirmNote.trim();
+    if (!note) {
+      setConfirmNoteError(t('settings.paymentOrders.markPaidDialog.noteRequired'));
+      return;
+    }
+    setConfirmNoteError('');
     setConfirmError('');
     setConfirmBusy(true);
     try {
-      await markOrderPaid(confirmTarget.id, confirmNote.trim());
+      await markOrderPaid(confirmTarget.id, note);
       showMessage(t('settings.paymentOrders.markPaidDialog.success'));
       setConfirmTarget(null);
       setRefreshKey((key) => key + 1);
@@ -455,11 +463,17 @@ export default function PaymentOrderManagement({ showMessage }) {
             <TextField
               label={t('settings.paymentOrders.markPaidDialog.note')}
               value={confirmNote}
-              onChange={(e) => setConfirmNote(e.target.value)}
+              onChange={(e) => {
+                setConfirmNote(e.target.value);
+                setConfirmNoteError('');
+              }}
               size="small"
               fullWidth
               multiline
               minRows={2}
+              required
+              error={Boolean(confirmNoteError)}
+              helperText={confirmNoteError}
             />
           </Stack>
         </DialogContent>
