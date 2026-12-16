@@ -37,9 +37,10 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertTrue(body.startswith("## 预发布\n"))
         self.assertIn(f"{STABLE} → {PREVIEW}", body)
         self.assertIn("feat: useful change", body)
-        self.assertIn(f"zerodeng/sublink-pro:{PREVIEW}", body)
-        self.assertIn("- `zerodeng/sublink-pro:preview`（滚动预发布镜像）", body)
-        self.assertNotIn("zerodeng/sublink-pro:latest", body)
+        self.assertIn(f"njmlp/sublink-plus:{PREVIEW}", body)
+        self.assertIn("- `njmlp/sublink-plus:preview`（滚动预发布镜像）", body)
+        self.assertNotIn("njmlp/sublink-plus:latest", body)
+        self.assertNotIn("zerodeng/sublink-pro", body)
         self.assertNotIn("Actions", body)
         self.assertNotIn("推送日期", body)
 
@@ -69,9 +70,10 @@ class ReleaseNotesTests(unittest.TestCase):
         nearest.assert_called_once_with("v*", ["v1.3.1"], "HEAD^")
         git.assert_called_once_with("log", "--format=- %s (%h)", "refs/tags/v1.3.0..HEAD")
         self.assertEqual(title, "Release v1.3.1")
-        self.assertIn("zerodeng/sublink-pro:v1.3.1", body)
-        self.assertIn("zerodeng/sublink-pro:latest", body)
-        self.assertNotIn("zerodeng/sublink-pro:preview", body)
+        self.assertIn("njmlp/sublink-plus:v1.3.1", body)
+        self.assertIn("njmlp/sublink-plus:latest", body)
+        self.assertNotIn("njmlp/sublink-plus:preview", body)
+        self.assertNotIn("zerodeng/sublink-pro", body)
 
     @patch.object(release_notes, "api")
     def test_rolling_preview_selects_latest_public_preview_across_unordered_pages(self, api):
