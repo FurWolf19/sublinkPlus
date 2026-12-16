@@ -3382,7 +3382,9 @@
           "durationInvalid": "Duration must be a whole number of days",
           "durationMin": "Duration must be at least 1 day",
           "durationMax": "Duration cannot exceed 3,650 days"
-        }
+        },
+        "priceDays": "¥{{price}} / {{days}} days",
+        "paidUntilMeta": "Paid until {{date}}"
       },
       "batch": {
         "create": "Batch Add",
@@ -3439,7 +3441,7 @@
         "download": "Download",
         "filename": "Filename: {{filename}}"
       },
-      "addSingle": "Add Single",
+      "addSingle": "Add Link",
       "loadMore": "Load more",
       "noMore": "No more shares",
       "noResults": "No results found for your search",
@@ -3455,7 +3457,8 @@
         "name": "Name",
         "nameAsc": "Name ↑",
         "nameDesc": "Name ↓"
-      }
+      },
+      "cardVisits": "{{count}} visits"
     },
     "form": {
       "title": {
@@ -3485,7 +3488,27 @@
         "replaceHost": "Replace Server Address with Host",
         "replaceHostTooltip": "Replace node server address with the corresponding IP address based on system Host configuration",
         "realtimeUsage": "Real-time Usage",
-        "realtimeUsageTooltip": "When enabled, it will fetch the latest usage info (traffic, expiration time, etc.) in real time upon every subscription link access, which increases response time; when disabled, it uses cached data for faster response."
+        "realtimeUsageTooltip": "When enabled, it will fetch the latest usage info (traffic, expiration time, etc.) in real time upon every subscription link access, which increases response time; when disabled, it uses cached data for faster response.",
+        "shuffleNodes": "Shuffle Nodes",
+        "shuffleNodesTooltip": "Reorder the node list randomly on every subscription request. The set of nodes does not change."
+      },
+      "billing": {
+        "title": "Payment",
+        "mode": "Billing Mode",
+        "free": "Free",
+        "paid": "Paid",
+        "price": "Price (CNY)",
+        "priceHelper": "Up to two decimals, at least 0.01 for paid shares",
+        "durationDays": "Paid duration (days)",
+        "durationHelper": "Whole days, at least 1 and at most 3650 for paid shares",
+        "expirePolicy": "Expiration Policy",
+        "expireNever": "Never expires",
+        "expireByDays": "Expire after days",
+        "expireAt": "Expire at a time",
+        "expireDays": "Expire Days",
+        "expireTime": "Expire Time",
+        "paidHint": "Paid shares expire according to the user payment, so the expiration policy does not apply.",
+        "freeHint": "Free shares only use the expiration policy; price and duration do not apply."
       },
       "nodeSelection": {
         "summary": "{{nodeCount}} nodes / {{groupCount}} groups / {{airportCount}} airports",

@@ -3382,7 +3382,9 @@
           "durationInvalid": "时长必须是整数天",
           "durationMin": "时长至少为 1 天",
           "durationMax": "时长不能超过 3650 天"
-        }
+        },
+        "priceDays": "¥{{price}} / {{days}} 天",
+        "paidUntilMeta": "已付至 {{date}}"
       },
       "batch": {
         "create": "批量添加",
@@ -3439,7 +3441,7 @@
         "download": "下载",
         "filename": "文件名：{{filename}}"
       },
-      "addSingle": "添加单个",
+      "addSingle": "添加链接",
       "loadMore": "加载更多",
       "noMore": "没有更多分享",
       "noResults": "未找到符合搜索条件的分享",
@@ -3455,7 +3457,8 @@
         "name": "名称",
         "nameAsc": "名称 ↑",
         "nameDesc": "名称 ↓"
-      }
+      },
+      "cardVisits": "访问 {{count}} 次"
     },
     "form": {
       "title": {
@@ -3485,7 +3488,27 @@
         "replaceHost": "替换服务器地址为 Host",
         "replaceHostTooltip": "根据系统 Host 配置，将节点服务器地址替换为对应的 IP 地址",
         "realtimeUsage": "实时获取用量信息",
-        "realtimeUsageTooltip": "开启后每次访问订阅链接会实时获取最新用量信息（流量、到期时间等），但会增加响应时间；关闭后使用缓存数据，响应更快"
+        "realtimeUsageTooltip": "开启后每次访问订阅链接会实时获取最新用量信息（流量、到期时间等），但会增加响应时间；关闭后使用缓存数据，响应更快",
+        "shuffleNodes": "节点乱序",
+        "shuffleNodesTooltip": "开启后每次请求订阅都会重新随机排序节点，节点集合与内容不变"
+      },
+      "billing": {
+        "title": "支付设置",
+        "mode": "计费模式",
+        "free": "免费",
+        "paid": "付费",
+        "price": "价格（元）",
+        "priceHelper": "最多两位小数，付费时至少 0.01 元",
+        "durationDays": "每次付费时长（天）",
+        "durationHelper": "整数天，付费时至少 1 天，最多 3650 天",
+        "expirePolicy": "过期策略",
+        "expireNever": "永不过期",
+        "expireByDays": "按天数过期",
+        "expireAt": "指定时间过期",
+        "expireDays": "过期天数",
+        "expireTime": "过期时间",
+        "paidHint": "付费模式下有效期由用户付款决定，过期策略不生效。",
+        "freeHint": "免费模式只使用过期策略，价格与时长不生效。"
       },
       "nodeSelection": {
         "summary": "{{nodeCount}} 节点 / {{groupCount}} 分组 / {{airportCount}} 机场",

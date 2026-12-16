@@ -56,6 +56,7 @@ import FilterAltIcon from '@mui/icons-material/FilterAlt';
 import useResolvedColorScheme from 'hooks/useResolvedColorScheme';
 import { getReadableTextTokens, getSurfaceTokens } from 'themes/surfaceTokens';
 import { withAlpha } from 'utils/colorUtils';
+import { BILLING_MODE_FREE, BILLING_MODE_PAID, MAX_DURATION_DAYS, MIN_PAID_DURATION_DAYS } from 'utils/billing';
 import { QUALITY_STATUS_OPTIONS } from 'utils/fraudScore';
 import { formatCountry } from 'utils/countryDisplay';
 import {
@@ -555,7 +556,130 @@ export default function SubscriptionFormDialog({
                       label={t('subscriptions.form.basic.realtimeUsage')}
                     />
                   </Tooltip>
+                  <Tooltip title={t('subscriptions.form.basic.shuffleNodesTooltip')} placement="top" arrow>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={formData.shuffleNodes}
+                          onChange={(e) => setFormData({ ...formData, shuffleNodes: e.target.checked })}
+                        />
+                      }
+                      label={t('subscriptions.form.basic.shuffleNodes')}
+                    />
+                  </Tooltip>
                 </Stack>
+
+                {/* 默认分享的计费与过期策略；这些字段随订阅一起提交，写入自动生成的默认分享 */}
+                <Box>
+                  <Typography variant="subtitle2" fontWeight={700} sx={{ color: primaryText, mb: 1 }}>
+                    {t('subscriptions.form.billing.title')}
+                  </Typography>
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                      <FormControl fullWidth size="small">
+                        <InputLabel>{t('subscriptions.form.billing.mode')}</InputLabel>
+                        <Select
+                          value={formData.billingMode}
+                          label={t('subscriptions.form.billing.mode')}
+                          onChange={(e) => setFormData({ ...formData, billingMode: e.target.value })}
+                        >
+                          <MenuItem value={BILLING_MODE_FREE}>{t('subscriptions.form.billing.free')}</MenuItem>
+                          <MenuItem value={BILLING_MODE_PAID}>{t('subscriptions.form.billing.paid')}</MenuItem>
+                        </Select>
+                      </FormControl>
+                    </Grid>
+
+                    {formData.billingMode === BILLING_MODE_PAID && (
+                      <>
+                        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                          <TextField
+                            fullWidth
+                            size="small"
+                            label={t('subscriptions.form.billing.price')}
+                            value={formData.priceYuan}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (!/^\d*(\.\d{0,2})?$/.test(value)) return;
+                              setFormData({ ...formData, priceYuan: value });
+                            }}
+                            helperText={t('subscriptions.form.billing.priceHelper')}
+                            slotProps={{ htmlInput: { inputMode: 'decimal', maxLength: 10 } }}
+                          />
+                        </Grid>
+                        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                          <TextField
+                            fullWidth
+                            size="small"
+                            label={t('subscriptions.form.billing.durationDays')}
+                            value={formData.durationDays}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (!/^\d*$/.test(value)) return;
+                              setFormData({ ...formData, durationDays: value });
+                            }}
+                            helperText={t('subscriptions.form.billing.durationHelper')}
+                            slotProps={{
+                              htmlInput: { inputMode: 'numeric', min: MIN_PAID_DURATION_DAYS, max: MAX_DURATION_DAYS, step: 1 }
+                            }}
+                          />
+                        </Grid>
+                      </>
+                    )}
+
+                    {formData.billingMode === BILLING_MODE_FREE && (
+                      <>
+                        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                          <FormControl fullWidth size="small">
+                            <InputLabel>{t('subscriptions.form.billing.expirePolicy')}</InputLabel>
+                            <Select
+                              value={formData.expireType}
+                              label={t('subscriptions.form.billing.expirePolicy')}
+                              onChange={(e) => setFormData({ ...formData, expireType: e.target.value })}
+                            >
+                              <MenuItem value={0}>{t('subscriptions.form.billing.expireNever')}</MenuItem>
+                              <MenuItem value={1}>{t('subscriptions.form.billing.expireByDays')}</MenuItem>
+                              <MenuItem value={2}>{t('subscriptions.form.billing.expireAt')}</MenuItem>
+                            </Select>
+                          </FormControl>
+                        </Grid>
+                        {formData.expireType === 1 && (
+                          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                            <TextField
+                              fullWidth
+                              size="small"
+                              label={t('subscriptions.form.billing.expireDays')}
+                              value={formData.expireDays}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (!/^\d*$/.test(value)) return;
+                                setFormData({ ...formData, expireDays: value === '' ? '' : Number(value) });
+                              }}
+                              slotProps={{ htmlInput: { inputMode: 'numeric', min: 1 } }}
+                            />
+                          </Grid>
+                        )}
+                        {formData.expireType === 2 && (
+                          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                            <TextField
+                              fullWidth
+                              size="small"
+                              label={t('subscriptions.form.billing.expireTime')}
+                              type="datetime-local"
+                              value={formData.expireAt}
+                              onChange={(e) => setFormData({ ...formData, expireAt: e.target.value })}
+                              slotProps={{ inputLabel: { shrink: true } }}
+                            />
+                          </Grid>
+                        )}
+                      </>
+                    )}
+                  </Grid>
+                  <Typography variant="caption" sx={{ display: 'block', mt: 1, color: tertiaryText }}>
+                    {formData.billingMode === BILLING_MODE_PAID
+                      ? t('subscriptions.form.billing.paidHint')
+                      : t('subscriptions.form.billing.freeHint')}
+                  </Typography>
+                </Box>
               </Stack>
             </AccordionDetails>
           </Accordion>

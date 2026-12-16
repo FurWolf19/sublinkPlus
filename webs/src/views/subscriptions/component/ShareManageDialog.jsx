@@ -44,7 +44,6 @@ import {
   deleteShare,
   getShareLogs,
   refreshShareToken,
-  batchCreateShares,
   batchDeleteShares,
   batchUpdateShares
 } from '../../../api/shares';
@@ -56,7 +55,6 @@ import AccessLogsDialog from './AccessLogsDialog';
 import ClientUrlsDialog from './ClientUrlsDialog';
 import QrCodeDialog from './QrCodeDialog';
 import ConfirmDialog from './ConfirmDialog';
-import ShareBatchCreateDialog from './ShareBatchCreateDialog';
 import ShareBatchUpdateDialog from './ShareBatchUpdateDialog';
 import ShareExportDialog from './ShareExportDialog';
 import DevicePolicyFields, { validDeviceLimit } from './DevicePolicyFields';
@@ -128,7 +126,6 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
 
   // 批量操作状态
   const [selectedShares, setSelectedShares] = useState([]);
-  const [batchCreateOpen, setBatchCreateOpen] = useState(false);
   const [batchUpdateOpen, setBatchUpdateOpen] = useState(false);
   const [batchUpdateMode, setBatchUpdateMode] = useState('expire'); // 'expire' or 'enabled'
   const [batchResults, setBatchResults] = useState([]);
@@ -481,19 +478,6 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
   };
 
   // 批量操作处理函数
-  const handleBatchCreate = async (data) => {
-    try {
-      await batchCreateShares(subscription.ID, data);
-      showMessage?.(t('subscriptions.share.batch.createSuccess'), 'success');
-      fetchShares();
-      setSelectedShares([]);
-      setBatchCreateOpen(false);
-    } catch (error) {
-      console.error('Failed to batch create:', error);
-      showMessage?.(error.response?.data?.msg || t('subscriptions.share.batch.createError'), 'error');
-    }
-  };
-
   const handleBatchDelete = () => {
     if (selectedShares.length === 0) {
       showMessage?.(t('subscriptions.share.batch.noSelection'), 'warning');
@@ -598,6 +582,32 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
       default:
         return t('subscriptions.share.expire.never');
     }
+  };
+
+  // 付费分享只展示付费信息（金额 / 时长 / 已付至），免费分享只展示过期策略。
+  const getShareMetaText = (share, paidStatus) => {
+    if (paidStatus === 'free') {
+      return t('subscriptions.share.cardMeta', { expire: getExpireText(share), count: share.access_count || 0 });
+    }
+    const parts = [];
+    if (!share.enabled) parts.push(t('common.disabled'));
+    if (share.price_cents > 0 && share.duration_seconds > 0) {
+      parts.push(
+        t('subscriptions.share.billing.priceDays', {
+          price: centsToYuan(share.price_cents),
+          days: Number(secondsToDays(share.duration_seconds).toFixed(2))
+        })
+      );
+    }
+    if (share.paid_until) {
+      parts.push(
+        t('subscriptions.share.billing.paidUntilMeta', {
+          date: formatDateTime(share.paid_until, i18n.resolvedLanguage || i18n.language)
+        })
+      );
+    }
+    parts.push(t('subscriptions.share.cardVisits', { count: share.access_count || 0 }));
+    return parts.join(' · ');
   };
 
   const isExpired = (share) => {
@@ -757,8 +767,8 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
   };
 
   const renderShareCard = (share) => {
-    const expired = isExpired(share);
     const paidStatus = getPaidAccessStatus(share);
+    const expired = paidStatus === 'free' ? isExpired(share) : paidStatus === 'expired';
     const paidStatusColor = paidStatus === 'active' ? 'success' : paidStatus === 'expired' ? 'error' : 'default';
     const paidStatusLabelKey = paidStatus === 'active' ? 'paidActive' : paidStatus === 'expired' ? 'paidExpired' : 'paidInactive';
     const accentColor = share.is_legacy ? palette.primary.main : expired ? palette.error.main : palette.info.main;
@@ -845,7 +855,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
                   )}
                 </Stack>
                 <Typography variant="caption" sx={{ color: expired ? tertiaryText : secondaryText }}>
-                  {t('subscriptions.share.cardMeta', { expire: getExpireText(share), count: share.access_count || 0 })}
+                  {getShareMetaText(share, paidStatus)}
                   {' · '}
                   {t('subscriptions.devices.bound', { count: share.device_count || 0, limit: share.max_devices || '∞' })}
                 </Typography>
@@ -975,19 +985,6 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
                 </IconButton>
                 <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={handleAdd} sx={{ whiteSpace: 'nowrap' }}>
                   {t('subscriptions.share.addSingle')}
-                </Button>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<AddIcon />}
-                  sx={{ whiteSpace: 'nowrap' }}
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedShares([]);
-                    setBatchCreateOpen(true);
-                  }}
-                >
-                  {t('subscriptions.share.batch.create')}
                 </Button>
               </Stack>
             </Stack>
@@ -1275,43 +1272,6 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
               helperText={t('subscriptions.share.form.tokenHelper')}
             />
 
-            <FormControl size="small" fullWidth>
-              <InputLabel>{t('subscriptions.share.form.expirePolicy')}</InputLabel>
-              <Select
-                value={formData.expire_type}
-                label={t('subscriptions.share.form.expirePolicy')}
-                onChange={(e) => setFormData({ ...formData, expire_type: e.target.value })}
-              >
-                <MenuItem value={EXPIRE_TYPE_NEVER}>{t('subscriptions.share.expire.never')}</MenuItem>
-                <MenuItem value={EXPIRE_TYPE_DAYS}>{t('subscriptions.share.form.expireByDays')}</MenuItem>
-                <MenuItem value={EXPIRE_TYPE_DATETIME}>{t('subscriptions.share.form.expireAt')}</MenuItem>
-              </Select>
-            </FormControl>
-
-            {formData.expire_type === EXPIRE_TYPE_DAYS && (
-              <TextField
-                label={t('subscriptions.share.form.expireDays')}
-                type="number"
-                value={formData.expire_days}
-                onChange={(e) => setFormData({ ...formData, expire_days: parseInt(e.target.value) || 0 })}
-                size="small"
-                fullWidth
-                inputProps={{ min: 1 }}
-              />
-            )}
-
-            {formData.expire_type === EXPIRE_TYPE_DATETIME && (
-              <TextField
-                label={t('subscriptions.share.form.expireTime')}
-                type="datetime-local"
-                value={formData.expire_at}
-                onChange={(e) => setFormData({ ...formData, expire_at: e.target.value })}
-                size="small"
-                fullWidth
-                InputLabelProps={{ shrink: true }}
-              />
-            )}
-
             <Divider />
 
             <FormControl size="small" fullWidth>
@@ -1328,6 +1288,48 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
                 <MenuItem value={BILLING_MODE_PAID}>{t('subscriptions.share.billing.paid')}</MenuItem>
               </Select>
             </FormControl>
+
+            {/* 付费分享的有效期只由付款决定，过期策略不适用于付费模式 */}
+            {formData.billing_mode !== BILLING_MODE_PAID && (
+              <>
+                <FormControl size="small" fullWidth>
+                  <InputLabel>{t('subscriptions.share.form.expirePolicy')}</InputLabel>
+                  <Select
+                    value={formData.expire_type}
+                    label={t('subscriptions.share.form.expirePolicy')}
+                    onChange={(e) => setFormData({ ...formData, expire_type: e.target.value })}
+                  >
+                    <MenuItem value={EXPIRE_TYPE_NEVER}>{t('subscriptions.share.expire.never')}</MenuItem>
+                    <MenuItem value={EXPIRE_TYPE_DAYS}>{t('subscriptions.share.form.expireByDays')}</MenuItem>
+                    <MenuItem value={EXPIRE_TYPE_DATETIME}>{t('subscriptions.share.form.expireAt')}</MenuItem>
+                  </Select>
+                </FormControl>
+
+                {formData.expire_type === EXPIRE_TYPE_DAYS && (
+                  <TextField
+                    label={t('subscriptions.share.form.expireDays')}
+                    type="number"
+                    value={formData.expire_days}
+                    onChange={(e) => setFormData({ ...formData, expire_days: parseInt(e.target.value) || 0 })}
+                    size="small"
+                    fullWidth
+                    inputProps={{ min: 1 }}
+                  />
+                )}
+
+                {formData.expire_type === EXPIRE_TYPE_DATETIME && (
+                  <TextField
+                    label={t('subscriptions.share.form.expireTime')}
+                    type="datetime-local"
+                    value={formData.expire_at}
+                    onChange={(e) => setFormData({ ...formData, expire_at: e.target.value })}
+                    size="small"
+                    fullWidth
+                    InputLabelProps={{ shrink: true }}
+                  />
+                )}
+              </>
+            )}
 
             {formData.billing_mode === BILLING_MODE_PAID && editingShare && (
               <Typography variant="caption" sx={{ color: secondaryText }}>
@@ -1434,14 +1436,6 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
           setDetailOpen(false);
         }}
       />
-      <ShareBatchCreateDialog
-        open={batchCreateOpen}
-        subscription={subscription}
-        existingNames={shares.map((s) => s.name)}
-        onClose={() => setBatchCreateOpen(false)}
-        onSubmit={handleBatchCreate}
-      />
-
       <ShareBatchUpdateDialog
         open={batchUpdateOpen}
         mode={batchUpdateMode}

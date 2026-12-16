@@ -55,6 +55,15 @@ import { buildUnlockRulesPayload, normalizeUnlockRules, setUnlockMeta } from 'vi
 import { getRegisteredProtocolNames } from 'utils/protocolPresentation';
 import { getNodeDisplayName } from 'utils/nodeDisplayName';
 import { copyText } from 'utils/clipboard';
+import {
+  BILLING_MODE_FREE,
+  BILLING_MODE_PAID,
+  centsToYuan,
+  daysToSeconds,
+  secondsToDays,
+  validateShareBillingForm,
+  yuanToCents
+} from 'utils/billing';
 
 // components
 import {
@@ -72,6 +81,62 @@ import {
 } from './component';
 
 // ==============================|| 订阅管理 ||============================== //
+
+const EMPTY_BILLING_FIELDS = {
+  billingMode: BILLING_MODE_FREE,
+  priceYuan: '',
+  durationDays: '',
+  expireType: 0,
+  expireDays: 0,
+  expireAt: ''
+};
+
+const padDatePart = (part) => String(part).padStart(2, '0');
+
+// datetime-local 输入框值与接口时间互转，统一按浏览器本地时区处理。
+const toLocalDateTimeInput = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+  return `${day}T${padDatePart(date.getHours())}:${padDatePart(date.getMinutes())}`;
+};
+
+// 订阅列表响应附带默认分享的计费快照（DefaultShareBilling），编辑表单据此预填。
+const readDefaultShareBilling = (sub) => {
+  const billing = sub?.DefaultShareBilling;
+  if (!billing) return { ...EMPTY_BILLING_FIELDS };
+  return {
+    billingMode: billing.billing_mode === BILLING_MODE_PAID ? BILLING_MODE_PAID : BILLING_MODE_FREE,
+    priceYuan: billing.price_cents > 0 ? centsToYuan(billing.price_cents) : '',
+    durationDays: billing.duration_seconds > 0 ? String(Number(secondsToDays(billing.duration_seconds).toFixed(2))) : '',
+    expireType: Number(billing.expire_type) || 0,
+    expireDays: Number(billing.expire_days) || 0,
+    expireAt: toLocalDateTimeInput(billing.expire_at)
+  };
+};
+
+// 订阅接口是 form 提交，ExpireAt 只接受 RFC3339 或 "YYYY-MM-DD HH:mm:ss"，这里输出本地时间格式。
+const formatExpireAt = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+  return `${day} ${padDatePart(date.getHours())}:${padDatePart(date.getMinutes())}:${padDatePart(date.getSeconds())}`;
+};
+
+const buildBillingPayload = (formData) => {
+  const paid = formData.billingMode === BILLING_MODE_PAID;
+  const expireType = paid ? 0 : Number(formData.expireType) || 0;
+  return {
+    BillingMode: paid ? BILLING_MODE_PAID : BILLING_MODE_FREE,
+    PriceCents: paid ? (yuanToCents(String(formData.priceYuan ?? '')) ?? 0) : 0,
+    DurationSeconds: paid ? (daysToSeconds(String(formData.durationDays ?? '')) ?? 0) : 0,
+    ExpireType: expireType,
+    ExpireDays: expireType === 1 ? Number(formData.expireDays) || 0 : 0,
+    ExpireAt: expireType === 2 ? formatExpireAt(formData.expireAt) : ''
+  };
+};
 
 export default function SubscriptionList() {
   const theme = useTheme();
@@ -154,7 +219,9 @@ export default function SubscriptionList() {
     UnlockKeyword: '',
     UnlockRuleMode: 'or',
     unlockRules: [],
-    refreshUsageOnRequest: true // 默认开启实时获取用量信息
+    refreshUsageOnRequest: true, // 默认开启实时获取用量信息
+    shuffleNodes: false,
+    ...EMPTY_BILLING_FIELDS
   });
 
   // 节点过滤
@@ -556,7 +623,9 @@ export default function SubscriptionList() {
       UnlockKeyword: '',
       UnlockRuleMode: 'or',
       unlockRules: [],
-      refreshUsageOnRequest: true
+      refreshUsageOnRequest: true,
+      shuffleNodes: false,
+      ...EMPTY_BILLING_FIELDS
     });
     setNodeGroupFilter('all');
     setNodeSourceFilter('all');
@@ -640,7 +709,9 @@ export default function SubscriptionList() {
           : sub.UnlockProvider || sub.UnlockStatus || sub.UnlockKeyword
             ? [{ provider: sub.UnlockProvider || '', status: sub.UnlockStatus || '', keyword: sub.UnlockKeyword || '' }]
             : [],
-      refreshUsageOnRequest: sub.RefreshUsageOnRequest !== false // 默认 true
+      refreshUsageOnRequest: sub.RefreshUsageOnRequest !== false, // 默认 true
+      shuffleNodes: sub.ShuffleNodes === true,
+      ...readDefaultShareBilling(sub)
     });
     setNodeGroupFilter('all');
     setNodeSourceFilter('all');
@@ -687,6 +758,15 @@ export default function SubscriptionList() {
       showMessage(t('subscriptions.page.messages.nameRequired'), 'warning');
       return;
     }
+    const billingErrors = validateShareBillingForm({
+      billingMode: formData.billingMode,
+      priceYuan: formData.priceYuan,
+      durationDays: formData.durationDays
+    });
+    if (billingErrors.price || billingErrors.duration) {
+      showMessage(t(`subscriptions.share.billing.errors.${billingErrors.price || billingErrors.duration}`), 'error');
+      return;
+    }
 
     try {
       const config = JSON.stringify({
@@ -729,7 +809,9 @@ export default function SubscriptionList() {
         UnlockKeyword: '',
         UnlockRuleMode: formData.UnlockRuleMode || 'or',
         UnlockRules: buildUnlockRulesPayload(formData.unlockRules),
-        RefreshUsageOnRequest: formData.refreshUsageOnRequest
+        RefreshUsageOnRequest: formData.refreshUsageOnRequest,
+        ShuffleNodes: formData.shuffleNodes ? 'true' : 'false',
+        ...buildBillingPayload(formData)
       };
 
       if (formData.selectionMode === 'nodes') {
