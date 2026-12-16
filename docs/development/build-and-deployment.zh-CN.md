@@ -249,8 +249,8 @@ docker compose up -d
 ### Docker 镜像
 
 发布的镜像：
-- `zerodeng/sublink-pro:latest`
-- `zerodeng/sublink-pro:v{version}`
+- `njmlp/sublink-plus:latest`
+- `njmlp/sublink-plus:v{version}`
 
 ### 发布整改项
 

@@ -12,8 +12,8 @@ NC='\033[0m' # No Color
 # 安装目录
 INSTALL_DIR="/usr/local/bin/sublink"
 BINARY_PATH="$INSTALL_DIR/sublink"
-RELEASES_API="https://api.github.com/repos/ZeroDeng01/sublinkPro/releases"
-RELEASES_URL="https://github.com/ZeroDeng01/sublinkPro/releases"
+RELEASES_API="https://api.github.com/repos/FurWolf19/sublinkPlus/releases"
+RELEASES_URL="https://github.com/FurWolf19/sublinkPlus/releases"
 downloaded_binary=''
 
 # 打印带颜色的消息

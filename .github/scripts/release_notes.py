@@ -70,11 +70,11 @@ def release_notes(tag, preview):
     if previous:
         heading += f" ({previous} → {tag})"
     lines = ["## 预发布", ""] if preview else []
-    lines.extend([heading, "", changes or "本次发布没有新增提交。", "", "### Docker 镜像", "", f"- `zerodeng/sublink-pro:{tag}`"])
+    lines.extend([heading, "", changes or "本次发布没有新增提交。", "", "### Docker 镜像", "", f"- `njmlp/sublink-plus:{tag}`"])
     if preview:
-        lines.append("- `zerodeng/sublink-pro:preview`（滚动预发布镜像）")
+        lines.append("- `njmlp/sublink-plus:preview`（滚动预发布镜像）")
     else:
-        lines.append("- `zerodeng/sublink-pro:latest`")
+        lines.append("- `njmlp/sublink-plus:latest`")
     lines.extend(["", "### 📦 发布文件", "", *(f"- `{asset}` - {platform}" for asset, platform in ASSETS)])
     return title, "\n".join(lines) + "\n"
 
@@ -87,7 +87,8 @@ if __name__ == "__main__":
         print(latest)
         sys.exit(0)
 
-    preview = os.environ["GITHUB_REF"] == "refs/heads/main"
+    default_branch = os.environ.get("DEFAULT_BRANCH") or "main"
+    preview = os.environ["GITHUB_REF"] == f"refs/heads/{default_branch}"
     tag = os.environ["PREVIEW_TAG"] if preview else os.environ["GITHUB_REF_NAME"]
     title, body = release_notes(tag, preview)
     Path("changelog.md").write_text(body, encoding="utf-8")

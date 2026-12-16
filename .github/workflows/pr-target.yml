@@ -2,14 +2,14 @@ name: PR Target Branch
 
 on:
   pull_request_target:
-    branches-ignore: [dev]
+    branches-ignore: [dev, sublink-plus]
     types: [opened, reopened, edited]
 
 permissions: {}
 
 jobs:
   close-invalid-target:
-    name: Close PR targeting a branch other than dev
+    name: Close PR targeting a branch other than dev or sublink-plus
     if: github.event.action != 'edited' || github.event.changes.base.ref.from != null
     runs-on: ubuntu-latest
     permissions:
@@ -29,22 +29,22 @@ jobs:
           }
 
           target="$(open_target)"
-          if [[ -z "$target" || "$target" == 'dev' ]]; then
+          if [[ -z "$target" || "$target" == 'dev' || "$target" == 'sublink-plus' ]]; then
             exit 0
           fi
 
           body="$(cat <<'EOF'
-          ### 请将 PR 的目标分支设为 `dev` / Please target `dev`
+          ### 请将 PR 的目标分支设为 `dev` 或 `sublink-plus` / Please target `dev` or `sublink-plus`
 
-          本仓库仅接受以 `dev` 为目标分支的 PR。请使用同一个源分支新建 PR，并将 **base** 设为 `dev`。
+          本仓库仅接受以 `dev` 或 `sublink-plus` 为目标分支的 PR。请使用同一个源分支新建 PR，并将 **base** 设为 `dev` 或 `sublink-plus`。
 
-          This repository accepts PRs targeting `dev`. Open a new PR from the same head branch and set the **base** branch to `dev`.
+          This repository accepts PRs targeting `dev` or `sublink-plus`. Open a new PR from the same head branch and set the **base** branch to `dev` or `sublink-plus`.
           EOF
           )"
           gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --raw-field body="$body" --jq '.html_url'
 
           # Re-read the target in case the contributor corrected it during notification.
           target="$(open_target)"
-          if [[ -n "$target" && "$target" != 'dev' ]]; then
+          if [[ -n "$target" && "$target" != 'dev' && "$target" != 'sublink-plus' ]]; then
             gh api --method PATCH "$pr_endpoint" --raw-field state=closed --jq '.html_url'
           fi

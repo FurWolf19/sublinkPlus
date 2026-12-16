@@ -183,7 +183,7 @@ volumes:
 ```yaml
 services:
   sublinkpro:
-    image: zerodeng/sublink-pro:latest
+    image: njmlp/sublink-plus:latest
     user: "1000:1000"  # 非 root 用户
     volumes:
       - ./db:/app/db:rw

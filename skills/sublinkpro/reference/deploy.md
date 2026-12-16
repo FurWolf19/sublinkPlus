@@ -14,7 +14,7 @@ main `SKILL.md`.
 
 ## Defaults & key facts
 
-- **Images** include `zerodeng/sublink-pro:latest` for stable releases, `zerodeng/sublink-pro:dev` for rolling development builds, and `zerodeng/sublink-pro:preview` for rolling main-branch prereleases. To pin a Preview, copy its timestamped image tag from the prerelease notes.
+- **Images** include `njmlp/sublink-plus:latest` for stable releases, `njmlp/sublink-plus:dev` for rolling development builds, and `njmlp/sublink-plus:preview` for rolling main-branch prereleases. To pin a Preview, copy its timestamped image tag from the prerelease notes.
 - **Port:** `8000` (web UI + API).
 - **Default login:** `admin` / `123456` — tell the user to change it immediately.
 - **Data directories** (persist across upgrades; removing them is destructive):
@@ -55,10 +55,10 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro
+  -d njmlp/sublink-plus
 ```
 
-Use `zerodeng/sublink-pro:latest` for rolling stable, a tag such as `:v1.3.0` to pin stable, `zerodeng/sublink-pro:dev` for rolling development builds, or `zerodeng/sublink-pro:preview` to follow published previews. To pin a Preview, copy its `pre-YYMMDDHHMMSS` tag from **Docker 镜像** in the GitHub prerelease notes.
+Use `njmlp/sublink-plus:latest` for rolling stable, a tag such as `:v1.0` to pin stable, `njmlp/sublink-plus:dev` for rolling development builds, or `njmlp/sublink-plus:preview` to follow published previews. To pin a Preview, copy its `pre-YYMMDDHHMMSS` tag from **Docker 镜像** in the GitHub prerelease notes.
 
 ---
 
@@ -69,7 +69,7 @@ Use `zerodeng/sublink-pro:latest` for rolling stable, a tag such as `:v1.3.0` to
 ```yaml
 services:
   sublinkpro:
-    image: zerodeng/sublink-pro
+    image: njmlp/sublink-plus
     container_name: sublinkpro
     ports:
       - "8000:8000"
@@ -96,7 +96,7 @@ wants; every one is optional and has a sensible default. Field meanings are from
 ```yaml
 services:
   sublinkpro:
-    image: zerodeng/sublink-pro
+    image: njmlp/sublink-plus
     container_name: sublinkpro
     ports:
       - "8000:8000"                  # change left side to remap host port, e.g. "9000:8000"
@@ -148,13 +148,13 @@ SublinkPro's `client=uri` subscription output is built in and available on all i
 The default command selects the latest stable release.
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/install.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/install.sh)"
 ```
 
 Use `--preview` for each install or update that should target the latest published Preview with a binary for the current Linux architecture.
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/install.sh)" -- --preview
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/install.sh)" -- --preview
 ```
 
 **Important:** this script is interactive (`read -r` menus) and must run as
@@ -258,7 +258,7 @@ commands. Prefix docker/compose commands with their existing SSH access:
 ```bash
 ssh user@host 'docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/db:/app/db -v $PWD/template:/app/template -v $PWD/logs:/app/logs -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro'
+  -d njmlp/sublink-plus'
 ```
 
 For compose, write the file remotely then bring it up:
@@ -303,7 +303,7 @@ For native (install-script) deployments: `systemctl status sublink`,
 
 Pull the configured image and recreate the container when using `:latest`, `:preview`, or `:dev`. For a pinned version, choose the new tag before pulling. The Docker commands below use the stable image as an example.
 
-If `/c/` passes through a reverse proxy or custom subscription sidecar, preserve `User-Agent`, `X-HWID`, `X-Device-OS`, and `X-Device-Model`. Header allowlists must not strip the device identity or replace it with a fixed ID. Repeated HWID headers and comma-separated values produced by proxy merging are rejected. Do not cache subscription responses across devices. After updating, test `HEAD` on the public subscription URL with an allowed identity and without HWID; enabled share link device limits must reject the latter without allocating a slot. There is no client-brand restriction. See [share link device limit troubleshooting](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/subscription-share.md#reverse-proxies-and-http-403-troubleshooting).
+If `/c/` passes through a reverse proxy or custom subscription sidecar, preserve `User-Agent`, `X-HWID`, `X-Device-OS`, and `X-Device-Model`. Header allowlists must not strip the device identity or replace it with a fixed ID. Repeated HWID headers and comma-separated values produced by proxy merging are rejected. Do not cache subscription responses across devices. After updating, test `HEAD` on the public subscription URL with an allowed identity and without HWID; enabled share link device limits must reject the latter without allocating a slot. There is no client-brand restriction. See [share link device limit troubleshooting](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/subscription-share.md#reverse-proxies-and-http-403-troubleshooting).
 
 docker-compose:
 
@@ -318,11 +318,11 @@ docker run:
 
 ```bash
 docker stop sublinkpro && docker rm sublinkpro
-docker pull zerodeng/sublink-pro
+docker pull njmlp/sublink-plus
 # re-run the SAME docker run command used at install (same -v mounts!)
 docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/db:/app/db -v $PWD/template:/app/template -v $PWD/logs:/app/logs -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro
+  -d njmlp/sublink-plus
 docker image prune -f        # optional
 ```
 
@@ -338,7 +338,7 @@ alone keeps the data.
 ```bash
 # docker run install:
 docker stop sublinkpro && docker rm sublinkpro
-docker rmi zerodeng/sublink-pro            # optional: remove image
+docker rmi njmlp/sublink-plus            # optional: remove image
 # rm -rf ./db ./template ./logs            # DESTRUCTIVE — only if user confirms
 
 # docker-compose install:
@@ -351,7 +351,7 @@ Native (install-script) install — hand the user the interactive uninstall
 script (it asks whether to keep data):
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/uninstall.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/uninstall.sh)"
 ```
 
 ---

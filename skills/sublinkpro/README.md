@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-An AI-powered interface for [SublinkPro](https://github.com/ZeroDeng01/sublinkPro) — manage proxy nodes, subscriptions, and shares through natural language.
+An AI-powered interface for [SublinkPro](https://github.com/FurWolf19/sublinkPlus) — manage proxy nodes, subscriptions, and shares through natural language.
 
 ## What is this?
 
@@ -74,4 +74,4 @@ You don't need to know the API or the parameters. Just say what you want — or 
 
 ## License
 
-This skill uses the project's [MIT license](https://github.com/ZeroDeng01/sublinkPro/blob/main/LICENSE).
+This skill uses the project's [MIT license](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/LICENSE).

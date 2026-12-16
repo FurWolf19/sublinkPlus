@@ -176,8 +176,8 @@ go test ./...            # 运行所有测试
 ## 获取帮助
 
 - 📖 阅读 [开发指南](docs/development/getting-started.zh-CN.md)
-- 🐛 通过 [GitHub Issues](https://github.com/ZeroDeng01/sublinkPro/issues) 报告问题
-- 💬 在 [GitHub Discussions](https://github.com/ZeroDeng01/sublinkPro/discussions) 参与讨论
+- 🐛 通过 [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues) 报告问题
+- 💬 在 [GitHub Discussions](https://github.com/FurWolf19/sublinkPlus/discussions) 参与讨论
 - 📱 加入 Telegram: [SublinkPro 社区](https://t.me/sublinkpro)
 
 ## 许可证

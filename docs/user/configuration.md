@@ -424,7 +424,7 @@ Choose `socks5`, `http`, or `mixed` per entry in **Proxy gateway → Listeners**
 ```yaml
 services:
   sublinkpro:
-    image: zerodeng/sublink-pro:latest
+    image: njmlp/sublink-plus:latest
     container_name: sublinkpro
     ports:
       - "8000:8000"

@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) | [English](README.md)
 
-一个面向 [SublinkPro](https://github.com/ZeroDeng01/sublinkPro) 的 AI 操作接口——通过自然语言管理代理节点、订阅与分享。
+一个面向 [SublinkPro](https://github.com/FurWolf19/sublinkPlus) 的 AI 操作接口——通过自然语言管理代理节点、订阅与分享。
 
 ## 这是什么？
 
@@ -81,4 +81,4 @@
 
 ## 许可证
 
-此 Skill 使用项目的 [MIT 许可](https://github.com/ZeroDeng01/sublinkPro/blob/main/LICENSE)。
+此 Skill 使用项目的 [MIT 许可](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/LICENSE)。

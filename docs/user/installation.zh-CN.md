@@ -10,11 +10,11 @@
 
 | 渠道 | 使用场景 | Docker 镜像 | Linux 一键脚本 |
 | --- | --- | --- | --- |
-| 稳定版 | 日常使用，推荐选择 | `zerodeng/sublink-pro:latest`，也可固定到 `:v1.3.0` 等版本 | 默认 |
-| 预发布 | 提前体验 `main` 已发布的改动 | `zerodeng/sublink-pro:preview` 跟随最新预发布，也可使用发布说明中的 `:pre-YYMMDDHHMMSS` 时间标签固定版本 | `--preview` |
-| 开发版 | 测试 `dev` 最新发布的构建 | `zerodeng/sublink-pro:dev` | 使用 Docker 镜像 |
+| 稳定版 | 日常使用，推荐选择 | `njmlp/sublink-plus:latest`，也可固定到 `:v1.0` 等版本 | 默认 |
+| 预发布 | 提前体验 `sublink-plus` 已发布的改动 | `njmlp/sublink-plus:preview` 跟随最新预发布，也可使用发布说明中的 `:pre-YYMMDDHHMMSS` 时间标签固定版本 | `--preview` |
+| 开发版 | 测试 `dev` 最新发布的构建 | `njmlp/sublink-plus:dev` | 使用 Docker 镜像 |
 
-稳定版和预发布的版本卡分别检查各自渠道的更新。开发版通过拉取 `:dev` 镜像并重建容器更新。**更新日志**页面显示最近 10 条正式发布。[GitHub Releases](https://github.com/ZeroDeng01/sublinkPro/releases)
+稳定版和预发布的版本卡分别检查各自渠道的更新。开发版通过拉取 `:dev` 镜像并重建容器更新。**更新日志**页面显示最近 10 条正式发布。[GitHub Releases](https://github.com/FurWolf19/sublinkPlus/releases)
 
 ---
 
@@ -31,10 +31,10 @@
 ```yaml
 services:
   sublinkpro:
-    # image: zerodeng/sublink-pro:dev # 开发版（功能尝鲜使用）
-    # image: zerodeng/sublink-pro:preview # 滚动预发布
-    # image: zerodeng/sublink-pro:pre-YYMMDDHHMMSS # 替换为已发布版本的时间标签
-    image: zerodeng/sublink-pro:latest # 稳定版
+    # image: njmlp/sublink-plus:dev # 开发版（功能尝鲜使用）
+    # image: njmlp/sublink-plus:preview # 滚动预发布
+    # image: njmlp/sublink-plus:pre-YYMMDDHHMMSS # 替换为已发布版本的时间标签
+    image: njmlp/sublink-plus:latest # 稳定版
     container_name: sublinkpro
     ports:
       - "8000:8000"
@@ -51,7 +51,7 @@ services:
 ```yaml
 services:
   sublinkpro:
-    image: zerodeng/sublink-pro
+    image: njmlp/sublink-plus
     container_name: sublinkpro
     ports:
       - "8000:8000"
@@ -96,7 +96,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro
+  -d njmlp/sublink-plus
 ```
 
 </details>
@@ -110,7 +110,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro:preview
+  -d njmlp/sublink-plus:preview
 ```
 
 </details>
@@ -124,7 +124,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro:dev
+  -d njmlp/sublink-plus:dev
 ```
 
 </details>
@@ -136,13 +136,13 @@ docker run --name sublinkpro -p 8000:8000 \
 在支持的 Linux 系统上以 root 身份运行。默认安装最新稳定版。
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/install.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/install.sh)"
 ```
 
 加上 `--preview`，安装最新已发布且提供当前 Linux 架构安装包的预发布版本。
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/install.sh)" -- --preview
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/install.sh)" -- --preview
 ```
 
 > [!NOTE]
@@ -158,7 +158,7 @@ sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/
 ## 🗑️ 一键卸载脚本
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/uninstall.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/uninstall.sh)"
 ```
 
 > [!NOTE]
@@ -204,7 +204,7 @@ docker stop sublinkpro
 docker rm sublinkpro
 
 # 拉取最新镜像
-docker pull zerodeng/sublink-pro
+docker pull njmlp/sublink-plus
 
 # 重新启动容器（使用与安装时相同的参数）
 docker run --name sublinkpro -p 8000:8000 \
@@ -212,7 +212,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro
+  -d njmlp/sublink-plus
 
 # （可选）清理旧镜像
 docker image prune -f

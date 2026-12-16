@@ -23,10 +23,10 @@ language — summarize and quote the doc, don't invent details.
 ## URL patterns
 
 - **Raw (fetch this to read content):**
-  `https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/main/<path>`
+  `https://raw.githubusercontent.com/FurWolf19/sublinkPlus/sublink-plus/<path>`
 - **Human page (give this to the user):**
-  `https://github.com/ZeroDeng01/sublinkPro/blob/main/<path>`
-- **Repo root:** `https://github.com/ZeroDeng01/sublinkPro`
+  `https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/<path>`
+- **Repo root:** `https://github.com/FurWolf19/sublinkPlus`
 
 Every doc is maintained in **both languages**: English at `<path>.md`, Simplified
 Chinese at the same path with a `.zh-CN.md` suffix (e.g. `docs/user/installation.md` →
@@ -91,7 +91,7 @@ suffix for Chinese.
 ## Notes & guardrails
 
 - This map links to the most common topics. If a fetch 404s, the doc may
-  have been renamed/moved — open the live [documentation index](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/README.md)
+  have been renamed/moved — open the live [documentation index](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/README.md)
   to find the current path, and tell the user it moved. Don't guess a new path.
 - These docs describe the **project** (install, features, configuration). For
   *operating a live instance* via the REST API, use `reference/api.md`. For

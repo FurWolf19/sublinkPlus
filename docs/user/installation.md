@@ -10,11 +10,11 @@ This document explains how to install, update, and uninstall SublinkPro.
 
 | Channel | When to use it | Docker image | Linux one-line installer |
 | --- | --- | --- | --- |
-| Stable | Recommended for regular use | `zerodeng/sublink-pro:latest` or a fixed version such as `:v1.3.0` | Default |
-| Preview | Try changes published from `main` before the next stable release | `zerodeng/sublink-pro:preview` follows published previews. Pin an exact version with the `:pre-YYMMDDHHMMSS` tag from its release notes | `--preview` |
-| Development | Test the latest published builds from `dev` | `zerodeng/sublink-pro:dev` | Use the Docker image |
+| Stable | Recommended for regular use | `njmlp/sublink-plus:latest` or a fixed version such as `:v1.0` | Default |
+| Preview | Try changes published from `sublink-plus` before the next stable release | `njmlp/sublink-plus:preview` follows published previews. Pin an exact version with the `:pre-YYMMDDHHMMSS` tag from its release notes | `--preview` |
+| Development | Test the latest published builds from `dev` | `njmlp/sublink-plus:dev` | Use the Docker image |
 
-The version card checks stable and Preview builds for updates in their own channels. To update a development build, pull `:dev` and recreate the container. The **Changelog** page shows the 10 most recent stable releases. [GitHub Releases](https://github.com/ZeroDeng01/sublinkPro/releases)
+The version card checks stable and Preview builds for updates in their own channels. To update a development build, pull `:dev` and recreate the container. The **Changelog** page shows the 10 most recent stable releases. [GitHub Releases](https://github.com/FurWolf19/sublinkPlus/releases)
 
 ---
 
@@ -31,10 +31,10 @@ Create `docker-compose.yml`:
 ```yaml
 services:
   sublinkpro:
-    # image: zerodeng/sublink-pro:dev # Development version, for trying new features
-    # image: zerodeng/sublink-pro:preview # Rolling Preview
-    # image: zerodeng/sublink-pro:pre-YYMMDDHHMMSS # Replace with a published Preview tag to pin it
-    image: zerodeng/sublink-pro:latest # Stable version
+    # image: njmlp/sublink-plus:dev # Development version, for trying new features
+    # image: njmlp/sublink-plus:preview # Rolling Preview
+    # image: njmlp/sublink-plus:pre-YYMMDDHHMMSS # Replace with a published Preview tag to pin it
+    image: njmlp/sublink-plus:latest # Stable version
     container_name: sublinkpro
     ports:
       - "8000:8000"
@@ -51,7 +51,7 @@ Optional Sub-Store sidecar for expanded subscription output formats:
 ```yaml
 services:
   sublinkpro:
-    image: zerodeng/sublink-pro
+    image: njmlp/sublink-plus
     container_name: sublinkpro
     ports:
       - "8000:8000"
@@ -96,7 +96,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro
+  -d njmlp/sublink-plus
 ```
 
 </details>
@@ -110,7 +110,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro:preview
+  -d njmlp/sublink-plus:preview
 ```
 
 </details>
@@ -124,7 +124,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro:dev
+  -d njmlp/sublink-plus:dev
 ```
 
 </details>
@@ -136,13 +136,13 @@ docker run --name sublinkpro -p 8000:8000 \
 Run the script as root on a supported Linux host. By default it installs the latest stable release.
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/install.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/install.sh)"
 ```
 
 Use `--preview` to install the latest published Preview with a binary for your Linux architecture.
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/install.sh)" -- --preview
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/install.sh)" -- --preview
 ```
 
 > [!NOTE]
@@ -158,7 +158,7 @@ sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/
 ## 🗑️ One Line Uninstall Script
 
 ```bash
-sh -c "$(wget -qO- https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/main/uninstall.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/uninstall.sh)"
 ```
 
 > [!NOTE]
@@ -205,7 +205,7 @@ docker stop sublinkpro
 docker rm sublinkpro
 
 # Pull the latest image
-docker pull zerodeng/sublink-pro
+docker pull njmlp/sublink-plus
 
 # Start the container again with the same parameters used during installation
 docker run --name sublinkpro -p 8000:8000 \
@@ -213,7 +213,7 @@ docker run --name sublinkpro -p 8000:8000 \
   -v $PWD/template:/app/template \
   -v $PWD/logs:/app/logs \
   -v $PWD/backups:/app/backups \
-  -d zerodeng/sublink-pro
+  -d njmlp/sublink-plus
 
 # Optional: clean old images
 docker image prune -f

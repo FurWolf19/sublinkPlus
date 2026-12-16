@@ -249,8 +249,8 @@ Production builds generate:
 ### Docker Images
 
 Released images:
-- `zerodeng/sublink-pro:latest`
-- `zerodeng/sublink-pro:v{version}`
+- `njmlp/sublink-plus:latest`
+- `njmlp/sublink-plus:v{version}`
 
 ### Release follow-up
 

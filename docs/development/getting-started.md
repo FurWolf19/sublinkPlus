@@ -85,8 +85,8 @@ Examples:
 ### 1. Clone the project
 
 ```bash
-git clone https://github.com/ZeroDeng01/sublinkPro.git
-cd sublinkPro
+git clone https://github.com/FurWolf19/sublinkPlus.git
+cd sublinkPlus
 ```
 
 ### 2. Backend development

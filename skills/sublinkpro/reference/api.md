@@ -205,7 +205,7 @@ Demo mode restricts node mutations, IP detail lookups, and clearing the IP cache
 
 ### VLESS REALITY optional capability
 
-VLESS and Trojan URL parameters `spx` and `pqv` map to raw fields `Query.SpiderX` and `Query.Mldsa65Verify`. Both support string updates; an empty string clears the parameter. Parsing, editing, URL export and Clash YAML import/export preserve them as `reality-opts.spider-x` and `reality-opts.mldsa65-verify` for REALITY nodes. Xray consumers use `client=v2ray` (no separate `xray` client type). Configuration preservation does not imply core support; existing internal probe behavior is unchanged. Surge skips VLESS REALITY with nonempty `pqv` and all Trojan REALITY, and omits crawler-only `spx`. See [REALITY compatibility](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/subscription-share.md#vless-reality-compatibility).
+VLESS and Trojan URL parameters `spx` and `pqv` map to raw fields `Query.SpiderX` and `Query.Mldsa65Verify`. Both support string updates; an empty string clears the parameter. Parsing, editing, URL export and Clash YAML import/export preserve them as `reality-opts.spider-x` and `reality-opts.mldsa65-verify` for REALITY nodes. Xray consumers use `client=v2ray` (no separate `xray` client type). Configuration preservation does not imply core support; existing internal probe behavior is unchanged. Surge skips VLESS REALITY with nonempty `pqv` and all Trojan REALITY, and omits crawler-only `spx`. See [REALITY compatibility](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/subscription-share.md#vless-reality-compatibility).
 
 Subscription conversion preserves `reality-opts.support-x25519mlkem768` via the VLESS URL parameter `support-x25519mlkem768`. Values `true` and `false` remain distinct from omission. Node raw fields expose `Query.SupportX25519MLKEM768`; updates accept booleans or strings `"true"` / `"false"`, and `""` or `null` clears the override. Plain TLS output does not gain REALITY options from this parameter.
 
@@ -337,7 +337,7 @@ All management endpoints under this base path are demo-restricted, including tok
 - Use `--raw` to read the subscription body directly.
 - `client=uri` returns the built-in `text/plain; charset=utf-8` output, one stored node URI per line, with subscription filtering, ordering and renaming applied. Existing `v2ray-uri` and `v2rayuri` aliases also select this format. Import compatibility depends on the client's support for the individual URI schemes.
 - `client=clash` and `client=mihomo` preserve configured VLESS XHTTP padding, uplink, session, sequence, connection reuse, and download settings in `xhttp-opts`.
-- `client=surge` includes VLESS (Surge iOS 6.0.0+ / Mac 6.12.0+): TCP/RAW, WS/HTTPUpgrade, TLS/REALITY, Vision, gRPC and XHTTP. Unsupported combinations, ECH and XHTTP `downloadSettings` are skipped. See [subscription compatibility](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/subscription-share.md#vless-in-surge).
+- `client=surge` includes VLESS (Surge iOS 6.0.0+ / Mac 6.12.0+): TCP/RAW, WS/HTTPUpgrade, TLS/REALITY, Vision, gRPC and XHTTP. Unsupported combinations, ECH and XHTTP `downloadSettings` are skipped. See [subscription compatibility](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/subscription-share.md#vless-in-surge).
 - `token` is the **share token** (from `/shares/get` or `/shares/add`), NOT the API key.
 - Client type auto-detected from User-Agent, or force with `client`.
 
@@ -619,7 +619,7 @@ curl -s -H "X-API-Key: $SUBLINK_API_KEY" \
   "$SUBLINK_BASE_URL/api/v1/rule-providers/add"
 ```
 
-See the [rule-provider guide](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/rule-providers.md) for the template example and refresh behavior.
+See the [rule-provider guide](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/rule-providers.md) for the template example and refresh behavior.
 
 ---
 
@@ -641,7 +641,7 @@ List and detail responses include `priority`, a signed 32-bit integer. Lists are
 - **POST** `/airports/{id}/pull` — pull one now
 - **POST** `/airports/{id}/refresh-usage`
 
-Pull endpoints enqueue a task. A partial upstream response can import usable entries while retaining unmatched existing nodes, and the task result identifies the partial refresh. A failed database write rolls the refresh back. See [airport subscription management](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/airport.md) for node preservation behavior.
+Pull endpoints enqueue a task. A partial upstream response can import usable entries while retaining unmatched existing nodes, and the task result identifies the partial refresh. A failed database write rolls the refresh back. See [airport subscription management](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/airport.md) for node preservation behavior.
 
 Country-fill fields apply during airport pulls and use Country Rules against upstream node names:
 
@@ -898,7 +898,7 @@ Read the saved configuration from `/settings`. The public settings contain `hasP
 
 Listener `protocol` is stored inside the existing listener JSON. Old entries and omitted create fields default to `socks5`; PUT with omitted protocol preserves its current value. Unknown values fail validation. The saved gateway address and port provide the initial SOCKS5 listener `default` when no explicit listener list is saved. Edit its endpoint or protocol through the listener API. This field is unrelated to outbound `candidateProtocols`. No top-level protocol setting, additional fixed service port, new environment variable, or external proxy process is required.
 
-HTTP supports absolute `http://` requests and HTTPS CONNECT (not inbound TLS/HTTP2/Upgrade). It consumes `Proxy-Authorization: Basic` using the same account/profile rules, returns 407 on failed authentication and never forwards proxy credentials to the origin. Usernames containing colons are SOCKS5-only. Each keep-alive request authenticates/routes anew, without cross-request upstream pooling; retries only cover dialing before request bytes. Non-loopback authentication restrictions apply to all modes. TCP counts remain per client connection; ordinary HTTP traffic counters measure forwarded bodies, tunnel counters measure payload. Connection metadata describes the current/latest request; `idle` means waiting for another request. Gateway controls cover HTTP and hijacked CONNECT lifetimes. See the [Proxy Gateway guide](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/proxy-gateway.md) for username formats, sticky sessions, and curl examples.
+HTTP supports absolute `http://` requests and HTTPS CONNECT (not inbound TLS/HTTP2/Upgrade). It consumes `Proxy-Authorization: Basic` using the same account/profile rules, returns 407 on failed authentication and never forwards proxy credentials to the origin. Usernames containing colons are SOCKS5-only. Each keep-alive request authenticates/routes anew, without cross-request upstream pooling; retries only cover dialing before request bytes. Non-loopback authentication restrictions apply to all modes. TCP counts remain per client connection; ordinary HTTP traffic counters measure forwarded bodies, tunnel counters measure payload. Connection metadata describes the current/latest request; `idle` means waiting for another request. Gateway controls cover HTTP and hijacked CONNECT lifetimes. See the [Proxy Gateway guide](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/proxy-gateway.md) for username formats, sticky sessions, and curl examples.
 
 **Database migration:** **POST** `/settings/database-migration/import` — **multipart/form-data** (upload a backup.zip / .db)
 
@@ -933,7 +933,7 @@ A subscription share can be free or paid. Paid shares use an external epay v2 me
 | GET | `/pay/status/{out_trade_no}/{return_token}` | public, order return ticket | Return order status JSON; includes the subscription URL only after payment. |
 | GET | `/api/v1/public/payments/epay/notify` | public, signature-verified | Gateway asynchronous notification; requires a parseable `timestamp` and answers `success` or `fail`. |
 
-Field names, validation, callback URLs, order windows, 403/503 behavior, backups, and rollback are covered in the [paid subscriptions guide](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/paid-subscription.md) ([中文](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/paid-subscription.zh-CN.md)).
+Field names, validation, callback URLs, order windows, 403/503 behavior, backups, and rollback are covered in the [paid subscriptions guide](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/paid-subscription.md) ([中文](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/paid-subscription.zh-CN.md)).
 
 ---
 
@@ -1043,6 +1043,6 @@ Device fields: `id`, `share_id`, `name`, `os`, `model`, `revoked`, `created_at`,
 
 HTTP 403 JSON codes: `hwid_required`, `hwid_invalid`, `device_revoked`, `device_limit_exceeded`, `share_unavailable`. HTTP 503 `device_check_unavailable` means validation failed; HTTP 502 `subscription_generation_failed` means no device was bound. Clients may show a generic HTTP failure rather than the server message. An unbound link forwarded early may have its slots claimed by someone else. Revocation affects only future downloads; already downloaded nodes remain usable. This does not prevent exported node use or forged device identifiers.
 
-Reverse proxies and subscription sidecars must preserve `User-Agent`, `X-HWID`, `X-Device-OS`, and `X-Device-Model` on `/c/`. Do not replace missing identities. Repeated HWID headers and comma-separated values produced by proxy merging are both rejected as `hwid_invalid`. Validate header forwarding with a `HEAD` request through the public subscription URL; health checks on `/api/v1/version` cannot verify this path. See [subscription share troubleshooting](https://github.com/ZeroDeng01/sublinkPro/blob/main/docs/user/features/subscription-share.md#reverse-proxies-and-http-403-troubleshooting).
+Reverse proxies and subscription sidecars must preserve `User-Agent`, `X-HWID`, `X-Device-OS`, and `X-Device-Model` on `/c/`. Do not replace missing identities. Repeated HWID headers and comma-separated values produced by proxy merging are both rejected as `hwid_invalid`. Validate header forwarding with a `HEAD` request through the public subscription URL; health checks on `/api/v1/version` cannot verify this path. See [subscription share troubleshooting](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/subscription-share.md#reverse-proxies-and-http-403-troubleshooting).
 
 Database migration and WebDAV restoration import bound and revoked devices together with their shares and clear target device records during replacement. Old backups without a device table remain supported and restore without device bindings.

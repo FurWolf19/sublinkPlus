@@ -35,7 +35,7 @@ permissions:
 # Serialize attempts for the same preview commit and supersede old dev pushes.
 concurrency:
   group: >-
-    ${{ github.ref == 'refs/heads/main' && format('preview-{0}', github.sha) ||
+    ${{ github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH) && format('preview-{0}', github.sha) ||
         (github.ref == 'refs/heads/dev' && github.run_attempt == '1' && 'dev-release') ||
         format('build-release-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.ref == 'refs/heads/dev' && github.run_attempt == '1' }}
@@ -118,7 +118,7 @@ jobs:
         run: go test ./...
 
   prepare-preview:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH)
     needs: [build-frontend, backend-quality]
     runs-on: ubuntu-latest
     permissions:
@@ -143,7 +143,7 @@ jobs:
     needs: [build-frontend, backend-quality, prepare-preview]
     if: >-
       !cancelled() && needs.build-frontend.result == 'success' && needs.backend-quality.result == 'success' &&
-      (github.ref != 'refs/heads/main' || needs.prepare-preview.result == 'success')
+      (github.ref != format('refs/heads/{0}', vars.DEFAULT_BRANCH) || needs.prepare-preview.result == 'success')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false  # 允许其他架构继续构建，即使某个失败
@@ -205,7 +205,7 @@ jobs:
         run: |
           case "$GITHUB_REF" in
             refs/tags/v*) VERSION="$GITHUB_REF_NAME" ;;
-            refs/heads/main) VERSION="${PREVIEW_TAG:?Missing reserved preview tag}" ;;
+            refs/heads/${{ vars.DEFAULT_BRANCH }}) VERSION="${PREVIEW_TAG:?Missing reserved preview tag}" ;;
             refs/heads/dev) VERSION="dev-${GITHUB_SHA:0:7}" ;;
             *) VERSION=$(git rev-parse --short HEAD) ;;
           esac
@@ -317,7 +317,7 @@ jobs:
     needs: [merge-binaries, prepare-preview, build-docker]
     if: >-
       !cancelled() && needs.merge-binaries.result == 'success' && needs.build-docker.result == 'success' &&
-      (github.ref_type == 'tag' || (github.ref == 'refs/heads/main' &&
+      (github.ref_type == 'tag' || (github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH) &&
        needs.prepare-preview.outputs.published == 'false'))
     runs-on: ubuntu-latest
     permissions:
@@ -340,6 +340,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_TAG: ${{ needs.prepare-preview.outputs.tag }}
+          DEFAULT_BRANCH: ${{ vars.DEFAULT_BRANCH }}
         run: python3 .github/scripts/release_notes.py
 
       - name: Create Release
@@ -360,12 +361,12 @@ jobs:
             build/sublinkPro-darwin-amd64
             build/sublinkPro-darwin-arm64
           fail_on_unmatched_files: true
-          draft: ${{ github.ref == 'refs/heads/main' }}
-          prerelease: ${{ github.ref == 'refs/heads/main' }}
-          make_latest: ${{ github.ref == 'refs/heads/main' && 'false' || '' }}
+          draft: ${{ github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH) }}
+          prerelease: ${{ github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH) }}
+          make_latest: ${{ github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH) && 'false' || '' }}
 
       - name: Publish preview after uploading all assets
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH)
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ steps.github-release.outputs.id }}
@@ -378,7 +379,7 @@ jobs:
     if: >-
       !cancelled() && needs.merge-binaries.result == 'success' &&
       ((github.ref == 'refs/heads/dev' && needs.merge-binaries.outputs.dev_sha == github.sha) || github.ref_type == 'tag' ||
-       (github.ref == 'refs/heads/main' && needs.prepare-preview.result == 'success' &&
+       (github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH) && needs.prepare-preview.result == 'success' &&
         needs.prepare-preview.outputs.published == 'false'))
     runs-on: ubuntu-latest
     concurrency:
@@ -414,7 +415,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_TAG: ${{ needs.prepare-preview.outputs.tag }}
         run: |
-          IMAGE=zerodeng/sublink-pro
+          IMAGE=njmlp/sublink-plus
           case "$GITHUB_REF" in
             refs/heads/dev)
               HEAD_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq '.object.sha')
@@ -424,7 +425,7 @@ jobs:
               fi
               TAGS=(-t "$IMAGE:dev")
               ;;
-            refs/heads/main)
+            refs/heads/${{ vars.DEFAULT_BRANCH }})
               TAGS=(-t "$IMAGE:$PREVIEW_TAG")
               ;;
             refs/tags/v*)
@@ -438,7 +439,7 @@ jobs:
   publish-preview-alias:
     needs: [prepare-preview, release]
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && needs.prepare-preview.result == 'success' &&
+      !cancelled() && github.ref == format('refs/heads/{0}', vars.DEFAULT_BRANCH) && needs.prepare-preview.result == 'success' &&
       (needs.release.result == 'success' || needs.prepare-preview.outputs.published == 'true')
     runs-on: ubuntu-latest
     concurrency:
@@ -463,7 +464,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          IMAGE=zerodeng/sublink-pro
+          IMAGE=njmlp/sublink-plus
           # Resolve under the shared lock so delayed runs still use the latest release.
           LATEST_PREVIEW_TAG=$(python3 .github/scripts/release_notes.py --latest-preview-tag)
           docker buildx imagetools create --tag "$IMAGE:preview" "$IMAGE:$LATEST_PREVIEW_TAG"

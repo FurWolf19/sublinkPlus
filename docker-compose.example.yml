@@ -7,8 +7,8 @@
 services:
   sublinkpro:
     # 镜像选择
-    # image: zerodeng/sublink-pro:dev    # 开发版（功能尝鲜）
-    image: zerodeng/sublink-pro:latest   # 稳定版（推荐）
+    # image: njmlp/sublink-plus:dev    # 开发版（功能尝鲜）
+    image: njmlp/sublink-plus:latest   # 稳定版（推荐）
     
     container_name: sublinkpro
     
@@ -105,7 +105,7 @@ services:
     
     # 健康检查（可选）
     # healthcheck:
-    #   test: ["CMD", "wget", "-q", "--spider", "http://localhost:8000/api/version"]
+    #   test: ["CMD", "wget", "-q", "--spider", "http://localhost:8000/api/v1/version"]
     #   interval: 30s
     #   timeout: 10s
     #   retries: 3

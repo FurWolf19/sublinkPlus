@@ -176,8 +176,8 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 ## Getting Help
 
 - 📖 Read the [Development Guide](docs/development/getting-started.md)
-- 🐛 Report bugs via [GitHub Issues](https://github.com/ZeroDeng01/sublinkPro/issues)
-- 💬 Join discussions on [GitHub Discussions](https://github.com/ZeroDeng01/sublinkPro/discussions)
+- 🐛 Report bugs via [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues)
+- 💬 Join discussions on [GitHub Discussions](https://github.com/FurWolf19/sublinkPlus/discussions)
 - 📱 Chat on Telegram: [SublinkPro Community](https://t.me/sublinkpro)
 
 ## License

@@ -85,8 +85,8 @@ sublinkPro/
 ### 1. 克隆项目
 
 ```bash
-git clone https://github.com/ZeroDeng01/sublinkPro.git
-cd sublinkPro
+git clone https://github.com/FurWolf19/sublinkPlus.git
+cd sublinkPlus
 ```
 
 ### 2. 后端开发
