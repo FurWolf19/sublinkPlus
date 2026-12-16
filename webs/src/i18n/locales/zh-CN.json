@@ -1582,7 +1582,7 @@
       }
     },
     "cloudflareTunnel": {
-      "subheader": "通过本机 cloudflared 将当前 SublinkPro 实例连接到 Cloudflare Zero Trust Tunnel。",
+      "subheader": "通过本机 cloudflared 将当前 SublinkPlus 实例连接到 Cloudflare Zero Trust Tunnel。",
       "alerts": {
         "setup": "请先在 Cloudflare Zero Trust 中创建 remotely-managed Tunnel，然后粘贴安装命令中的 token。系统会调用已安装的 cloudflared，并在内部安全传递 token，避免在进程参数中直接暴露 token。",
         "notInstalledPrefix": "当前运行环境未检测到 cloudflared。Docker 官方镜像会内置 cloudflared；非 Docker 部署需要先安装 cloudflared 并确保命令在 PATH 中可用。",
@@ -1870,7 +1870,7 @@
     "subStore": {
       "subheader": "管理用于扩展订阅输出格式的外部 Sub-Store sidecar。",
       "alerts": {
-        "sidecar": "SublinkPro 会将 mihomo/Clash 桥接 YAML 发送到外部 Sub-Store 服务。原生 clash、mihomo、surge 和 v2ray 输出仍由本项目本地处理。这些设置只通过当前页面管理。"
+        "sidecar": "SublinkPlus 会将 mihomo/Clash 桥接 YAML 发送到外部 Sub-Store 服务。原生 clash、mihomo、surge 和 v2ray 输出仍由本项目本地处理。这些设置只通过当前页面管理。"
       },
       "status": {
         "title": "当前生效状态",
@@ -4158,7 +4158,7 @@
   "skill": {
     "downloadTooltip": "下载 AI 技能包（Skill）",
     "downloadDialogTitle": "下载 AI 技能包（Skill）",
-    "downloadDialogMessage": "确认要下载 SublinkPro AI 技能包（Skill）吗？该文件包含 Claude Code 的自定义技能配置。",
+    "downloadDialogMessage": "确认要下载 SublinkPlus AI 技能包（Skill）吗？该文件包含 Claude Code 的自定义技能配置。",
     "downloading": "下载中..."
   },
   "donation": {
@@ -4830,7 +4830,7 @@
       "hiddenHint": "还有 {{count}} 项未显示"
     },
     "starGuide": {
-      "title": "支持 Sublink Pro",
+      "title": "支持 SublinkPlus",
       "descriptionPrefix": "如果这个项目对你有帮助，欢迎在 GitHub 点一个 Star。",
       "descriptionSuffix": "你的支持会帮助项目持续改进。",
       "dontShowAgain": "不再提示",

@@ -1582,7 +1582,7 @@
       }
     },
     "cloudflareTunnel": {
-      "subheader": "Connect the current SublinkPro instance to Cloudflare Zero Trust Tunnel through local cloudflared.",
+      "subheader": "Connect the current SublinkPlus instance to Cloudflare Zero Trust Tunnel through local cloudflared.",
       "alerts": {
         "setup": "Create a remotely-managed Tunnel in Cloudflare Zero Trust first, then paste the token from the install command. The system calls the installed cloudflared and passes the token internally so it is not exposed in process arguments.",
         "notInstalledPrefix": "cloudflared was not detected in the current runtime. The official Docker image includes cloudflared; non-Docker deployments must install cloudflared first and make sure the command is available on PATH.",
@@ -1870,7 +1870,7 @@
     "subStore": {
       "subheader": "Manage the external Sub-Store sidecar used for expanded subscription output formats.",
       "alerts": {
-        "sidecar": "SublinkPro sends mihomo/Clash bridge YAML to an external Sub-Store service. Native clash, mihomo, surge, and v2ray output remain handled locally. These settings are managed only from this page."
+        "sidecar": "SublinkPlus sends mihomo/Clash bridge YAML to an external Sub-Store service. Native clash, mihomo, surge, and v2ray output remain handled locally. These settings are managed only from this page."
       },
       "status": {
         "title": "Effective status",
@@ -4158,7 +4158,7 @@
   "skill": {
     "downloadTooltip": "Download AI Skill",
     "downloadDialogTitle": "Download AI Skill",
-    "downloadDialogMessage": "Do you want to download the SublinkPro AI skill package? This file contains custom skill configurations for Claude Code.",
+    "downloadDialogMessage": "Do you want to download the SublinkPlus AI skill package? This file contains custom skill configurations for Claude Code.",
     "downloading": "Downloading..."
   },
   "donation": {
@@ -4830,7 +4830,7 @@
       "hiddenHint": "{{count}} more hidden"
     },
     "starGuide": {
-      "title": "Support Sublink Pro",
+      "title": "Support SublinkPlus",
       "descriptionPrefix": "If this project helps you, please consider giving it a Star on GitHub.",
       "descriptionSuffix": "Your support helps the project keep improving.",
       "dontShowAgain": "Do not show again",

@@ -8,7 +8,7 @@ const Logo = () => {
   const { isDark } = useResolvedColorScheme();
 
   // WebKit can ignore the app's color scheme inside an external SVG.
-  return <img src={isDark ? darkLogo : lightLogo} alt="SublinkPro" height={32} />;
+  return <img src={isDark ? darkLogo : lightLogo} alt="SublinkPlus" height={32} />;
 };
 
 export default Logo;

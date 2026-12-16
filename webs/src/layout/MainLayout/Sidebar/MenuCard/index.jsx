@@ -18,6 +18,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import NewReleasesIcon from '@mui/icons-material/NewReleases';
 
 // project imports
+// 项目主页与仓库地址统一由 api/githubReleases 提供：https://github.com/FurWolf19/sublinkPlus
 import useConfig from 'hooks/useConfig';
 import useResolvedColorScheme from 'hooks/useResolvedColorScheme';
 import {
@@ -240,7 +241,7 @@ function MenuCard() {
                     lineHeight: 1.2
                   }}
                 >
-                  SublinkPro
+                  SublinkPlus
                 </Typography>
                 <Typography variant="caption" sx={{ display: 'block', color: mutedTextColor, mt: 0.15, lineHeight: 1.2 }}>
                   {versionLabel}

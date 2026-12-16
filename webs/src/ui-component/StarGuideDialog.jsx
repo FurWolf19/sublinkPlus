@@ -13,6 +13,8 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import { useTranslation } from 'react-i18next';
 
+import { GITHUB_URL } from 'api/githubReleases';
+
 // icons
 import CloseIcon from '@mui/icons-material/Close';
 import StarIcon from '@mui/icons-material/Star';
@@ -82,13 +84,13 @@ export default function StarGuideDialog() {
   };
 
   const handleStar = () => {
-    window.open('https://github.com/ZeroDeng01/sublinkPro', '_blank');
+    window.open(GITHUB_URL, '_blank');
     localStorage.setItem(STORAGE_KEY, 'true');
     setOpen(false);
   };
 
   const handleFeedback = () => {
-    window.open('https://github.com/ZeroDeng01/sublinkPro/issues', '_blank');
+    window.open(`${GITHUB_URL}/issues`, '_blank');
   };
 
   return (

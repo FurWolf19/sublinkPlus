@@ -22,7 +22,14 @@ import BugReportIcon from '@mui/icons-material/BugReport';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 
 import MainCard from 'ui-component/cards/MainCard';
-import { GITHUB_RELEASES_API, RELEASE_REQUEST_OPTIONS, fetchReleaseData, getStableChangelog } from 'api/githubReleases';
+import {
+  GITHUB_REPO_API,
+  GITHUB_RELEASES_API,
+  GITHUB_URL,
+  RELEASE_REQUEST_OPTIONS,
+  fetchReleaseData,
+  getStableChangelog
+} from 'api/githubReleases';
 import { formatDateTime } from 'i18n/locales';
 import { donationConfig, affiliateRecommendationConfig } from 'config/donation';
 import useResolvedColorScheme from 'hooks/useResolvedColorScheme';
@@ -104,7 +111,7 @@ export const StarReminderCard = () => {
   useEffect(() => {
     const fetchStarCount = async () => {
       try {
-        const response = await fetch('https://api.github.com/repos/ZeroDeng01/sublinkPro');
+        const response = await fetch(GITHUB_REPO_API);
         if (response.ok) {
           const data = await response.json();
           setStarCount(data.stargazers_count);
@@ -117,11 +124,11 @@ export const StarReminderCard = () => {
   }, []);
 
   const handleStar = () => {
-    window.open('https://github.com/ZeroDeng01/sublinkPro', '_blank');
+    window.open(GITHUB_URL, '_blank');
   };
 
   const handleFeedback = () => {
-    window.open('https://github.com/ZeroDeng01/sublinkPro/issues', '_blank');
+    window.open(`${GITHUB_URL}/issues`, '_blank');
   };
 
   return (

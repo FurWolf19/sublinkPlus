@@ -1,13 +1,14 @@
-const GITHUB_REPO = 'ZeroDeng01/sublinkPro';
+const GITHUB_REPO = 'FurWolf19/sublinkPlus';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
-export const DEV_IMAGE_URL = 'https://hub.docker.com/r/zerodeng/sublink-pro/tags?name=dev';
+export const DEV_IMAGE_URL = 'https://hub.docker.com/r/njmlp/sublink-plus/tags?name=dev';
 
-const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}`;
-export const GITHUB_RELEASES_API = `${GITHUB_API}/releases`;
+export const GITHUB_REPO_API = `https://api.github.com/repos/${GITHUB_REPO}`;
+export const GITHUB_RELEASES_API = `${GITHUB_REPO_API}/releases`;
 const STABLE_RELEASE_API = `${GITHUB_RELEASES_API}/latest`;
 
-const STABLE_VERSION = /^v?([0-9]+)\.([0-9]+)\.([0-9]+)$/;
+// v1.0 起版本号只有两段，patch 缺省按 0 参与比较。
+const STABLE_VERSION = /^v?([0-9]+)\.([0-9]+)(?:\.([0-9]+))?$/;
 const PREVIEW_VERSION = /^pre-[0-9]{12}$/;
 const DEV_VERSION = /^dev-([a-f0-9]{7,40})$/;
 const RELEASES_PER_PAGE = 100;
@@ -54,6 +55,11 @@ export async function fetchReleaseData(url, request = fetch) {
   });
 }
 
+function parseStableVersion(version) {
+  const match = STABLE_VERSION.exec(version);
+  return [Number(match[1]), Number(match[2]), match[3] === undefined ? 0 : Number(match[3])];
+}
+
 function isStableRelease(release) {
   return (
     release?.draft === false &&
@@ -73,8 +79,8 @@ export function getVersionUpdate(version, data) {
   switch (getVersionChannel(version)) {
     case 'stable': {
       if (!isStableRelease(data) || !STABLE_VERSION.test(data.tag_name)) return null;
-      const current = STABLE_VERSION.exec(version).slice(1).map(Number);
-      const latest = STABLE_VERSION.exec(data.tag_name).slice(1).map(Number);
+      const current = parseStableVersion(version);
+      const latest = parseStableVersion(data.tag_name);
       const difference = latest.findIndex((part, index) => part !== current[index]);
       return { latestVersion: data.tag_name, hasUpdate: difference !== -1 && latest[difference] > current[difference] };
     }
