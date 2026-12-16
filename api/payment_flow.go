@@ -154,12 +154,6 @@ func payStartWithShareToken(c *gin.Context) {
 		}
 	}
 
-	if order.CheckoutAt != nil {
-		// 已进入过收银台：不轮换票据、不重建订单，只展示确认中。
-		writePendingPaymentPage(c, share.Token, order, "")
-		return
-	}
-
 	signer, _, signerErr := newEpaySigner()
 	if signerErr != nil {
 		utils.Warn("支付配置不可用，无法发起支付: %v", signerErr)

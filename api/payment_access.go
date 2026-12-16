@@ -88,6 +88,10 @@ func writePendingPaymentPageWithStatus(c *gin.Context, status int, shareToken st
 		Message:         "正在确认支付结果，请点击刷新查看最新状态。",
 		SubscriptionURL: subscriptionPageURL(shareToken),
 	}
+	if token := strings.TrimSpace(shareToken); token != "" {
+		data.StartURL = "/pay/start"
+		data.StartToken = token
+	}
 	if returnToken != "" {
 		data.StatusURL = paymentStatusPath(order.OutTradeNo, returnToken)
 	}

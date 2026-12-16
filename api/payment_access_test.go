@@ -263,7 +263,7 @@ func TestPaidGateGetAndHeadDoNotCreateOrder(t *testing.T) {
 	}
 }
 
-func TestPaidGateUnpaidReusesPendingOrder(t *testing.T) {
+func TestPaidGateUnpaidResumesPayment(t *testing.T) {
 	setupClientsAPITestDB(t)
 	usePaymentTestEncryptionKey(t)
 	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
@@ -307,15 +307,21 @@ func TestPaidGateUnpaidReusesPendingOrder(t *testing.T) {
 		t.Fatalf("GET /c changed checkout_at: %v -> %v", checkoutAt, stored.CheckoutAt)
 	}
 
+	// 继续支付：复用同一订单重新提交网关并轮换返回票据，旧回跳链接失效。
 	second := payStartFormRequest(t, token)
-	if second.Code != http.StatusForbidden {
+	if second.Code != http.StatusOK {
 		t.Fatalf("second POST status=%d body=%s", second.Code, second.Body.String())
 	}
-	if !strings.Contains(second.Body.String(), "等待支付确认") {
-		t.Fatalf("second POST body=%q, want pending page", second.Body.String())
+	if !strings.Contains(second.Body.String(), "/api/pay/submit") {
+		t.Fatalf("second POST body=%q, want gateway form", second.Body.String())
 	}
-	if strings.Contains(second.Body.String(), "/api/pay/submit") {
-		t.Fatal("already checked out order produced another submit form")
+	secondFields := parseSubmitFields(t, second.Body.String())
+	if secondFields.Get("out_trade_no") != order.OutTradeNo {
+		t.Fatalf("second POST created another order: %q", secondFields.Get("out_trade_no"))
+	}
+	secondToken := returnTokenFromSubmitBody(t, second.Body.String())
+	if secondToken == firstToken {
+		t.Fatal("repeated POST reused the return token instead of rotating it")
 	}
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("order count=%d, want 1", count)
@@ -324,14 +330,20 @@ func TestPaidGateUnpaidReusesPendingOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload order after second POST: %v", err)
 	}
-	if stored.ReturnTokenHash != hashBefore {
-		t.Fatal("repeated POST rotated the return token")
+	if stored.ReturnTokenHash == hashBefore {
+		t.Fatal("repeated POST did not rotate the return token")
 	}
-	if stored.CheckoutAt == nil || !stored.CheckoutAt.Equal(checkoutAt) {
-		t.Fatalf("repeated POST changed checkout_at: %v -> %v", checkoutAt, stored.CheckoutAt)
+	if !stored.VerifyReturnToken(secondToken) {
+		t.Fatal("second return token does not verify")
 	}
 
-	params := payStartParams(order, firstToken)
+	rotated := payStartParams(order, firstToken)
+	oldReturn := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", rotated)
+	if oldReturn.Code != http.StatusNotFound {
+		t.Fatalf("rotated return token status=%d, want 404", oldReturn.Code)
+	}
+
+	params := payStartParams(order, secondToken)
 	returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", params)
 	if returned.Code != http.StatusOK {
 		t.Fatalf("PayReturn status=%d body=%s", returned.Code, returned.Body.String())
@@ -339,7 +351,7 @@ func TestPaidGateUnpaidReusesPendingOrder(t *testing.T) {
 	if !strings.Contains(returned.Body.String(), "等待支付确认") {
 		t.Fatalf("PayReturn body=%q, want pending page", returned.Body.String())
 	}
-	if !strings.Contains(returned.Body.String(), "/pay/status/"+order.OutTradeNo+"/"+firstToken) {
+	if !strings.Contains(returned.Body.String(), "/pay/status/"+order.OutTradeNo+"/"+secondToken) {
 		t.Fatalf("PayReturn pending page missing status path: %q", returned.Body.String())
 	}
 
@@ -445,8 +457,12 @@ func TestPaidGateConfirmingOrderShowsPendingPage(t *testing.T) {
 	if !strings.Contains(body, "等待支付确认") {
 		t.Fatalf("body=%q, want pending page", body)
 	}
-	if strings.Contains(body, `method="post"`) || strings.Contains(body, "¥") {
-		t.Fatalf("pending page shows payment affordance: %q", body)
+	// 新需求：确认页提供 POST /pay/start 的继续支付表单，但不得直接输出网关表单或价格。
+	if !strings.Contains(body, `id="resume-payment"`) || !strings.Contains(body, `action="/pay/start"`) {
+		t.Fatalf("pending page has no resume payment form: %q", body)
+	}
+	if strings.Contains(body, "/api/pay/submit") || strings.Contains(body, "¥") {
+		t.Fatalf("pending page shows gateway payment affordance: %q", body)
 	}
 	if !strings.Contains(body, `id="refresh-button"`) {
 		t.Fatalf("pending page has no manual refresh button: %q", body)

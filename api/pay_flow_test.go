@@ -313,8 +313,18 @@ func TestPayReturnPendingDoesNotGrant(t *testing.T) {
 	if !strings.Contains(body, "等待支付确认") {
 		t.Fatalf("body=%q, want pending page", body)
 	}
-	if strings.Contains(body, `action="/pay/start"`) || strings.Contains(body, "/api/pay/submit") {
-		t.Fatal("pending return page shows a payment button")
+	// 未付款返回后必须能继续支付：确认页给出 POST /pay/start 的表单。
+	if !strings.Contains(body, `action="/pay/start"`) {
+		t.Fatalf("pending return page has no resume payment form: %q", body)
+	}
+	if !strings.Contains(body, `name="token" value="`+share.Token+`"`) {
+		t.Fatalf("resume payment form missing subscription token: %q", body)
+	}
+	if strings.Contains(body, "/api/pay/submit") {
+		t.Fatal("pending return page rendered the gateway form instead of the resume page")
+	}
+	if !strings.Contains(body, `id="resume-payment"`) {
+		t.Fatalf("resume payment entry missing stable id: %q", body)
 	}
 	if !strings.Contains(body, "/pay/status/") {
 		t.Fatalf("pending return page has no status URL: %q", body)

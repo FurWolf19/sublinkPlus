@@ -14,7 +14,12 @@
   <p id="pay-error" role="alert" hidden></p>
   <p><a id="pay-link" href="{{.SubscriptionURL}}" hidden rel="noreferrer">获取订阅链接</a></p>
   <p><button id="refresh-button" type="button">刷新支付状态</button></p>
-  <p class="pay-hint"><a href="{{.SubscriptionURL}}" rel="noreferrer">返回订阅页面</a></p>
+  {{if .StartURL}}
+  <form id="resume-payment" method="post" action="{{.StartURL}}">
+    <input type="hidden" name="token" value="{{.StartToken}}">
+    <button type="submit">继续支付</button>
+  </form>
+  {{end}}
 </main>
 <script>
 (function () {
