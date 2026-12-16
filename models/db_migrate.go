@@ -1240,6 +1240,12 @@ DIRECT = direct
 		utils.Error("执行迁移 0039_backfill_share_billing 失败: %v", err)
 	}
 
+	if err := database.RunCustomMigration("0040_backfill_subcription_shuffle_nodes", func() error {
+		return backfillSubcriptionShuffleNodes(db)
+	}); err != nil {
+		utils.Error("执行迁移 0040_backfill_subcription_shuffle_nodes 失败: %v", err)
+	}
+
 	// 0023_normalize_subscription_share_timestamps - 清理分享表中的零时间/无效时间占位
 	if err := database.RunCustomMigration("0023_normalize_subscription_share_timestamps", func() error {
 		if !db.Migrator().HasTable(&SubscriptionShare{}) {
@@ -1323,6 +1329,23 @@ func backfillSubscriptionShareBilling(db *gorm.DB) error {
 		return fmt.Errorf("回填分享计费字段失败: %w", err)
 	}
 
+	return nil
+}
+
+// backfillSubcriptionShuffleNodes 把历史订阅的 shuffle_nodes 空值回填为 false。
+// 列由 AutoMigrate 创建（默认 false），迁移只处理 NULL，重复执行无副作用。
+func backfillSubcriptionShuffleNodes(db *gorm.DB) error {
+	if db == nil || !db.Migrator().HasTable(&Subcription{}) {
+		return nil
+	}
+	if !db.Migrator().HasColumn(&Subcription{}, "shuffle_nodes") {
+		return nil
+	}
+	if err := db.Model(&Subcription{}).
+		Where("shuffle_nodes IS NULL").
+		Update("shuffle_nodes", false).Error; err != nil {
+		return fmt.Errorf("回填订阅乱序字段失败: %w", err)
+	}
 	return nil
 }
 

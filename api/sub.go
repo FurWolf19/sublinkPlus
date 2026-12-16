@@ -191,6 +191,7 @@ func SubAdd(c *gin.Context) {
 	protocolWhitelist := c.PostForm("ProtocolWhitelist")
 	protocolBlacklist := c.PostForm("ProtocolBlacklist")
 	deduplicationRule := c.PostForm("DeduplicationRule")
+	shuffleNodes := c.PostForm("ShuffleNodes") == "true"
 	refreshUsageOnRequestStr := c.PostForm("RefreshUsageOnRequest")
 	refreshUsageOnRequest := refreshUsageOnRequestStr != "false" // 默认为 true
 	updateInterval := parseSubscriptionUpdateInterval(c.PostForm("UpdateInterval"))
@@ -286,6 +287,7 @@ func SubAdd(c *gin.Context) {
 	sub.ProtocolWhitelist = protocolWhitelist
 	sub.ProtocolBlacklist = protocolBlacklist
 	sub.DeduplicationRule = deduplicationRule
+	sub.ShuffleNodes = shuffleNodes
 	sub.RefreshUsageOnRequest = refreshUsageOnRequest
 	sub.UpdateInterval = updateInterval
 	sub.MaxFraudScore = maxFraudScore
@@ -398,6 +400,7 @@ func SubUpdate(c *gin.Context) {
 	protocolWhitelist := c.PostForm("ProtocolWhitelist")
 	protocolBlacklist := c.PostForm("ProtocolBlacklist")
 	deduplicationRule := c.PostForm("DeduplicationRule")
+	shuffleNodes := c.PostForm("ShuffleNodes") == "true"
 	refreshUsageOnRequestStr := c.PostForm("RefreshUsageOnRequest")
 	refreshUsageOnRequest := refreshUsageOnRequestStr != "false" // 默认为 true
 	updateInterval := parseSubscriptionUpdateInterval(c.PostForm("UpdateInterval"))
@@ -503,6 +506,7 @@ func SubUpdate(c *gin.Context) {
 	sub.ProtocolWhitelist = protocolWhitelist
 	sub.ProtocolBlacklist = protocolBlacklist
 	sub.DeduplicationRule = deduplicationRule
+	sub.ShuffleNodes = shuffleNodes
 	sub.RefreshUsageOnRequest = refreshUsageOnRequest
 	sub.UpdateInterval = updateInterval
 	sub.MaxFraudScore = maxFraudScore

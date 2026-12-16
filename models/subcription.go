@@ -3,6 +3,7 @@ package models
 import (
 	"encoding/json"
 	"fmt"
+	"math/rand/v2"
 	"sort"
 	"strings"
 	"sublink/cache"
@@ -54,6 +55,7 @@ type Subcription struct {
 	ProtocolBlacklist     string            `json:"ProtocolBlacklist"`                         // 协议黑名单（逗号分隔）
 	DeduplicationRule     string            `json:"DeduplicationRule"`                         // 去重规则配置(JSON)
 	RefreshUsageOnRequest bool              `gorm:"default:true" json:"RefreshUsageOnRequest"` // 获取订阅时是否实时刷新用量信息
+	ShuffleNodes          bool              `gorm:"default:false" json:"ShuffleNodes"`         // 获取订阅时是否随机打乱最终节点顺序
 	UpdateInterval        int               `gorm:"default:0" json:"UpdateInterval"`           // 订阅客户端更新间隔（小时，0=使用默认值）
 	MaxFraudScore         int               `gorm:"default:0" json:"MaxFraudScore"`            // 最大欺诈评分（0=不限制）
 	OnlyResidential       bool              `gorm:"default:false" json:"OnlyResidential"`      // 仅住宅IP
@@ -286,6 +288,7 @@ func (sub *Subcription) Update() error {
 		"protocol_blacklist":       sub.ProtocolBlacklist,
 		"deduplication_rule":       sub.DeduplicationRule,
 		"refresh_usage_on_request": sub.RefreshUsageOnRequest,
+		"shuffle_nodes":            sub.ShuffleNodes,
 		"update_interval":          sub.UpdateInterval,
 		"max_fraud_score":          sub.MaxFraudScore,
 		"only_residential":         sub.OnlyResidential,
@@ -851,6 +854,15 @@ func (sub *Subcription) GetSub(clientType string) error {
 	// 执行节点过滤脚本
 	sub.Nodes = sub.ApplyNodeFilterScripts(sub.Nodes, scriptsWithSort, clientType)
 
+	// 节点乱序：在节点收集、分组/机场展开、过滤与过滤脚本之后，
+	// 对最终顶层节点切片重新洗牌。命名计划与渲染器都基于该切片，
+	// 因此 $Index 等占位符与实际输出顺序一致。
+	if sub.ShuffleNodes && len(sub.Nodes) > 1 {
+		rand.Shuffle(len(sub.Nodes), func(i, j int) {
+			sub.Nodes[i], sub.Nodes[j] = sub.Nodes[j], sub.Nodes[i]
+		})
+	}
+
 	return nil
 }
 
@@ -1193,6 +1205,7 @@ func (sub *Subcription) Copy() (*Subcription, error) {
 		ProtocolBlacklist:     sub.ProtocolBlacklist,
 		DeduplicationRule:     sub.DeduplicationRule,
 		RefreshUsageOnRequest: sub.RefreshUsageOnRequest,
+		ShuffleNodes:          sub.ShuffleNodes,
 		UpdateInterval:        sub.UpdateInterval,
 	}
 
