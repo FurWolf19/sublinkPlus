@@ -187,6 +187,24 @@ func (s *SubscriptionShare) normalizeOptionalFields() {
 	}
 }
 
+// normalizeBillingFields 强制计费模式与有效期规则一致：
+// paid 只以 paid_until 判定有效期，过期策略必须为空；
+// free 只使用过期策略，价格与时长无意义。
+func (s *SubscriptionShare) normalizeBillingFields() {
+	if s.BillingMode == "" {
+		s.BillingMode = BillingModeFree
+	}
+	switch s.BillingMode {
+	case BillingModePaid:
+		s.ExpireType = ExpireTypeNever
+		s.ExpireDays = 0
+		s.ExpireAt = nil
+	case BillingModeFree:
+		s.PriceCents = 0
+		s.DurationSeconds = 0
+	}
+}
+
 func compareNaturalStrings(left, right string) int {
 	left = strings.ToLower(left)
 	right = strings.ToLower(right)
@@ -251,19 +269,72 @@ func isASCIIDigit(value byte) bool {
 // CreateDefaultShareForSubscription 为订阅创建默认分享链接
 // 创建一个永不过期、启用状态的默认分享链接，标记为 IsLegacy=true
 func CreateDefaultShareForSubscription(subscriptionID int) error {
+	return CreateDefaultShareForSubscriptionWithBilling(subscriptionID, DefaultShareBillingOptions{})
+}
+
+// DefaultShareBillingOptions 是创建默认分享时带入的计费与过期配置。
+type DefaultShareBillingOptions struct {
+	BillingMode     string
+	PriceCents      int64
+	DurationSeconds int64
+	ExpireType      int
+	ExpireDays      int
+	ExpireAt        *time.Time
+}
+
+// CreateDefaultShareForSubscriptionWithBilling 按给定计费配置创建默认分享。
+// Add 会按计费模式归一化：paid 清空过期策略，free 清零价格与时长。
+func CreateDefaultShareForSubscriptionWithBilling(subscriptionID int, opts DefaultShareBillingOptions) error {
 	var sub Subcription
 	if err := database.DB.First(&sub, subscriptionID).Error; err != nil {
 		return err
 	}
 	share := &SubscriptionShare{
-		SubscriptionID: subscriptionID,
-		Name:           "默认分享链接",
-		MaxDevices:     sub.DefaultMaxDevices,
-		ExpireType:     ExpireTypeNever,
-		IsLegacy:       true,
-		Enabled:        true,
+		SubscriptionID:  subscriptionID,
+		Name:            "默认分享链接",
+		MaxDevices:      sub.DefaultMaxDevices,
+		ExpireType:      opts.ExpireType,
+		ExpireDays:      opts.ExpireDays,
+		ExpireAt:        opts.ExpireAt,
+		IsLegacy:        true,
+		Enabled:         true,
+		BillingMode:     opts.BillingMode,
+		PriceCents:      opts.PriceCents,
+		DurationSeconds: opts.DurationSeconds,
 	}
 	return share.Add()
+}
+
+// GetDefaultShareBillingBySubscriptionIDs 批量读取每个订阅的默认分享计费快照。
+// 只查库、不读订阅缓存，避免列表预填使用过期数据；没有默认分享的订阅不出现在结果里。
+func GetDefaultShareBillingBySubscriptionIDs(ids []int) (map[int]*SubscriptionDefaultShareBilling, error) {
+	result := make(map[int]*SubscriptionDefaultShareBilling, len(ids))
+	if len(ids) == 0 {
+		return result, nil
+	}
+
+	var shares []SubscriptionShare
+	if err := database.DB.
+		Where("subscription_id IN ? AND is_legacy = ?", ids, true).
+		Order("id ASC").
+		Find(&shares).Error; err != nil {
+		return nil, err
+	}
+	for _, share := range shares {
+		if _, exists := result[share.SubscriptionID]; exists {
+			continue
+		}
+		result[share.SubscriptionID] = &SubscriptionDefaultShareBilling{
+			BillingMode:     share.BillingMode,
+			PriceCents:      share.PriceCents,
+			DurationSeconds: share.DurationSeconds,
+			ExpireType:      share.ExpireType,
+			ExpireDays:      share.ExpireDays,
+			ExpireAt:        share.ExpireAt,
+			PaidUntil:       share.PaidUntil,
+		}
+	}
+	return result, nil
 }
 
 // Add 添加分享 (Write-Through)
@@ -272,8 +343,7 @@ func (s *SubscriptionShare) Add() error {
 		return err
 	}
 	s.normalizeOptionalFields()
-
-	// 如果没有提供 token，自动生成
+	s.normalizeBillingFields()
 	if s.Token == "" {
 		token, err := GenerateToken()
 		if err != nil {
@@ -379,6 +449,30 @@ func (s *SubscriptionShare) UpdateFields(fields map[string]any) error {
 				}
 				updates["expire_at"] = normalizeOptionalTime(at)
 			}
+		}
+		// 计费模式与有效期只保留一套：paid 清空过期策略，free 清零价格与时长。
+		// 以事务内最新行叠加本次更新后的模式为准，避免并发切换后残留另一套有效期。
+		effectiveMode := current.BillingMode
+		if effectiveMode == "" {
+			effectiveMode = BillingModeFree
+		}
+		if value, supplied := updates["billing_mode"]; supplied {
+			mode, ok := value.(string)
+			if !ok {
+				return fmt.Errorf("计费模式必须是字符串")
+			}
+			if mode == "" {
+				mode = BillingModeFree
+			}
+			effectiveMode = mode
+		}
+		if effectiveMode == BillingModePaid {
+			updates["expire_type"] = ExpireTypeNever
+			updates["expire_days"] = 0
+			updates["expire_at"] = nil
+		} else {
+			updates["price_cents"] = int64(0)
+			updates["duration_seconds"] = int64(0)
 		}
 		if err := tx.Model(&SubscriptionShare{}).Where("id = ?", s.ID).Updates(updates).Error; err != nil {
 			return err

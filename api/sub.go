@@ -54,6 +54,84 @@ func parseUnlockRulesFromForm(raw string, provider string, status string, keywor
 	return models.BuildUnlockFilterRulesJSON(rules)
 }
 
+var subscriptionBillingFormKeys = []string{
+	"BillingMode", "PriceCents", "DurationSeconds", "ExpireType", "ExpireDays", "ExpireAt",
+}
+
+// subscriptionBillingFormTouched 判断表单是否显式提交了计费字段。
+// 全部缺省时更新订阅不动默认分享，兼容旧客户端。
+func subscriptionBillingFormTouched(c *gin.Context) bool {
+	for _, key := range subscriptionBillingFormKeys {
+		if _, ok := c.GetPostForm(key); ok {
+			return true
+		}
+	}
+	return false
+}
+
+func parseSubscriptionFormInt64(c *gin.Context, key string) (int64, error) {
+	raw := strings.TrimSpace(c.PostForm(key))
+	if raw == "" {
+		return 0, nil
+	}
+	value, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%s 必须是整数", key)
+	}
+	return value, nil
+}
+
+// parseSubscriptionBillingForm 解析并校验订阅表单里的计费字段。
+// paid 必须有合法价格与时长；free 使用过期策略并清零价格/时长。
+func parseSubscriptionBillingForm(c *gin.Context) (models.DefaultShareBillingOptions, error) {
+	opts := models.DefaultShareBillingOptions{
+		BillingMode: strings.TrimSpace(c.PostForm("BillingMode")),
+	}
+	if opts.BillingMode == "" {
+		opts.BillingMode = models.BillingModeFree
+	}
+
+	var err error
+	if opts.PriceCents, err = parseSubscriptionFormInt64(c, "PriceCents"); err != nil {
+		return opts, err
+	}
+	if opts.DurationSeconds, err = parseSubscriptionFormInt64(c, "DurationSeconds"); err != nil {
+		return opts, err
+	}
+	if err := models.ValidateShareBilling(opts.BillingMode, opts.PriceCents, opts.DurationSeconds); err != nil {
+		return opts, err
+	}
+
+	if opts.BillingMode != models.BillingModeFree {
+		// 付费分享只以 paid_until 判定有效期，忽略并清空过期字段。
+		return opts, nil
+	}
+
+	expireType, err := parseSubscriptionFormInt64(c, "ExpireType")
+	if err != nil {
+		return opts, err
+	}
+	if expireType < models.ExpireTypeNever || expireType > models.ExpireTypeDateTime {
+		return opts, fmt.Errorf("无效的过期类型")
+	}
+	expireDays, err := parseSubscriptionFormInt64(c, "ExpireDays")
+	if err != nil {
+		return opts, err
+	}
+	if expireDays < 0 {
+		return opts, fmt.Errorf("过期天数不能为负")
+	}
+	expireAt, err := parseShareExpireAt(int(expireType), c.PostForm("ExpireAt"))
+	if err != nil {
+		return opts, err
+	}
+
+	opts.ExpireType = int(expireType)
+	opts.ExpireDays = int(expireDays)
+	opts.ExpireAt = expireAt
+	return opts, nil
+}
+
 func parseSubscriptionUpdateInterval(raw string) int {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" || strings.HasPrefix(trimmed, "-") {
@@ -125,6 +203,7 @@ func SubGet(c *gin.Context) {
 			utils.FailWithMsg(c, "获取订阅列表失败")
 			return
 		}
+		attachDefaultShareBilling(subs)
 		totalPages := 0
 		if pageSize > 0 {
 			totalPages = int((total + int64(pageSize) - 1) / int64(pageSize))
@@ -145,7 +224,28 @@ func SubGet(c *gin.Context) {
 		utils.FailWithMsg(c, "node list error")
 		return
 	}
+	attachDefaultShareBilling(Subs)
 	utils.OkDetailed(c, "node get", Subs)
+}
+
+// attachDefaultShareBilling 给订阅列表项附加默认分享计费快照。
+// 一次批量查库，避免 N+1；查库失败只影响预填字段，不阻断列表。
+func attachDefaultShareBilling(subs []models.Subcription) {
+	if len(subs) == 0 {
+		return
+	}
+	ids := make([]int, 0, len(subs))
+	for _, sub := range subs {
+		ids = append(ids, sub.ID)
+	}
+	billing, err := models.GetDefaultShareBillingBySubscriptionIDs(ids)
+	if err != nil {
+		utils.Warn("读取默认分享计费失败: %v", err)
+		return
+	}
+	for i := range subs {
+		subs[i].DefaultShareBilling = billing[subs[i].ID]
+	}
 }
 
 func validateSubscriptionNodeNameRule(c *gin.Context, rule string) bool {
@@ -239,6 +339,17 @@ func SubAdd(c *gin.Context) {
 	if err := checkSub.Find(); err == nil {
 		utils.FailWithMsg(c, "订阅名称不能重复")
 		return
+	}
+
+	// 计费字段在写库前一次性校验，非法输入不留下订阅与分享。
+	billingOpts := models.DefaultShareBillingOptions{BillingMode: models.BillingModeFree}
+	if subscriptionBillingFormTouched(c) {
+		parsed, err := parseSubscriptionBillingForm(c)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"code": 400, "msg": "计费配置无效: " + err.Error()})
+			return
+		}
+		billingOpts = parsed
 	}
 
 	sub.Nodes = []models.Node{}
@@ -362,8 +473,8 @@ func SubAdd(c *gin.Context) {
 		}
 	}
 
-	// 为新订阅创建默认分享链接
-	if err := models.CreateDefaultShareForSubscription(sub.ID); err != nil {
+	// 为新订阅创建默认分享链接，并写入创建时设置的计费与过期配置
+	if err := models.CreateDefaultShareForSubscriptionWithBilling(sub.ID, billingOpts); err != nil {
 		utils.Warn("创建默认分享链接失败: %v", err)
 	}
 
@@ -450,6 +561,17 @@ func SubUpdate(c *gin.Context) {
 			utils.FailWithMsg(c, "订阅名称不能重复")
 			return
 		}
+	}
+
+	billingTouched := subscriptionBillingFormTouched(c)
+	billingOpts := models.DefaultShareBillingOptions{BillingMode: models.BillingModeFree}
+	if billingTouched {
+		parsed, parseErr := parseSubscriptionBillingForm(c)
+		if parseErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"code": 400, "msg": "计费配置无效: " + parseErr.Error()})
+			return
+		}
+		billingOpts = parsed
 	}
 
 	// 查找旧节点
@@ -575,6 +697,24 @@ func SubUpdate(c *gin.Context) {
 	if err != nil {
 		utils.FailWithMsg(c, err.Error())
 		return
+	}
+
+	// 计费字段同步到默认分享，token 保持不变；按计费模式归一化有效期。
+	if billingTouched {
+		share, shareErr := models.GetDefaultShareForSubscription(sub.ID)
+		if shareErr != nil {
+			utils.Warn("查找默认分享失败，跳过分计费同步: %v", shareErr)
+		} else if err := share.UpdateFields(map[string]any{
+			"billing_mode":     billingOpts.BillingMode,
+			"price_cents":      billingOpts.PriceCents,
+			"duration_seconds": billingOpts.DurationSeconds,
+			"expire_type":      billingOpts.ExpireType,
+			"expire_days":      billingOpts.ExpireDays,
+			"expire_at":        billingOpts.ExpireAt,
+		}); err != nil {
+			utils.FailWithMsg(c, "更新默认分享计费失败: "+err.Error())
+			return
+		}
 	}
 
 	utils.OkWithMsg(c, "更新成功")

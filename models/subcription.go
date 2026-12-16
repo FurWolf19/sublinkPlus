@@ -71,6 +71,21 @@ type Subcription struct {
 	CreatedAt             time.Time         `json:"CreatedAt"`
 	UpdatedAt             time.Time         `json:"UpdatedAt"`
 	DeletedAt             gorm.DeletedAt    `gorm:"index" json:"DeletedAt"`
+
+	// DefaultShareBilling 是响应附加字段，按请求从默认分享读取，不落库也不进订阅缓存。
+	DefaultShareBilling *SubscriptionDefaultShareBilling `gorm:"-" json:"DefaultShareBilling"`
+}
+
+// SubscriptionDefaultShareBilling 是订阅列表用于预填编辑表单的默认分享计费快照。
+// 内层 JSON 键与分享对象保持一致（snake_case）。
+type SubscriptionDefaultShareBilling struct {
+	BillingMode     string     `json:"billing_mode"`
+	PriceCents      int64      `json:"price_cents"`
+	DurationSeconds int64      `json:"duration_seconds"`
+	ExpireType      int        `json:"expire_type"`
+	ExpireDays      int        `json:"expire_days"`
+	ExpireAt        *time.Time `json:"expire_at"`
+	PaidUntil       *time.Time `json:"paid_until"`
 }
 
 type GroupWithSort struct {
