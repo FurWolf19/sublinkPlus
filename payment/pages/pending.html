@@ -13,7 +13,11 @@
   <p id="pay-status">{{.Message}}</p>
   <p id="pay-error" role="alert" hidden></p>
   <p><a id="pay-link" href="{{.SubscriptionURL}}" hidden rel="noreferrer">获取订阅链接</a></p>
+  {{if .StatusURL}}
   <p><button id="refresh-button" type="button">刷新支付状态</button></p>
+  {{else}}
+  <p id="refresh-hint">如已完成支付，请重新打开订阅链接查看最新状态；如尚未支付，请点击“继续支付”。</p>
+  {{end}}
   {{if .StartURL}}
   <form id="resume-payment" method="post" action="{{.StartURL}}">
     <input type="hidden" name="token" value="{{.StartToken}}">
@@ -21,6 +25,7 @@
   </form>
   {{end}}
 </main>
+{{if .StatusURL}}
 <script>
 (function () {
   var statusURL = {{.StatusURL}};
@@ -61,12 +66,6 @@
   }
 
   function refresh() {
-    if (!statusURL) {
-      setError("此页面无法直接刷新，请重新打开订阅链接刷新状态。");
-      button.disabled = true;
-      button.textContent = "请重新打开订阅链接";
-      return;
-    }
     button.disabled = true;
     button.textContent = "正在刷新…";
     fetch(statusURL, { cache: "no-store", headers: { "Accept": "application/json" } })
@@ -92,5 +91,6 @@
   button.addEventListener("click", refresh);
 })();
 </script>
+{{end}}
 </body>
 </html>{{end}}

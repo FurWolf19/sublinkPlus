@@ -461,8 +461,14 @@ func TestPaidGateConfirmingOrderShowsPendingPage(t *testing.T) {
 	if strings.Contains(body, "/api/pay/submit") || strings.Contains(body, "¥") {
 		t.Fatalf("pending page shows gateway payment affordance: %q", body)
 	}
-	if !strings.Contains(body, `id="refresh-button"`) {
-		t.Fatalf("pending page has no manual refresh button: %q", body)
+	if strings.Contains(body, `id="refresh-button"`) {
+		t.Fatalf("gate pending page without status URL rendered a refresh button: %q", body)
+	}
+	if strings.Contains(body, "点击刷新查看最新状态") || strings.Contains(body, "此页面无法直接刷新") {
+		t.Fatalf("gate pending page promises a refresh it cannot perform: %q", body)
+	}
+	if !strings.Contains(body, "重新打开订阅链接") {
+		t.Fatalf("gate pending page has no reopen-link guidance: %q", body)
 	}
 	if strings.Contains(body, "setInterval") {
 		t.Fatalf("pending page still auto-polls: %q", body)

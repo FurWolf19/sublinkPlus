@@ -94,6 +94,8 @@ func writePendingPaymentPageWithStatus(c *gin.Context, status int, shareToken st
 	}
 	if returnToken != "" {
 		data.StatusURL = paymentStatusPath(order.OutTradeNo, returnToken)
+	} else {
+		data.Message = "订单等待支付确认。"
 	}
 	writePaymentPage(c, status, "pending.html", data)
 }

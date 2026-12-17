@@ -405,6 +405,9 @@ func TestPayReturnClosedShowsFailedPage(t *testing.T) {
 	if !strings.Contains(recorder.Body.String(), "支付未完成") {
 		t.Fatalf("body=%q, want failed page", recorder.Body.String())
 	}
+	if strings.Contains(recorder.Body.String(), "返回订阅页面") {
+		t.Fatalf("closed order failed page still mentions returning to a subscription page: %q", recorder.Body.String())
+	}
 }
 
 func TestPayReturnRejectsWrongToken(t *testing.T) {
@@ -426,6 +429,9 @@ func TestPayReturnRejectsWrongToken(t *testing.T) {
 	}
 	if strings.Contains(recorder.Body.String(), order.OutTradeNo) {
 		t.Fatal("404 page echoes the order number")
+	}
+	if strings.Contains(recorder.Body.String(), "返回订阅页面") {
+		t.Fatalf("404 page still mentions returning to a subscription page: %q", recorder.Body.String())
 	}
 }
 

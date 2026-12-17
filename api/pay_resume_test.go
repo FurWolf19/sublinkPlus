@@ -70,13 +70,39 @@ func TestPendingPaymentPageOffersResumePayment(t *testing.T) {
 	returnToken := returnTokenFromSubmitBody(t, first.Body.String())
 
 	returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(order, returnToken))
-	assertResumePaymentMarkup(t, returned.Body.String(), share.Token, "gateway return")
-	if !strings.Contains(returned.Body.String(), "/pay/status/"+order.OutTradeNo+"/"+returnToken) {
-		t.Fatalf("确认页丢了手动刷新用的状态地址: %q", returned.Body.String())
+	returnedBody := returned.Body.String()
+	assertResumePaymentMarkup(t, returnedBody, share.Token, "gateway return")
+	if !strings.Contains(returnedBody, "/pay/status/"+order.OutTradeNo+"/"+returnToken) {
+		t.Fatalf("确认页丢了手动刷新用的状态地址: %q", returnedBody)
+	}
+	if !strings.Contains(returnedBody, `id="refresh-button"`) {
+		t.Fatalf("回跳确认页缺少手动刷新按钮: %q", returnedBody)
+	}
+	if !strings.Contains(returnedBody, "正在确认支付结果，请点击刷新查看最新状态") {
+		t.Fatalf("回跳确认页缺少刷新状态文案: %q", returnedBody)
+	}
+	if strings.Contains(returnedBody, "setInterval") {
+		t.Fatalf("回跳确认页出现自动轮询: %q", returnedBody)
 	}
 
 	gate := gateRequest(t, http.MethodGet, "/c/?token="+share.Token, gateBrowserUA)
-	assertResumePaymentMarkup(t, gate.Body.String(), share.Token, "share gate")
+	gateBody := gate.Body.String()
+	assertResumePaymentMarkup(t, gateBody, share.Token, "share gate")
+	if strings.Contains(gateBody, `id="refresh-button"`) {
+		t.Fatalf("门禁等待页没有状态地址却渲染了刷新按钮: %q", gateBody)
+	}
+	if strings.Contains(gateBody, "点击刷新查看最新状态") || strings.Contains(gateBody, "此页面无法直接刷新") {
+		t.Fatalf("门禁等待页文案承诺了不可用的刷新: %q", gateBody)
+	}
+	if !strings.Contains(gateBody, "继续支付") {
+		t.Fatalf("门禁等待页缺少继续支付入口文案: %q", gateBody)
+	}
+	if !strings.Contains(gateBody, "重新打开订阅链接") {
+		t.Fatalf("门禁等待页缺少重新打开订阅链接的提示: %q", gateBody)
+	}
+	if strings.Contains(gateBody, "setInterval") || strings.Contains(gateBody, "location.reload") {
+		t.Fatalf("门禁等待页出现自动刷新或轮询: %q", gateBody)
+	}
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("确认页改变了订单数量: %d", count)
 	}
@@ -393,5 +419,14 @@ func TestPendingPageWithoutStatusURLDoesNotReload(t *testing.T) {
 	}
 	if !strings.Contains(page, "请重新打开订阅链接") {
 		t.Fatalf("没有状态地址时确认页缺少提示: %q", htmlSnippet(page))
+	}
+	if !strings.Contains(page, "继续支付") {
+		t.Fatalf("没有状态地址时确认页缺少继续支付提示: %q", htmlSnippet(page))
+	}
+	if strings.Contains(page, `id="refresh-button"`) || strings.Contains(page, "点击刷新查看最新状态") {
+		t.Fatalf("没有状态地址时确认页仍渲染可刷新入口: %q", htmlSnippet(page))
+	}
+	if strings.Contains(page, "fetch(") {
+		t.Fatalf("没有状态地址时确认页仍包含刷新脚本: %q", htmlSnippet(page))
 	}
 }
