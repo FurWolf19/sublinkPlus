@@ -115,9 +115,10 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
     onClose();
   };
 
-  // 生成受影响的分享名称列表
-  const affectedNames = shares.slice(0, 5).map((s) => s.name);
-  const moreCount = shares.length - 5;
+  // 混合选择时付费分享不会被更新，列表只展示实际生效的免费分享。
+  const expireTargets = mode === 'expire' && mixedBilling ? shares.filter((s) => s.billing_mode !== BILLING_MODE_PAID) : shares;
+  const affectedNames = expireTargets.slice(0, 5).map((s) => s.name);
+  const moreCount = expireTargets.length - 5;
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
