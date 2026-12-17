@@ -4,7 +4,7 @@ English | [简体中文](speedtest.zh-CN.md)
 
 # Speed Test System
 
-SublinkPro provides professional node speed testing with a scientific method for accurate and reliable results.
+SublinkPlus provides professional node speed testing with a scientific method for accurate and reliable results.
 
 ---
 

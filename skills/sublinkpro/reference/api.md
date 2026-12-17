@@ -1,6 +1,6 @@
-# SublinkPro API Reference
+# SublinkPlus API Reference
 
-Complete, verified endpoint catalog for the SublinkPro REST API. Base URL: `http://<host>:8000` (default port).
+Complete, verified endpoint catalog for the SublinkPlus REST API. Base URL: `http://<host>:8000` (default port).
 
 Every command below was cross-checked against the backend handlers (`api/*.go`, `routers/*.go`) **and** the live frontend calls (`webs/src/api/*.js`), which are the authoritative source for paths, methods, content types, and exact field names.
 
@@ -656,7 +656,7 @@ Neither field overwrites an existing country code, and neither performs landing-
 
 Base: `/api/v1/country-rules`
 
-Country Rules define how SublinkPro parses country codes from node names and how it resolves country names for naming variables. Enabled rules are regex-based, sorted by `priority` descending, and matching stops at the first rule that matches the node name.
+Country Rules define how SublinkPlus parses country codes from node names and how it resolves country names for naming variables. Enabled rules are regex-based, sorted by `priority` descending, and matching stops at the first rule that matches the node name.
 
 Fields:
 
@@ -987,10 +987,10 @@ S3-compatible storage endpoints:
 - **POST** `/api/v1/backup/s3/test` — test submitted settings without saving by performing PutObject on the fixed `connection-test.txt` under the configured object prefix. Alibaba Cloud OSS uses `https://s3.oss-<region>.aliyuncs.com` when the endpoint is blank.
 - **POST** `/api/v1/backup/s3/upload` — create a ZIP and upload it.
 - **GET** `/api/v1/backup/s3/files` — list up to 200 ZIPs from the configured prefix. When publicBaseUrl is supplied, responses include an optional `publicUrl` for each file.
-- **GET** `/api/v1/backup/s3/download?filename=<name>` — download privately via SublinkPro.
+- **GET** `/api/v1/backup/s3/download?filename=<name>` — download privately via SublinkPlus.
 - **POST** `/api/v1/backup/s3/restore` — restore with the same JSON body and task lifecycle as WebDAV.
 
-Creating persistent local, WebDAV and S3 backups requires SQLite. Before storage or rotation, generated ZIPs must fit the restore limits: 10,000 entries, 2 GiB per file and 4 GiB total uncompressed. A private S3 bucket/prefix is recommended. Public links reflect existing permissions; SublinkPro does not modify ACLs. Retention (0–1000) runs only after a successful new backup and removes only generated ZIPs; remote deletion requires permission. Manual backup generation and uploads create task records.
+Creating persistent local, WebDAV and S3 backups requires SQLite. Before storage or rotation, generated ZIPs must fit the restore limits: 10,000 entries, 2 GiB per file and 4 GiB total uncompressed. A private S3 bucket/prefix is recommended. Public links reflect existing permissions; SublinkPlus does not modify ACLs. Retention (0–1000) runs only after a successful new backup and removes only generated ZIPs; remote deletion requires permission. Manual backup generation and uploads create task records.
 
 Local, WebDAV and S3 restore reuse the database migration workflow and overwrite current business data. It preserves the current instance's JWT and the local credentials and settings for Cloudflare Tunnel, local/remote backup, and the SOCKS5 gateway (accounts, listeners, routing profiles). Restoring disconnects active SOCKS5 connections and reloads the gateway against the restored nodes. HTTPS is required unless `allowInsecureHttp` is explicitly enabled. Private, loopback, and reserved targets require `allowPrivateNetwork`. Uploads and downloads are limited to 1 GiB.
 

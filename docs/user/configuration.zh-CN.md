@@ -4,13 +4,13 @@
 
 # 配置说明
 
-本文档详细介绍 SublinkPro 的配置方式和各项参数。
+本文档详细介绍 SublinkPlus 的配置方式和各项参数。
 
 ---
 
 ## 配置优先级
 
-SublinkPro 支持多种配置方式，优先级从高到低为：
+SublinkPlus 支持多种配置方式，优先级从高到低为：
 
 1. **命令行参数** - 适用于临时覆盖，如 `--port 9000`
 2. **环境变量** - 推荐用于 Docker 部署
@@ -54,11 +54,11 @@ SublinkPro 支持多种配置方式，优先级从高到低为：
 
 ## Sub-Store Sidecar 转换
 
-SublinkPro 可以使用外部 Sub-Store 后端作为可选 sidecar，为订阅分享提供更多客户端输出格式。原生 `clash`/`mihomo`、`surge`、`v2ray` 和 `uri` 由 SublinkPro 直接生成。对于 `loon`、`egern`、`stash`、`surfboard`、`shadowrocket`、`quanx`、`sing-box`、`json` 等扩展目标，SublinkPro 会生成 mihomo/Clash 桥接 YAML，并发送到 Sub-Store 的 `/api/proxy/parse` 接口转换。旧版 Sub-Store 允许输出目标中的 `uri` 条目会自动忽略，因为 URI 已成为内置格式。
+SublinkPlus 可以使用外部 Sub-Store 后端作为可选 sidecar，为订阅分享提供更多客户端输出格式。原生 `clash`/`mihomo`、`surge`、`v2ray` 和 `uri` 由 SublinkPlus 直接生成。对于 `loon`、`egern`、`stash`、`surfboard`、`shadowrocket`、`quanx`、`sing-box`、`json` 等扩展目标，SublinkPlus 会生成 mihomo/Clash 桥接 YAML，并发送到 Sub-Store 的 `/api/proxy/parse` 接口转换。旧版 Sub-Store 允许输出目标中的 `uri` 条目会自动忽略，因为 URI 已成为内置格式。
 
 请登录后台，在 **用户中心 -> Sub-Store** 中启用 sidecar、填写 Base URL、调整超时和响应体上限、选择允许的目标客户端，并直接测试连接。Sub-Store 设置只通过页面管理；本集成不通过环境变量或 `config.yaml` 配置项设置。
 
-请把 Sub-Store 服务限制在私有网络或 loopback 地址。SublinkPro 不内嵌、不复制、不 vendor Sub-Store 代码；由于 Sub-Store 是 Node 项目且存在 GPL/AGPL 许可边界，sidecar 是独立服务边界。当前一站式 parser 只转换代理节点，不保留完整 Clash 策略组、规则或 DNS 配置段。
+请把 Sub-Store 服务限制在私有网络或 loopback 地址。SublinkPlus 不内嵌、不复制、不 vendor Sub-Store 代码；由于 Sub-Store 是 Node 项目且存在 GPL/AGPL 许可边界，sidecar 是独立服务边界。当前一站式 parser 只转换代理节点，不保留完整 Clash 策略组、规则或 DNS 配置段。
 
 ---
 
@@ -72,7 +72,7 @@ SublinkPro 可以使用外部 Sub-Store 后端作为可选 sidecar，为订阅�
 
 ## Cloudflare Tunnel
 
-用户中心的 **Cloudflare Tunnel** 标签页可以托管本机 `cloudflared` 进程，将当前 SublinkPro 实例连接到 Cloudflare Zero Trust 中的 remotely-managed Tunnel。
+用户中心的 **Cloudflare Tunnel** 标签页可以托管本机 `cloudflared` 进程，将当前 SublinkPlus 实例连接到 Cloudflare Zero Trust 中的 remotely-managed Tunnel。
 
 - Docker 镜像已内置 `cloudflared`，通常只需要在页面中填写 Tunnel token 并点击启动。
 - 非 Docker 部署需要先安装 `cloudflared`，并确保 `cloudflared` 命令位于 `PATH` 中。
@@ -124,7 +124,7 @@ SublinkPro 可以使用外部 Sub-Store 后端作为可选 sidecar，为订阅�
 
 ## 数据库 DSN
 
-SublinkPro 现在支持通过 `dsn` 统一配置数据库连接，支持以下方言：
+SublinkPlus 现在支持通过 `dsn` 统一配置数据库连接，支持以下方言：
 
 - `sqlite://`
 - `mysql://`
@@ -258,7 +258,7 @@ dsn: postgres://user:pass@postgres:5432/sublink?sslmode=disable
 
 ## TOTP / MFA 安全说明
 
-SublinkPro 支持基于 TOTP 的双重验证。启用后，登录流程会变成：
+SublinkPlus 支持基于 TOTP 的双重验证。启用后，登录流程会变成：
 
 1. 用户名 + 密码 + 验证码
 2. 身份验证器动态验证码，或一次性恢复码
@@ -304,7 +304,7 @@ SublinkPro 支持基于 TOTP 的双重验证。启用后，登录流程会变成
 
 ## 验证码配置
 
-SublinkPro 支持三种验证码模式，通过 `SUBLINK_CAPTCHA_MODE` 环境变量配置：
+SublinkPlus 支持三种验证码模式，通过 `SUBLINK_CAPTCHA_MODE` 环境变量配置：
 
 | 模式 | 说明 |
 |:---:|:---|
@@ -377,7 +377,7 @@ environment:
 
 ## 反向代理与真实 IP
 
-如果您通过 Nginx、Caddy、宝塔、Docker 反向代理、Cloudflare Tunnel 或其他代理访问 SublinkPro，访问日志里的客户端 IP 取决于服务端是否信任该代理。
+如果您通过 Nginx、Caddy、宝塔、Docker 反向代理、Cloudflare Tunnel 或其他代理访问 SublinkPlus，访问日志里的客户端 IP 取决于服务端是否信任该代理。
 
 - 默认会信任本机和常见内网网段，因此反代到本机或容器网络时会自动识别真实来源 IP。
 - 如果日志里持续出现 `127.0.0.1`、`172.x.x.x` 这类代理地址，通常说明当前代理出口不在可信列表中。

@@ -4,7 +4,7 @@ English | [简体中文](template-ai.zh-CN.md)
 
 # AI Template Editing
 
-SublinkPro provides an **AI assisted edit-session workflow** for the template editor. Describe the change you want, let AI propose structured edit operations, then review the server-built preview before accepting it into the normal editor.
+SublinkPlus provides an **AI assisted edit-session workflow** for the template editor. Describe the change you want, let AI propose structured edit operations, then review the server-built preview before accepting it into the normal editor.
 
 This feature keeps the user in control. AI doesn't return a full replacement template as its output. It returns precise `replace`, `insert`, and `delete` operations. The server applies those operations to the current template, validates the preview, and shows you a read-only diff.
 

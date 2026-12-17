@@ -30,7 +30,7 @@
 - [检测计划和解锁检测](features/unlock-check.zh-CN.md)
 - [用 AI 编辑模板](features/template-ai.zh-CN.md)
 - [用脚本过滤节点和处理订阅](features/script-support.zh-CN.md)
-- [在 Telegram 中操作 SublinkPro](features/telegram-bot.zh-CN.md)
-- [安装 AI Skill 来操作 SublinkPro](../../skills/sublinkpro/README.zh-CN.md)
+- [在 Telegram 中操作 SublinkPlus](features/telegram-bot.zh-CN.md)
+- [安装 AI Skill 来操作 SublinkPlus](../../skills/sublinkpro/README.zh-CN.md)
 
 - [分组排序](features/subscription-share.zh-CN.md#调整分组内机场顺序)

@@ -4,7 +4,7 @@ English | [简体中文](telegram-bot.zh-CN.md)
 
 # Telegram Bot
 
-SublinkPro includes a powerful Telegram Bot so you can manage the system from Telegram at any time.
+SublinkPlus includes a powerful Telegram Bot so you can manage the system from Telegram at any time.
 
 ---
 
@@ -31,7 +31,7 @@ SublinkPro includes a powerful Telegram Bot so you can manage the system from Te
 
 ### 2. System configuration
 
-- Open SublinkPro `System Settings` -> `Telegram Settings`.
+- Open SublinkPlus `System Settings` -> `Telegram Settings`.
 - Enter the **Bot Token**.
 - Optional: configure **proxy settings** if your server cannot access the Telegram API directly.
 - Optional: configure **remote access domain** used by the bot to generate accessible subscription links.

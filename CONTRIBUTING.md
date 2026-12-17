@@ -1,8 +1,8 @@
 English | [简体中文](CONTRIBUTING.zh-CN.md)
 
-# Contributing to SublinkPro
+# Contributing to SublinkPlus
 
-Thank you for your interest in contributing to SublinkPro! This guide will help you get started.
+Thank you for your interest in contributing to SublinkPlus! This guide will help you get started.
 
 ## Quick Start
 
@@ -178,8 +178,7 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 - 📖 Read the [Development Guide](docs/development/getting-started.md)
 - 🐛 Report bugs via [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues)
 - 💬 Join discussions on [GitHub Discussions](https://github.com/FurWolf19/sublinkPlus/discussions)
-- 📱 Chat on Telegram: [SublinkPro Community](https://t.me/sublinkpro)
 
 ## License
 
-By contributing to SublinkPro, you agree that your contributions will be licensed under the same license as the project.
+By contributing to SublinkPlus, you agree that your contributions will be licensed under the same license as the project.

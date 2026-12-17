@@ -4,7 +4,7 @@ English | [简体中文](mfa.zh-CN.md)
 
 # Multi-Factor Authentication (TOTP MFA) & Passkeys
 
-SublinkPro supports TOTP-based multi-factor authentication and WebAuthn Passkeys for passwordless sign-in, strengthening admin account security while streamlining everyday logins.
+SublinkPlus supports TOTP-based multi-factor authentication and WebAuthn Passkeys for passwordless sign-in, strengthening admin account security while streamlining everyday logins.
 
 ## Usage Flow
 
@@ -86,7 +86,7 @@ Recommended recovery order:
 
 ## Operations Emergency Reset
 
-SublinkPro provides a restricted break glass mechanism, not a global MFA bypass.
+SublinkPlus provides a restricted break glass mechanism, not a global MFA bypass.
 
 ### Prerequisite
 
@@ -111,7 +111,7 @@ SUBLINK_MFA_RESET_SECRET=your-break-glass-secret
 
 ## Passkeys (WebAuthn)
 
-SublinkPro supports standard WebAuthn Passkeys so you can sign in without a password using device biometrics (Touch ID, Face ID, Windows Hello), hardware security keys (such as YubiKey), or password managers (such as Bitwarden, 1Password, or iCloud Keychain).
+SublinkPlus supports standard WebAuthn Passkeys so you can sign in without a password using device biometrics (Touch ID, Face ID, Windows Hello), hardware security keys (such as YubiKey), or password managers (such as Bitwarden, 1Password, or iCloud Keychain).
 
 ### 1. Add a Passkey
 
@@ -144,7 +144,7 @@ Passkey sign-ins share `SUBLINK_EXPIRE_DAYS` (default `14` days) with password s
 
 ### 4. Reverse Proxy & Multi-Domain Deployments (Optional)
 
-By default, SublinkPro derives the WebAuthn RP ID and origin automatically from the incoming HTTPS `Origin` / `Host` headers.
+By default, SublinkPlus derives the WebAuthn RP ID and origin automatically from the incoming HTTPS `Origin` / `Host` headers.
 
 If you run behind a complex reverse proxy or share credentials across subdomains, you can explicitly set:
 

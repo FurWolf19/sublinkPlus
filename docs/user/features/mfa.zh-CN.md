@@ -4,7 +4,7 @@
 
 # 双重验证（TOTP MFA）与通行密钥（Passkey）
 
-SublinkPro 支持基于 TOTP 的双重验证和基于 WebAuthn 的通行密钥（Passkey）无密码登录，用于提升后台账户安全性并改善日常登录体验。
+SublinkPlus 支持基于 TOTP 的双重验证和基于 WebAuthn 的通行密钥（Passkey）无密码登录，用于提升后台账户安全性并改善日常登录体验。
 
 ## 使用流程
 
@@ -86,7 +86,7 @@ SublinkPro 支持基于 TOTP 的双重验证和基于 WebAuthn 的通行密钥�
 
 ## 运维应急重置
 
-SublinkPro 提供受限的 break-glass 机制，而不是全局 MFA 绕过。
+SublinkPlus 提供受限的 break-glass 机制，而不是全局 MFA 绕过。
 
 ### 前提
 
@@ -111,7 +111,7 @@ SUBLINK_MFA_RESET_SECRET=your-break-glass-secret
 
 ## 通行密钥（Passkey / WebAuthn）
 
-SublinkPro 支持基于标准 WebAuthn 的通行密钥（Passkey），支持使用设备生物识别（Touch ID / Face ID / Windows Hello）、硬件安全密钥（如 YubiKey）或密码管理器（如 Bitwarden / 1Password / iCloud 钥匙串）一键无密码登录。
+SublinkPlus 支持基于标准 WebAuthn 的通行密钥（Passkey），支持使用设备生物识别（Touch ID / Face ID / Windows Hello）、硬件安全密钥（如 YubiKey）或密码管理器（如 Bitwarden / 1Password / iCloud 钥匙串）一键无密码登录。
 
 ### 1. 添加通行密钥
 
@@ -144,7 +144,7 @@ SublinkPro 支持基于标准 WebAuthn 的通行密钥（Passkey），支持使�
 
 ### 4. 反向代理与多域名部署（可选）
 
-默认情况下，SublinkPro 会根据当前 HTTPS 请求的 `Origin` / `Host` 自动推导 WebAuthn RP ID 与合法来源，开箱即用。
+默认情况下，SublinkPlus 会根据当前 HTTPS 请求的 `Origin` / `Host` 自动推导 WebAuthn RP ID 与合法来源，开箱即用。
 
 如果部署在复杂反向代理或多子域名架构下需要固定 RP ID 或放行多个来源，可在环境变量中配置：
 

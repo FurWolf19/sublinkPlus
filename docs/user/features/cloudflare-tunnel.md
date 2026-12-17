@@ -4,10 +4,10 @@ English | [简体中文](cloudflare-tunnel.zh-CN.md)
 
 # Cloudflare Tunnel Remote Access
 
-Cloudflare Tunnel lets SublinkPro serve Web access through the Cloudflare network without exposing a public IP or opening inbound ports. SublinkPro includes a Cloudflare Tunnel management page that saves the Tunnel token, starts and stops the `cloudflared` process, and shows connection status.
+Cloudflare Tunnel lets SublinkPlus serve Web access through the Cloudflare network without exposing a public IP or opening inbound ports. SublinkPlus includes a Cloudflare Tunnel management page that saves the Tunnel token, starts and stops the `cloudflared` process, and shows connection status.
 
 > [!NOTE]
-> This document is for publishing the SublinkPro Web admin UI to a public domain. Cloudflare's official docs also cover private networks, SSH, RDP, and more Zero Trust use cases. See [Cloudflare Tunnel official docs](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) for details.
+> This document is for publishing the SublinkPlus Web admin UI to a public domain. Cloudflare's official docs also cover private networks, SSH, RDP, and more Zero Trust use cases. See [Cloudflare Tunnel official docs](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) for details.
 
 ---
 
@@ -25,10 +25,10 @@ Cloudflare edge network
 cloudflared actively creates an outbound connection to Cloudflare
   │
   ▼
-SublinkPro http://localhost:8000
+SublinkPlus http://localhost:8000
 ```
 
-`cloudflared` runs on the same machine or container as SublinkPro. It only creates outbound connections to Cloudflare. External traffic reaches Cloudflare first, then returns to SublinkPro through the Tunnel.
+`cloudflared` runs on the same machine or container as SublinkPlus. It only creates outbound connections to Cloudflare. External traffic reaches Cloudflare first, then returns to SublinkPlus through the Tunnel.
 
 ![Cloudflare Tunnel request path](https://developers.cloudflare.com/_astro/handshake.eh3a-Ml1_26dKUX.webp)
 
@@ -37,7 +37,7 @@ Suitable scenarios:
 | Scenario | Why it fits |
 |:---|:---|
 | Home broadband / NAT / no public IP | No public IP or port mapping required |
-| Docker deployment | SublinkPro image includes `cloudflared`; enter token on the page and start |
+| Docker deployment | SublinkPlus image includes `cloudflared`; enter token on the page and start |
 | No desire to maintain Nginx / Caddy | Public entry, HTTPS, and DNS are handled by Cloudflare |
 | Smaller exposed surface | The server only needs outbound access to Cloudflare |
 
@@ -47,7 +47,7 @@ Suitable scenarios:
 
 1. You have a Cloudflare account.
 2. Your domain has been added to Cloudflare and DNS is hosted by Cloudflare.
-3. SublinkPro can be accessed locally, for example `http://localhost:8000`.
+3. SublinkPlus can be accessed locally, for example `http://localhost:8000`.
 4. The server can reach Cloudflare Tunnel connection ports outbound. Cloudflare recommends checking `7844` connectivity in restricted firewall environments. See [Connectivity pre-checks](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/troubleshoot-tunnels/connectivity-prechecks/).
 
 Deployment differences:
@@ -61,7 +61,7 @@ Deployment differences:
 
 ## Install cloudflared
 
-If you use the official SublinkPro Docker image, skip this section. The image already includes `cloudflared`. If you run SublinkPro with a binary, systemd, BaoTa, a panel, or another method, install `cloudflared` on the same machine and confirm the SublinkPro process can find it in `PATH`.
+If you use the official SublinkPlus Docker image, skip this section. The image already includes `cloudflared`. If you run SublinkPlus with a binary, systemd, BaoTa, a panel, or another method, install `cloudflared` on the same machine and confirm the SublinkPlus process can find it in `PATH`.
 
 After installation, run:
 
@@ -69,7 +69,7 @@ After installation, run:
 cloudflared version
 ```
 
-If the version prints successfully, return to SublinkPro **Application Settings -> Cloudflare Tunnel** and start it.
+If the version prints successfully, return to SublinkPlus **Application Settings -> Cloudflare Tunnel** and start it.
 
 ### macOS
 
@@ -212,7 +212,7 @@ cloudflared version
 ```
 
 > [!TIP]
-> SublinkPro does not require you to run `cloudflared service install`. You only need to install the `cloudflared` command, then paste the final token segment from Cloudflare's install command into the SublinkPro page. SublinkPro hosts the `cloudflared` process start and stop lifecycle.
+> SublinkPlus does not require you to run `cloudflared service install`. You only need to install the `cloudflared` command, then paste the final token segment from Cloudflare's install command into the SublinkPlus page. SublinkPlus hosts the `cloudflared` process start and stop lifecycle.
 
 Official download page: [Cloudflare Downloads](https://developers.cloudflare.com/tunnel/downloads/).
 
@@ -246,7 +246,7 @@ Or on Windows:
 cloudflared.exe service install eyJhIjoi...省略...In0=
 ```
 
-You can copy the whole command or only the final token. SublinkPro splits by whitespace and uses the final segment as the token, so all of these are accepted:
+You can copy the whole command or only the final token. SublinkPlus splits by whitespace and uses the final segment as the token, so all of these are accepted:
 
 ```text
 eyJhIjoi...In0=
@@ -261,7 +261,7 @@ brew install cloudflared && sudo cloudflared service install eyJhIjoi...In0=
 ```
 
 > [!IMPORTANT]
-> A Tunnel token is a credential for connecting to that Tunnel. Don't post it in issues, chat groups, logs, or screenshots. SublinkPro encrypts the submitted token and status APIs only return a masked token.
+> A Tunnel token is a credential for connecting to that Tunnel. Don't post it in issues, chat groups, logs, or screenshots. SublinkPlus encrypts the submitted token and status APIs only return a masked token.
 
 ---
 
@@ -277,7 +277,7 @@ When creating the Tunnel, Cloudflare continues to guide you through publishing a
 | Type | `HTTP` |
 | URL | `localhost:8000` |
 
-If SublinkPro is not using the default port, replace `8000` with the actual port.
+If SublinkPlus is not using the default port, replace `8000` with the actual port.
 
 ```text
 Public hostname: https://sub.example.com
@@ -291,9 +291,9 @@ Save after configuration. Cloudflare automatically creates the DNS record for th
 
 ---
 
-## Step 4: Start the Tunnel in SublinkPro
+## Step 4: Start the Tunnel in SublinkPlus
 
-1. Sign in to the SublinkPro admin UI.
+1. Sign in to the SublinkPlus admin UI.
 2. Open **Application Settings** from the avatar menu in the upper right.
 3. Open the **Cloudflare Tunnel** tab.
 4. Paste the token or Cloudflare install command into **Cloudflare Tunnel Token**.
@@ -307,9 +307,9 @@ After successful start, the page shows:
 - `Saved token: eyJh********...`
 - Recent connector messages, such as `Registered tunnel connection`, once the tunnel has connected
 
-If you want SublinkPro to connect the Tunnel automatically after restart, enable **Auto connect Tunnel on service startup** and save the configuration. This switch uses only the token saved on the page. It does not support injecting the token through environment variables.
+If you want SublinkPlus to connect the Tunnel automatically after restart, enable **Auto connect Tunnel on service startup** and save the configuration. This switch uses only the token saved on the page. It does not support injecting the token through environment variables.
 
-If the connector exits unexpectedly, SublinkPro retries after 5 seconds and doubles the delay after repeated failures, up to 60 seconds. Running for at least two minutes resets the delay. If an attempt to start fails and SublinkPro schedules a retry, the page shows **Waiting to retry** and keeps **Stop Cloudflared** available. Stopping cancels any pending retry and disables automatic startup. The status page retains the latest connector error. Detailed output and exit messages are available in the SublinkPro logs after token redaction.
+If the connector exits unexpectedly, SublinkPlus retries after 5 seconds and doubles the delay after repeated failures, up to 60 seconds. Running for at least two minutes resets the delay. If an attempt to start fails and SublinkPlus schedules a retry, the page shows **Waiting to retry** and keeps **Stop Cloudflared** available. Stopping cancels any pending retry and disables automatic startup. The status page retains the latest connector error. Detailed output and exit messages are available in the SublinkPlus logs after token redaction.
 
 ---
 
@@ -322,11 +322,11 @@ If the connector exits unexpectedly, SublinkPro retries after 5 seconds and doub
 https://sub.example.com
 ```
 
-3. Confirm that the SublinkPro login page is visible.
+3. Confirm that the SublinkPlus login page is visible.
 4. After signing in, check that subscription, node, task, and other pages load normally.
 
 > [!TIP]
-> If you access SublinkPro only through Cloudflare Tunnel, Docker deployments can avoid mapping host ports. Before first configuration, you still need internal network access or a temporary port to reach the admin UI.
+> If you access SublinkPlus only through Cloudflare Tunnel, Docker deployments can avoid mapping host ports. Before first configuration, you still need internal network access or a temporary port to reach the admin UI.
 
 ---
 
@@ -334,10 +334,10 @@ https://sub.example.com
 
 ### Page shows “cloudflared not detected”
 
-SublinkPro cannot find the `cloudflared` command in the current runtime environment.
+SublinkPlus cannot find the `cloudflared` command in the current runtime environment.
 
 - Official Docker image: confirm that you are using a new image that includes this feature, and pull the image again.
-- Non Docker: install `cloudflared` according to Cloudflare official docs, and make sure `cloudflared version` can run in the SublinkPro process `PATH`.
+- Non Docker: install `cloudflared` according to Cloudflare official docs, and make sure `cloudflared version` can run in the SublinkPlus process `PATH`.
 
 ### It keeps failing to connect to Cloudflare after start
 
@@ -350,17 +350,17 @@ Check:
 
 ### Domain access returns 502 / 1033
 
-This usually means Cloudflare can reach the Tunnel, but the Tunnel cannot reach local SublinkPro.
+This usually means Cloudflare can reach the Tunnel, but the Tunnel cannot reach local SublinkPlus.
 
 Check the Service URL in Public Hostname:
 
-- When built in `cloudflared` and SublinkPro run in the same Docker container, `localhost:8000` is usually correct.
-- For non Docker deployments, use the actual SublinkPro listening address and port.
+- When built in `cloudflared` and SublinkPlus run in the same Docker container, `localhost:8000` is usually correct.
+- For non Docker deployments, use the actual SublinkPlus listening address and port.
 - If `SUBLINK_PORT` was changed, update this value too.
 
 ### Access stops after stopping the Tunnel
 
-This is expected. Cloudflare Tunnel is the external access entry. After `cloudflared` stops, Cloudflare cannot forward requests to SublinkPro.
+This is expected. Cloudflare Tunnel is the external access entry. After `cloudflared` stops, Cloudflare cannot forward requests to SublinkPlus.
 
 ### Is Nginx / Caddy still needed?
 
@@ -371,8 +371,8 @@ Usually no. Cloudflare Tunnel already handles the public entry and HTTPS termina
 ## Security Advice
 
 - Don't write Tunnel tokens into public docs, screenshots, or issues.
-- If you suspect token leakage, delete the old connector or regenerate the install command in Cloudflare Zero Trust, then clear the old token in SublinkPro and save the new one.
-- Enable a strong password and MFA for the SublinkPro admin UI.
+- If you suspect token leakage, delete the old connector or regenerate the install command in Cloudflare Zero Trust, then clear the old token in SublinkPlus and save the new one.
+- Enable a strong password and MFA for the SublinkPlus admin UI.
 - If the admin UI is exposed publicly, consider Cloudflare Access, IP rules, or other access control policies to restrict who can reach it.
 
 ---

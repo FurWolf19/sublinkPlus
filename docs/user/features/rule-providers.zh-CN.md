@@ -67,7 +67,7 @@ rules:
   - RULE-SET,office,DIRECT
 ```
 
-`behavior` 和 `format` 必须与规则文件内容相符。客户端的 `interval` 决定它何时向 SublinkPro 拉取，后台的更新周期决定 SublinkPro 何时从远程源抓取，两者分别生效。
+`behavior` 和 `format` 必须与规则文件内容相符。客户端的 `interval` 决定它何时向 SublinkPlus 拉取，后台的更新周期决定 SublinkPlus 何时从远程源抓取，两者分别生效。
 
 下载接口 `GET /ruleset/:name` 和 `HEAD /ruleset/:name` 无需后台登录，支持 `Last-Modified` / `If-Modified-Since` 条件请求。远程规则首次抓取失败、尚无可用内容时返回 HTTP 503；曾经抓取成功的记录在更新失败后仍提供旧内容。未知文件名返回 HTTP 404。不要把密码、订阅令牌或其他秘密写入规则文件；知道地址的人都可以读取内容。修改文件名后，旧地址不再指向该记录，需要同步修改订阅模板。删除规则集后，该地址不再提供该文件。
 
@@ -75,7 +75,7 @@ rules:
 
 ## 功能范围与调研依据
 
-参考[妙妙屋项目](https://github.com/iluobei/miaomiaowu)的手动 / 远程来源、单条更新、定时抓取和公开下载交互，按 SublinkPro 现有后台、权限和调度方式实现；额外提供一键更新全部远程规则集。
+参考[妙妙屋项目](https://github.com/iluobei/miaomiaowu)的手动 / 远程来源、单条更新、定时抓取和公开下载交互，按 SublinkPlus 现有后台、权限和调度方式实现；额外提供一键更新全部远程规则集。
 
 支持内置 GitHub 加速站，不提供自定义加速站或逐条规则的代理节点设置；所有网络请求继续经过目标地址校验。新安装不预置规则，也不自动导入其他实例的数据。
 

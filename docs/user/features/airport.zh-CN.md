@@ -4,7 +4,7 @@
 
 # 机场订阅管理
 
-SublinkPro 提供了完善的机场订阅管理功能，不仅能将订阅转换为节点，还能全方位监控和管理您的机场服务。
+SublinkPlus 提供了完善的机场订阅管理功能，不仅能将订阅转换为节点，还能全方位监控和管理您的机场服务。
 
 ---
 
@@ -58,7 +58,7 @@ YAML 排版、注释或节点顺序变化时，匹配到的节点会保留 ID、
 ### Mieru 兼容说明
 
 - 机场订阅支持 Clash/mihomo YAML 中的 `type: mieru` 节点，也支持明文或 Base64 节点列表中的两种官方分享链接。机场导入将单服务器的 Mieru 节点保存为官方简单链接（`mierus://`）。参见 [Mieru 输出说明](subscription-share.zh-CN.md#mieru-输出说明)。
-- Mieru 不会输出到 v2ray 或 Surge；这些客户端当前不在 SublinkPro 的 Mieru 支持范围内。
+- Mieru 不会输出到 v2ray 或 Surge；这些客户端当前不在 SublinkPlus 的 Mieru 支持范围内。
 
 ### Sudoku 兼容说明
 
@@ -67,14 +67,14 @@ YAML 排版、注释或节点顺序变化时，匹配到的节点会保留 ID、
 ### OpenVPN 兼容说明
 
 - 机场订阅导入支持 Clash/mihomo YAML 中的 `type: openvpn` 节点，并保留 Mihomo OpenVPN 字段，包括传输、加密与认证、证书和私钥块、TLS 静态密钥、账号凭据、保活、IP 栈、DNS 及通用连接层选项。
-- SublinkPro 会把节点保存为内部往返链接 `openvpn://server:port?...#name`。这不是 OpenVPN 官方分享链接格式，也不包含直接导入 `.ovpn` 文件的能力。
+- SublinkPlus 会把节点保存为内部往返链接 `openvpn://server:port?...#name`。这不是 OpenVPN 官方分享链接格式，也不包含直接导入 `.ovpn` 文件的能力。
 - OpenVPN 仅输出到 Clash/mihomo；v2ray 与 Surge 输出会跳过该协议。证书和私钥内容在内部链接中仅经过 URL 编码，并未加密。
 
 ### Snell 兼容说明
 
 - 机场订阅导入支持 Clash/mihomo YAML 中的 `type: snell` 节点，并保留 mihomo 官方字段：`server`、`port`、`psk`、`version`、`udp`、`obfs-opts`（`mode`、`host`）以及通用连接层选项 `tfo`、`mptcp`、`interface-name`、`routing-mark`、`ip-version`。
 - Snell 没有官方分享链接方案。系统保存节点时使用内部可编辑形态 `snell://server:port?psk=...&version=...&obfs=...&obfs-host=...#name`，用于 Clash/mihomo YAML 导入后的回写、Surge 输出与后续导出。
-- Snell 仅输出到 Clash/mihomo 与 Surge；v2ray 当前不在 SublinkPro 的 Snell 支持范围内。
+- Snell 仅输出到 Clash/mihomo 与 Surge；v2ray 当前不在 SublinkPlus 的 Snell 支持范围内。
 
 ---
 
@@ -100,7 +100,7 @@ YAML 排版、注释或节点顺序变化时，匹配到的节点会保留 ID、
 5. 配置更新策略（可选）；如需订阅更新后立刻检测节点，可在高级选项开启「更新后检测」并选择节点检测策略
 6. 保存并拉取节点
 
-开启「更新后检测」后，只有当前机场订阅更新成功时才会触发检测；检测范围限定为该机场本次更新后的节点，不会等待节点检测策略自身的定时时间，也不会扩大到其它机场节点。如果同时开启「只检测变化的节点和新节点」，SublinkPro 只会检测本次拉取中新增或更新的节点；当本次没有新增或更新节点时，会跳过更新后检测，不会回退为检测该机场全部节点。由该功能触发的节点检测任务会在任务中心标记为「机场更新」，以便和「手动」「定时」触发区分。
+开启「更新后检测」后，只有当前机场订阅更新成功时才会触发检测；检测范围限定为该机场本次更新后的节点，不会等待节点检测策略自身的定时时间，也不会扩大到其它机场节点。如果同时开启「只检测变化的节点和新节点」，SublinkPlus 只会检测本次拉取中新增或更新的节点；当本次没有新增或更新节点时，会跳过更新后检测，不会回退为检测该机场全部节点。由该功能触发的节点检测任务会在任务中心标记为「机场更新」，以便和「手动」「定时」触发区分。
 
 ### 机场排序
 

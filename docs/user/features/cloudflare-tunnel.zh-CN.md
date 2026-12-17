@@ -4,10 +4,10 @@
 
 # Cloudflare Tunnel 远程访问
 
-Cloudflare Tunnel 可以让 SublinkPro 在不暴露公网 IP、不开放入站端口的情况下，通过 Cloudflare 网络对外提供 Web 访问。SublinkPro 内置 Cloudflare Tunnel 管理页，负责保存 Tunnel token、启动/停止 `cloudflared` 进程，并展示连接状态。
+Cloudflare Tunnel 可以让 SublinkPlus 在不暴露公网 IP、不开放入站端口的情况下，通过 Cloudflare 网络对外提供 Web 访问。SublinkPlus 内置 Cloudflare Tunnel 管理页，负责保存 Tunnel token、启动/停止 `cloudflared` 进程，并展示连接状态。
 
 > [!NOTE]
-> 本文面向“把 SublinkPro Web 管理界面发布到公网域名”的场景。Cloudflare 官方文档同时覆盖私有网络、SSH、RDP 等更多 Zero Trust 用法，详见 [Cloudflare Tunnel 官方说明](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)。
+> 本文面向“把 SublinkPlus Web 管理界面发布到公网域名”的场景。Cloudflare 官方文档同时覆盖私有网络、SSH、RDP 等更多 Zero Trust 用法，详见 [Cloudflare Tunnel 官方说明](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)。
 
 ---
 
@@ -25,10 +25,10 @@ Cloudflare 边缘网络
 cloudflared 主动向 Cloudflare 建立出站连接
   │
   ▼
-SublinkPro http://localhost:8000
+SublinkPlus http://localhost:8000
 ```
 
-`cloudflared` 运行在 SublinkPro 所在机器或容器中，只主动向 Cloudflare 建立出站连接。外部访问先到 Cloudflare，再通过这条 Tunnel 回到 SublinkPro。
+`cloudflared` 运行在 SublinkPlus 所在机器或容器中，只主动向 Cloudflare 建立出站连接。外部访问先到 Cloudflare，再通过这条 Tunnel 回到 SublinkPlus。
 
 ![Cloudflare Tunnel 请求链路](https://developers.cloudflare.com/_astro/handshake.eh3a-Ml1_26dKUX.webp)
 
@@ -37,7 +37,7 @@ SublinkPro http://localhost:8000
 | 场景 | 为什么适合 |
 |:---|:---|
 | 家宽 / NAT / 无公网 IP | 不需要公网 IP，也不需要端口映射 |
-| Docker 部署 | SublinkPro 镜像已内置 `cloudflared`，页面填 token 即可启动 |
+| Docker 部署 | SublinkPlus 镜像已内置 `cloudflared`，页面填 token 即可启动 |
 | 不想维护 Nginx / Caddy | 公网入口、HTTPS 和 DNS 由 Cloudflare 处理 |
 | 希望收敛暴露面 | 服务器只需要能主动连出到 Cloudflare |
 
@@ -47,7 +47,7 @@ SublinkPro http://localhost:8000
 
 1. 已有 Cloudflare 账号。
 2. 你的域名已经添加到 Cloudflare，并由 Cloudflare 托管 DNS。
-3. SublinkPro 服务可以正常本地访问，例如 `http://localhost:8000`。
+3. SublinkPlus 服务可以正常本地访问，例如 `http://localhost:8000`。
 4. 服务器可以主动访问 Cloudflare Tunnel 连接端口。Cloudflare 官方建议在受限防火墙环境中先检查 `7844` 端口连通性，参考 [Connectivity pre-checks](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/troubleshoot-tunnels/connectivity-prechecks/)。
 
 部署差异：
@@ -61,7 +61,7 @@ SublinkPro http://localhost:8000
 
 ## 安装 cloudflared
 
-如果你使用 SublinkPro Docker 官方镜像，可以跳过本节；镜像内已经包含 `cloudflared`。如果你使用二进制、systemd、宝塔、面板或其他方式运行 SublinkPro，需要先在同一台机器上安装 `cloudflared`，并确认 SublinkPro 进程能在 `PATH` 中找到它。
+如果你使用 SublinkPlus Docker 官方镜像，可以跳过本节；镜像内已经包含 `cloudflared`。如果你使用二进制、systemd、宝塔、面板或其他方式运行 SublinkPlus，需要先在同一台机器上安装 `cloudflared`，并确认 SublinkPlus 进程能在 `PATH` 中找到它。
 
 安装完成后先运行：
 
@@ -69,7 +69,7 @@ SublinkPro http://localhost:8000
 cloudflared version
 ```
 
-能正常输出版本号，再回到 SublinkPro 的 **用户中心 -> Cloudflare Tunnel** 页面启动。
+能正常输出版本号，再回到 SublinkPlus 的 **用户中心 -> Cloudflare Tunnel** 页面启动。
 
 ### macOS
 
@@ -212,7 +212,7 @@ cloudflared version
 ```
 
 > [!TIP]
-> SublinkPro 不需要你运行 `cloudflared service install`。你只需要安装 `cloudflared` 命令，然后把 Cloudflare 页面里安装命令最后一段 token 粘贴到 SublinkPro 页面。SublinkPro 会托管 `cloudflared` 进程的启动和停止。
+> SublinkPlus 不需要你运行 `cloudflared service install`。你只需要安装 `cloudflared` 命令，然后把 Cloudflare 页面里安装命令最后一段 token 粘贴到 SublinkPlus 页面。SublinkPlus 会托管 `cloudflared` 进程的启动和停止。
 
 官方下载页：[Cloudflare Downloads](https://developers.cloudflare.com/tunnel/downloads/)。
 
@@ -246,7 +246,7 @@ sudo cloudflared service install eyJhIjoi...省略...In0=
 cloudflared.exe service install eyJhIjoi...省略...In0=
 ```
 
-你可以复制整条命令，也可以只复制最后一段 token。SublinkPro 会按空白分割并取最后一段作为有效 token，所以粘贴以下内容都可以：
+你可以复制整条命令，也可以只复制最后一段 token。SublinkPlus 会按空白分割并取最后一段作为有效 token，所以粘贴以下内容都可以：
 
 ```text
 eyJhIjoi...In0=
@@ -261,7 +261,7 @@ brew install cloudflared && sudo cloudflared service install eyJhIjoi...In0=
 ```
 
 > [!IMPORTANT]
-> Tunnel token 等价于连接该 Tunnel 的凭据。不要发到 issue、聊天群、日志或截图里。SublinkPro 会加密保存页面提交的 token，状态接口只返回遮罩后的 token。
+> Tunnel token 等价于连接该 Tunnel 的凭据。不要发到 issue、聊天群、日志或截图里。SublinkPlus 会加密保存页面提交的 token，状态接口只返回遮罩后的 token。
 
 ---
 
@@ -277,7 +277,7 @@ brew install cloudflared && sudo cloudflared service install eyJhIjoi...In0=
 | Type | `HTTP` |
 | URL | `localhost:8000` |
 
-如果你的 SublinkPro 不是默认端口，请把 `8000` 改成实际端口。
+如果你的 SublinkPlus 不是默认端口，请把 `8000` 改成实际端口。
 
 ```text
 Public hostname: https://sub.example.com
@@ -291,9 +291,9 @@ Service URL:     localhost:8000
 
 ---
 
-## 第四步：在 SublinkPro 启动 Tunnel
+## 第四步：在 SublinkPlus 启动 Tunnel
 
-1. 登录 SublinkPro 管理界面。
+1. 登录 SublinkPlus 管理界面。
 2. 进入右上角头像菜单中的 **应用设置**。
 3. 打开 **Cloudflare Tunnel** 标签页。
 4. 在 **Cloudflare Tunnel Token** 输入框中粘贴 token 或 Cloudflare 安装命令。
@@ -307,9 +307,9 @@ Service URL:     localhost:8000
 - `已保存 token：eyJh********...`
 - 隧道连通后，最近消息会出现 `Registered tunnel connection` 等连接日志
 
-如果希望 SublinkPro 重启后自动连接 Tunnel，打开 **随服务启动自动连接 Tunnel**，然后保存配置。这个开关只使用页面中保存的 token，不支持通过环境变量注入 token。
+如果希望 SublinkPlus 重启后自动连接 Tunnel，打开 **随服务启动自动连接 Tunnel**，然后保存配置。这个开关只使用页面中保存的 token，不支持通过环境变量注入 token。
 
-连接器意外退出时，SublinkPro 会在 5 秒后重试。连续失败时，等待时间逐次翻倍，最长 60 秒。连接器运行满 2 分钟后，重试间隔恢复到 5 秒。如果启动失败并安排了重试，页面会显示 **等待重试**，此时可直接点击 **停止 Cloudflared**。停止后会取消待执行的重试并关闭自动启动。状态页会保留连接器的最近一条报错，脱敏后的详细输出和退出信息可在 SublinkPro 日志中查看。
+连接器意外退出时，SublinkPlus 会在 5 秒后重试。连续失败时，等待时间逐次翻倍，最长 60 秒。连接器运行满 2 分钟后，重试间隔恢复到 5 秒。如果启动失败并安排了重试，页面会显示 **等待重试**，此时可直接点击 **停止 Cloudflared**。停止后会取消待执行的重试并关闭自动启动。状态页会保留连接器的最近一条报错，脱敏后的详细输出和退出信息可在 SublinkPlus 日志中查看。
 
 ---
 
@@ -322,11 +322,11 @@ Service URL:     localhost:8000
 https://sub.example.com
 ```
 
-3. 确认可以看到 SublinkPro 登录页。
+3. 确认可以看到 SublinkPlus 登录页。
 4. 登录后检查订阅、节点、任务等页面是否正常加载。
 
 > [!TIP]
-> 如果你只通过 Cloudflare Tunnel 访问 SublinkPro，Docker 部署可以不映射宿主机端口。但首次配置前仍需要能从内网或临时端口访问管理界面。
+> 如果你只通过 Cloudflare Tunnel 访问 SublinkPlus，Docker 部署可以不映射宿主机端口。但首次配置前仍需要能从内网或临时端口访问管理界面。
 
 ---
 
@@ -334,10 +334,10 @@ https://sub.example.com
 
 ### 页面提示“未检测到 cloudflared”
 
-说明 SublinkPro 当前运行环境找不到 `cloudflared` 命令。
+说明 SublinkPlus 当前运行环境找不到 `cloudflared` 命令。
 
 - Docker 官方镜像：确认使用的是包含本功能的新镜像，并重新拉取镜像。
-- 非 Docker：按 Cloudflare 官方安装文档安装 `cloudflared`，并确保 `cloudflared version` 可以在 SublinkPro 进程的 `PATH` 中执行。
+- 非 Docker：按 Cloudflare 官方安装文档安装 `cloudflared`，并确保 `cloudflared version` 可以在 SublinkPlus 进程的 `PATH` 中执行。
 
 ### 启动后一直连不上 Cloudflare
 
@@ -350,17 +350,17 @@ https://sub.example.com
 
 ### 访问域名出现 502 / 1033
 
-通常表示 Cloudflare 能到 Tunnel，但 Tunnel 到本地 SublinkPro 不通。
+通常表示 Cloudflare 能到 Tunnel，但 Tunnel 到本地 SublinkPlus 不通。
 
 检查 Public Hostname 的 Service URL：
 
-- Docker 内置 `cloudflared` 和 SublinkPro 在同一容器中时，通常填写 `localhost:8000`。
-- 非 Docker 部署时，填写 SublinkPro 实际监听地址和端口。
+- Docker 内置 `cloudflared` 和 SublinkPlus 在同一容器中时，通常填写 `localhost:8000`。
+- 非 Docker 部署时，填写 SublinkPlus 实际监听地址和端口。
 - 如果修改了 `SUBLINK_PORT`，这里也要同步修改。
 
 ### 停止 Tunnel 后访问中断
 
-这是正常行为。Cloudflare Tunnel 是外部访问入口，停止 `cloudflared` 后 Cloudflare 无法再把请求转发到 SublinkPro。
+这是正常行为。Cloudflare Tunnel 是外部访问入口，停止 `cloudflared` 后 Cloudflare 无法再把请求转发到 SublinkPlus。
 
 ### 是否还需要 Nginx / Caddy
 
@@ -371,8 +371,8 @@ https://sub.example.com
 ## 安全建议
 
 - 不要把 Tunnel token 写进公开文档、截图或 issue。
-- 如果怀疑 token 泄露，到 Cloudflare Zero Trust 删除旧 connector / 重新生成安装命令，并在 SublinkPro 中清除旧 token 后重新保存。
-- 推荐为 SublinkPro 管理界面启用强密码和 MFA。
+- 如果怀疑 token 泄露，到 Cloudflare Zero Trust 删除旧 connector / 重新生成安装命令，并在 SublinkPlus 中清除旧 token 后重新保存。
+- 推荐为 SublinkPlus 管理界面启用强密码和 MFA。
 - 如果管理界面暴露到公网，建议结合 Cloudflare Access、IP 规则或其他访问控制策略限制访问人群。
 
 ---

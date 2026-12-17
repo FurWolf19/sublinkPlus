@@ -4,13 +4,13 @@ English | [简体中文](build-and-deployment.zh-CN.md)
 
 # Build and Deployment Guide
 
-This guide covers the build process, production deployment, and CI/CD workflows for SublinkPro.
+This guide covers the build process, production deployment, and CI/CD workflows for SublinkPlus.
 
 ---
 
 ## 🏗️ Build Architecture
 
-SublinkPro uses a **two-stage build process**:
+SublinkPlus uses a **two-stage build process**:
 
 1. **Frontend build**: Compile React + Vite application to static assets
 2. **Backend build**: Compile Go application with embedded frontend assets
@@ -217,7 +217,7 @@ Other branches run build validation. Preview and stable releases are published a
 
 ### PR Checks
 
-`.github/workflows/pr-checks.yml` runs when a PR targeting `dev` is opened, reopened, marked ready for review, or retargeted to `dev`:
+`.github/workflows/pr-checks.yml` runs when a PR targeting `dev` or `sublink-plus` is opened, reopened, marked ready for review, or retargeted to either branch:
 
 **Backend checks**:
 - `go build ./...`

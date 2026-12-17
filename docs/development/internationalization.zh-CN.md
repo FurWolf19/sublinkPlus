@@ -4,7 +4,7 @@
 
 # 国际化实施契约
 
-本文档定义 SublinkPro 国际化 Wave 1 的实施契约，供后续贡献者在现有 React/Vite/MUI 前端和 Go/Gin 后端中接入 i18n 时使用。
+本文档定义 SublinkPlus 国际化 Wave 1 的实施契约，供后续贡献者在现有 React/Vite/MUI 前端和 Go/Gin 后端中接入 i18n 时使用。
 
 ---
 
@@ -15,7 +15,7 @@
 - 新增前端可见文本时，必须在同一次变更中补齐首批两种语言。
 - 后续新增语言时，必须沿用本文定义的命名空间布局、语言检测规则、MUI 映射和格式化 helper。
 
-SublinkPro 不使用 URL path 或 subdomain 做语言路由。`SUBLINK_WEB_BASE_PATH` 已经是 Web UI 的路由关注点，语言选择不能再引入新的路径前缀或基于域名的路由层。
+SublinkPlus 不使用 URL path 或 subdomain 做语言路由。`SUBLINK_WEB_BASE_PATH` 已经是 Web UI 的路由关注点，语言选择不能再引入新的路径前缀或基于域名的路由层。
 
 ---
 

@@ -4,7 +4,7 @@ English | [简体中文](tags.zh-CN.md)
 
 # Smart Tag System
 
-SublinkPro's automatic tag system is one of its most powerful features. It upgrades node management from “manual editing” to “rule driven”.
+SublinkPlus's automatic tag system is one of its most powerful features. It upgrades node management from “manual editing” to “rule driven”.
 
 ---
 

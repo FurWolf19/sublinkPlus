@@ -1,11 +1,11 @@
 ---
 name: sublinkpro
-description: Manage SublinkPro proxy subscriptions via its REST API — add/query nodes, build and share subscriptions, manage airports, templates (incl. AI template editing), tags, and view dashboard stats. Use when the user wants to operate their SublinkPro instance.
+description: Manage SublinkPlus proxy subscriptions via its REST API — add/query nodes, build and share subscriptions, manage airports, templates (incl. AI template editing), tags, and view dashboard stats. Use when the user wants to operate their SublinkPlus instance.
 ---
 
-# SublinkPro AI Skill
+# SublinkPlus AI Skill
 
-Control your SublinkPro instance through natural language. This skill lets an AI assistant call the SublinkPro API directly, so you can manage nodes, subscriptions, shares, airports, and templates without opening the web UI.
+Control your SublinkPlus instance through natural language. This skill lets an AI assistant call the SublinkPlus API directly, so you can manage nodes, subscriptions, shares, airports, and templates without opening the web UI.
 
 ## Installation
 
@@ -13,12 +13,12 @@ Control your SublinkPro instance through natural language. This skill lets an AI
 
 2. **Set environment variables**:
    ```bash
-   export SUBLINK_BASE_URL=http://localhost:8000  # your SublinkPro server address
+   export SUBLINK_BASE_URL=http://localhost:8000  # your SublinkPlus server address
    export SUBLINK_API_KEY=prefix_xxx_yyy          # your API key
    ```
 
 3. **Get an API key**:
-   - Open SublinkPro web UI
+   - Open SublinkPlus web UI
    - Go to **Settings → Access Keys**
    - Click **Create** (or **Add**)
    - Copy the key (shown only once) and set `SUBLINK_API_KEY`
@@ -38,9 +38,9 @@ Example openers:
 - **"Edit the 'ACL4SSR' template to block ads"**
 - **"Show dashboard stats"**
 - **"How does the smart tag system work?"** → the assistant fetches and explains the relevant documentation
-- **"I don't have SublinkPro yet — help me set it up"** → the assistant guides you through deploying it (see Deploy below)
+- **"I don't have SublinkPlus yet — help me set it up"** → the assistant guides you through deploying it (see Deploy below)
 
-Under the hood the assistant calls the SublinkPro REST API with curl (or the [optional Python helper](scripts/sublink.py)). Authentication and API quirks are handled for you.
+Under the hood the assistant calls the SublinkPlus REST API with curl (or the [optional Python helper](scripts/sublink.py)). Authentication and API quirks are handled for you.
 
 ---
 
@@ -80,7 +80,7 @@ When the user asks "what can you do", "help", or seems unsure where to start, pr
 - **Tasks** — view running/finished tasks (speed tests etc.), stop a task
 - **Dashboard** — node/subscription counts, fastest node, country/protocol stats, system stats
 - **Documentation & help** — explain features, configuration, installation, or troubleshooting by fetching the project's official docs (smart tags, speed tests, chain proxy, MFA, etc.)
-- **Deploy / install SublinkPro** — stand up a new instance via docker, docker-compose, or the install script, locally or on a remote host (see the Deploy workflow below)
+- **Deploy / install SublinkPlus** — stand up a new instance via docker, docker-compose, or the install script, locally or on a remote host (see the Deploy workflow below)
 - **Manage an instance** — check status / view logs, update to the latest version, or uninstall
 
 ---
@@ -269,11 +269,11 @@ These describe how to *lead the user* through each task. Discovery calls (GET) n
 **Edit / delete (any resource)**
 - Always fetch and show the current state first (GET), confirm the exact target by id+name, summarize the change, then confirm before the write. For deletes and any `batch-*` operation, show the count and affected names/IDs and warn it isn't easily reversible.
 
-**Deploy or install SublinkPro** (the skill can stand up a new instance, not just operate one)
+**Deploy or install SublinkPlus** (the skill can stand up a new instance, not just operate one)
 
 Full command reference: `reference/deploy.md`. Read it before running anything — never invent deploy commands. Lead the user through these steps:
 
-1. **Confirm intent & location.** Are we setting up a *new* SublinkPro instance? Ask **local or remote host**. If remote, ask which mode:
+1. **Confirm intent & location.** Are we setting up a *new* SublinkPlus instance? Ask **local or remote host**. If remote, ask which mode:
    - *Mode 1 — agent runs it:* the user lets you run commands on the remote box over their existing SSH access (`ssh user@host '...'`). Only do this after they confirm the host and grant permission for each remote command.
    - *Mode 2 — user runs it:* you generate the exact commands / compose file and the user runs them on the host themselves. Default to this if unsure.
 2. **Detect the environment.** Check what's available before recommending: `docker --version`, `docker compose version`. For the install script, note it needs root and is interactive.

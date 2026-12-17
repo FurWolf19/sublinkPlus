@@ -4,13 +4,13 @@
 
 # 构建与部署指南
 
-本指南涵盖 SublinkPro 的构建流程、生产部署和 CI/CD 工作流。
+本指南涵盖 SublinkPlus 的构建流程、生产部署和 CI/CD 工作流。
 
 ---
 
 ## 🏗️ 构建架构
 
-SublinkPro 使用**两阶段构建流程**：
+SublinkPlus 使用**两阶段构建流程**：
 
 1. **前端构建**：将 React + Vite 应用编译为静态资源
 2. **后端构建**：将 Go 应用与嵌入的前端资源一起编译
@@ -217,7 +217,7 @@ docker compose up -d
 
 ### PR 检查
 
-`.github/workflows/pr-checks.yml` 在目标为 `dev` 的 PR 创建、重新打开、标记为可审查，或改为以 `dev` 为目标时运行：
+`.github/workflows/pr-checks.yml` 在目标为 `dev` 或 `sublink-plus` 的 PR 创建、重新打开、标记为可审查，或改为以这两个分支之一为目标时运行：
 
 **后端检查**：
 - `go build ./...`

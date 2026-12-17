@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SublinkPro API Helper
+SublinkPlus API Helper
 Handles authentication, content-type routing, and response envelope checking.
 """
 import json
@@ -71,12 +71,12 @@ def main():
         print(
             "SUBLINK_BASE_URL is not set.\n"
             "\n"
-            "This is the address of your running SublinkPro instance. Set it like:\n"
+            "This is the address of your running SublinkPlus instance. Set it like:\n"
             "  export SUBLINK_BASE_URL=http://localhost:8000      # local instance\n"
             "  export SUBLINK_BASE_URL=http://your-server-ip:8000 # remote instance\n"
             "\n"
-            "Don't have SublinkPro running yet? The skill can deploy one for you —\n"
-            "just ask: \"help me deploy SublinkPro\".",
+            "Don't have SublinkPlus running yet? The skill can deploy one for you —\n"
+            "just ask: \"help me deploy SublinkPlus\".",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -85,7 +85,7 @@ def main():
         print(
             "SUBLINK_API_KEY is not set.\n"
             "\n"
-            "Get one from the SublinkPro web UI, then set it:\n"
+            "Get one from the SublinkPlus web UI, then set it:\n"
             "  1. Open the web UI in a browser (your SUBLINK_BASE_URL address)\n"
             "  2. Sign in. On a fresh install the default is admin / 123456\n"
             "     (change this password right away).\n"
@@ -182,15 +182,15 @@ def main():
             )
         sys.exit(1)
     except urllib.error.URLError as e:
-        print(f"Could not reach SublinkPro at {base_url}", file=sys.stderr)
+        print(f"Could not reach SublinkPlus at {base_url}", file=sys.stderr)
         print(f"  reason: {e.reason}", file=sys.stderr)
         print(
             "\nChecklist:\n"
-            "  - Is a SublinkPro instance actually running at that address?\n"
+            "  - Is a SublinkPlus instance actually running at that address?\n"
             "  - Is SUBLINK_BASE_URL using the right host and port (default 8000)?\n"
             "  - For a remote host: is the port exposed and not blocked by a firewall?\n"
             "  - Confirm it's up:  curl " + base_url.rstrip('/') + "/api/v1/version\n"
-            "\nDon't have an instance yet? Ask me to deploy SublinkPro for you\n"
+            "\nDon't have an instance yet? Ask me to deploy SublinkPlus for you\n"
             "(docker, docker-compose, or the install script; local or remote).",
             file=sys.stderr,
         )

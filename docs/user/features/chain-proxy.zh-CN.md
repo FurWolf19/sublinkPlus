@@ -4,7 +4,7 @@
 
 # 链式代理 (Chain Proxy)
 
-这是 SublinkPro 的**特色功能**之一。通过链式代理（Proxy Chaining），您可以轻松构建「前置代理 -> 落地代理」的流量转发链路。
+这是 SublinkPlus 的**特色功能**之一。通过链式代理（Proxy Chaining），您可以轻松构建「前置代理 -> 落地代理」的流量转发链路。
 
 ---
 
@@ -28,7 +28,7 @@
 
 ## ⚙️ 强大的配置能力
 
-SublinkPro 为链式代理提供了极致的配置灵活性：
+SublinkPlus 为链式代理提供了极致的配置灵活性：
 
 ### 1. Clash Dialer-Proxy 原生支持
 

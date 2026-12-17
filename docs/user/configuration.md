@@ -4,13 +4,13 @@ English | [简体中文](configuration.zh-CN.md)
 
 # Configuration
 
-This document describes SublinkPro configuration methods and parameters.
+This document describes SublinkPlus configuration methods and parameters.
 
 ---
 
 ## Configuration Priority
 
-SublinkPro supports several configuration methods. Priority from highest to lowest:
+SublinkPlus supports several configuration methods. Priority from highest to lowest:
 
 1. **Command line flags**, useful for temporary overrides such as `--port 9000`
 2. **Environment variables**, recommended for Docker deployments
@@ -54,11 +54,11 @@ SublinkPro supports several configuration methods. Priority from highest to lowe
 
 ## Sub-Store Sidecar Conversion
 
-SublinkPro can use an external Sub-Store backend as an optional sidecar for additional subscription output formats. SublinkPro generates the built-in `clash`/`mihomo`, `surge`, `v2ray`, and `uri` formats directly. For expanded targets such as `loon`, `egern`, `stash`, `surfboard`, `shadowrocket`, `quanx`, `sing-box`, and `json`, SublinkPro generates mihomo/Clash bridge YAML and sends it to Sub-Store's `/api/proxy/parse` endpoint. Existing `uri` entries in the Sub-Store allowlist are ignored because URI output is built in.
+SublinkPlus can use an external Sub-Store backend as an optional sidecar for additional subscription output formats. SublinkPlus generates the built-in `clash`/`mihomo`, `surge`, `v2ray`, and `uri` formats directly. For expanded targets such as `loon`, `egern`, `stash`, `surfboard`, `shadowrocket`, `quanx`, `sing-box`, and `json`, SublinkPlus generates mihomo/Clash bridge YAML and sends it to Sub-Store's `/api/proxy/parse` endpoint. Existing `uri` entries in the Sub-Store allowlist are ignored because URI output is built in.
 
 Sign in and open **Application Settings -> Sub-Store** to enable the sidecar, set its base URL, adjust timeout/response limits, choose allowed targets, and test the connection. Sub-Store settings are page-managed only; this integration is not configured through environment variables or `config.yaml` keys.
 
-Keep the Sub-Store service on a private network or loopback address. SublinkPro does not embed or vendor Sub-Store code; the sidecar is a separate service boundary because Sub-Store is a Node project with GPL/AGPL licensing considerations. The one-shot parser converts proxy nodes and does not preserve full Clash strategy groups, rules, or DNS sections.
+Keep the Sub-Store service on a private network or loopback address. SublinkPlus does not embed or vendor Sub-Store code; the sidecar is a separate service boundary because Sub-Store is a Node project with GPL/AGPL licensing considerations. The one-shot parser converts proxy nodes and does not preserve full Clash strategy groups, rules, or DNS sections.
 
 ---
 
@@ -72,7 +72,7 @@ The merchant private key is stored encrypted with the instance API encryption ke
 
 ## Cloudflare Tunnel
 
-The **Cloudflare Tunnel** tab in Application Settings can host the local `cloudflared` process and connect the current SublinkPro instance to a remotely managed Tunnel in Cloudflare Zero Trust.
+The **Cloudflare Tunnel** tab in Application Settings can host the local `cloudflared` process and connect the current SublinkPlus instance to a remotely managed Tunnel in Cloudflare Zero Trust.
 
 - The Docker image includes `cloudflared`, so you usually only need to enter the Tunnel token on the page and start it.
 - Non Docker deployments need `cloudflared` installed first, with the `cloudflared` command available in `PATH`.
@@ -124,7 +124,7 @@ Choose **GitHub fetch proxy** on the **Rule providers** page. Direct fetching is
 
 ## Database DSN
 
-SublinkPro now supports unified database connection configuration through `dsn`, with these dialects:
+SublinkPlus now supports unified database connection configuration through `dsn`, with these dialects:
 
 - `sqlite://`
 - `mysql://`
@@ -256,7 +256,7 @@ The migration task runs in the background. You can view progress and results in:
 
 ## TOTP / MFA Security Notes
 
-SublinkPro supports TOTP based multi factor authentication. When enabled, login becomes:
+SublinkPlus supports TOTP based multi factor authentication. When enabled, login becomes:
 
 1. Username + password + CAPTCHA
 2. Authenticator code or one time recovery code
@@ -302,7 +302,7 @@ This setting has these constraints:
 
 ## CAPTCHA Configuration
 
-SublinkPro supports three CAPTCHA modes through `SUBLINK_CAPTCHA_MODE`:
+SublinkPlus supports three CAPTCHA modes through `SUBLINK_CAPTCHA_MODE`:
 
 | Mode | Description |
 |:---:|:---|
@@ -376,7 +376,7 @@ After setting it:
 
 ## Reverse Proxy and Real IP
 
-If you access SublinkPro through Nginx, Caddy, BaoTa, Docker reverse proxy, Cloudflare Tunnel, or another proxy, the client IP in access logs depends on whether the server trusts that proxy.
+If you access SublinkPlus through Nginx, Caddy, BaoTa, Docker reverse proxy, Cloudflare Tunnel, or another proxy, the client IP in access logs depends on whether the server trusts that proxy.
 
 - By default, local addresses and common private network ranges are trusted, so reverse proxies on the host or container network usually expose the real source IP automatically.
 - If logs keep showing proxy addresses like `127.0.0.1` or `172.x.x.x`, the proxy egress is usually not in the trusted list.

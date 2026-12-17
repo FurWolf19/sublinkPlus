@@ -4,7 +4,7 @@ English | [简体中文](backup.zh-CN.md)
 
 # System Backup
 
-SublinkPro supports downloading a current system backup, retaining backups on the server, and uploading backups to WebDAV or S3-compatible storage. All options use the existing ZIP backup format.
+SublinkPlus supports downloading a current system backup, retaining backups on the server, and uploading backups to WebDAV or S3-compatible storage. All options use the existing ZIP backup format.
 
 ## Download and local backup
 

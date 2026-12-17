@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="webs/src/assets/images/logo-dark.svg" />
-    <img src="webs/src/assets/images/logo.svg" alt="SublinkPro" width="280" />
+    <img src="webs/src/assets/images/logo.svg" alt="SublinkPlus" width="280" />
   </picture>
   
   **✨ Powerful proxy subscription management and conversion ✨**
@@ -43,7 +43,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## 📖 Project Overview
 
-`SublinkPro` is a deeply refactored and enhanced project based on the excellent open source projects [sublinkX](https://github.com/gooaclok819/sublinkX) and [sublinkE](https://github.com/eun1e/sublinkE). Thanks to the original authors for their work and contributions.
+`SublinkPlus` is a deeply refactored and enhanced project based on the excellent open source projects [sublinkX](https://github.com/gooaclok819/sublinkX) and [sublinkE](https://github.com/eun1e/sublinkE). Thanks to the original authors for their work and contributions.
 
 - 🎨 **Frontend framework**: Based on [Berry Free React Material UI Admin Template](https://github.com/codedthemes/berry-free-react-admin-template)
 - ⚡ **Backend stack**: Go + Gin + Gorm
@@ -127,7 +127,7 @@ SQLite is used by default. To switch to MySQL or PostgreSQL, set the database co
 > Set the image to `njmlp/sublink-plus:preview` to follow published Preview builds. For fixed tags, one-line installation, and upgrades, see the [📦 Installation Guide](docs/user/installation.md).
 
 > [!TIP]
-> The Docker image includes `cloudflared`. After signing in, open `User Center -> Cloudflare Tunnel`, enter the token, and start it. With auto-connect enabled, SublinkPro starts the tunnel with the service and retries if the connector exits unexpectedly.
+> The Docker image includes `cloudflared`. After signing in, open `User Center -> Cloudflare Tunnel`, enter the token, and start it. With auto-connect enabled, SublinkPlus starts the tunnel with the service and retries if the connector exits unexpectedly.
 
 ### Migrate from SQLite to MySQL / PostgreSQL
 
@@ -155,7 +155,7 @@ If your earlier instance used SQLite and you now want to migrate to MySQL or Pos
 
 [Full documentation index](docs/README.md)
 
-- [User guide](docs/user/README.md) · Install, configure, and use SublinkPro
+- [User guide](docs/user/README.md) · Install, configure, and use SublinkPlus
 - [Developer guide](docs/development/README.md) · Run locally, test changes, and contribute
 - [Coding agent guide](docs/agents/README.md) · Find implementation boundaries, rules, and skills
 
@@ -171,7 +171,7 @@ in credentials; URI components are decoded once, including when links are re-exp
 | Client | Supported protocols |
 |:---|:---|
 | **v2ray** | base64 common format, without Clash/mihomo specific protocols such as Mieru, Snell, OpenVPN, and Sudoku |
-| **URI** | Plain-text list of stored node links, one per line, built into SublinkPro |
+| **URI** | Plain-text list of stored node links, one per line, built into SublinkPlus |
 | **clash / mihomo** | ss, ssr, trojan, vmess, vless, hy, hy2, tuic, AnyTLS, Socks5, HTTP, HTTPS, Mieru, Snell, OpenVPN, Sudoku, [MASQUE](docs/user/features/subscription-share.md#masque-support) |
 | **surge** | ss, trojan, vmess, VLESS, hy2, tuic, AnyTLS, Snell |
 
@@ -183,10 +183,10 @@ in credentials; URI components are decoded once, including when links are re-exp
 > Sudoku nodes can be imported from official `sudoku://` short links and Clash/mihomo YAML. Use a Mihomo-based client for exported Sudoku nodes. See [Sudoku support](docs/user/features/subscription-share.md#sudoku-support).
 
 > [!NOTE]
-> Snell has native Clash/mihomo and Surge configuration output. SublinkPro uses its own editable link form for Snell, `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`, which appears in the URI output. The v2ray output skips Snell.
+> Snell has native Clash/mihomo and Surge configuration output. SublinkPlus uses its own editable link form for Snell, `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`, which appears in the URI output. The v2ray output skips Snell.
 
 > [!NOTE]
-> OpenVPN supports importing and exporting Mihomo/Clash `proxies:` YAML entries. SublinkPro stores them in an internal round-trip form, `openvpn://server:port?...#name`; this is not an official OpenVPN share-link standard and does not add direct `.ovpn` file import. Certificate and private-key material is URL-encoded, not encrypted, in the stored node link, so protect database access and do not share the internal link.
+> OpenVPN supports importing and exporting Mihomo/Clash `proxies:` YAML entries. SublinkPlus stores them in an internal round-trip form, `openvpn://server:port?...#name`; this is not an official OpenVPN share-link standard and does not add direct `.ovpn` file import. Certificate and private-key material is URL-encoded, not encrypted, in the stored node link, so protect database access and do not share the internal link.
 
 ---
 
@@ -236,7 +236,7 @@ If you need to buy a server, you can support the maintainer through the links be
 
 - **[BandwagonHost](https://bandwagonhost.com/aff.php?aff=19245)**: premium routes, multiple data centers, and CN2 GIA options. Good for high quality route servers, or as a stable landing server with other nodes. Highlights: many VPS locations, CN2 GIA optimized routes, quality route machines.
 - **[Vultr](https://www.vultr.com/?ref=8055869)**: many regions, hourly billing, IP and region changes, starting at $2.5 per month. Good for websites, AI service hosting, route servers, and landing servers. Highlights: many regions, hourly billing, low price, stable service, IPv6 only machines.
-- **[Aliyun](https://www.aliyun.com/minisite/goods?userCode=brje0cbs)**: 99 RMB per year server offer with the same price for new purchase and renewal. Good for domestic deployment and testing, including newapi and SublinkPro. Registration through the link may provide discounts, including AI related discounts. Highlights: suitable for China based deployment and development testing, 99 RMB per year new purchase and renewal, discount coupons.
+- **[Aliyun](https://www.aliyun.com/minisite/goods?userCode=brje0cbs)**: 99 RMB per year server offer with the same price for new purchase and renewal. Good for domestic deployment and testing, including newapi and SublinkPlus. Registration through the link may provide discounts, including AI related discounts. Highlights: suitable for China based deployment and development testing, 99 RMB per year new purchase and renewal, discount coupons.
 
 ### 🙏 Acknowledgements
 

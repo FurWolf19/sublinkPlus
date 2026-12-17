@@ -4,7 +4,7 @@ English | [简体中文](practical-recipes.zh-CN.md)
 
 # Practical Recipes
 
-Common development patterns and step-by-step guides for frequent tasks in SublinkPro.
+Common development patterns and step-by-step guides for frequent tasks in SublinkPlus.
 
 ---
 

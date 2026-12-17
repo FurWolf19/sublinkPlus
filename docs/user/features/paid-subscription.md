@@ -4,7 +4,7 @@ English | [简体中文](paid-subscription.zh-CN.md)
 
 # Paid subscriptions with epay v2
 
-SublinkPro can charge for a subscription share through an external epay v2 merchant gateway. A share is either free or paid. Paid shares keep the same subscription URL and the same node output; the difference is what `/c` returns before payment, after payment, and after expiry.
+SublinkPlus can charge for a subscription share through an external epay v2 merchant gateway. A share is either free or paid. Paid shares keep the same subscription URL and the same node output; the difference is what `/c` returns before payment, after payment, and after expiry.
 
 This page is for the administrator of a self-hosted instance. It covers payment settings, callback URLs, order handling, and what to do when a paid link stops working.
 
@@ -46,7 +46,7 @@ Open the payment settings in the admin UI. It is the only place to configure the
 
 | Field | Meaning |
 |:---|:---|
-| `api_url` | Gateway API base address, including scheme and host. SublinkPro appends `/api/pay/submit`. |
+| `api_url` | Gateway API base address, including scheme and host. SublinkPlus appends `/api/pay/submit`. |
 | `pid` | Merchant ID issued by the gateway. |
 | `merchant_private_key` | Your RSA private key used to sign checkout requests. |
 | `platform_public_key` | Gateway RSA public key used to verify callbacks. |
@@ -89,7 +89,7 @@ The notification endpoint answers the literal string `success` only after the si
 
 The merchant private key is stored encrypted in the database, using the instance's local key, which defaults to the instance API encryption key.
 
-- Choose one key source and keep it stable: the `SUBLINK_API_ENCRYPTION_KEY` environment variable, or `api_encryption_key` in `config.yaml`. The value must be at least 32 characters; a shorter value cannot encrypt the merchant key, and saving the payment settings fails. If neither source is set, SublinkPro generates a 64-character key on first start and stores it in the database.
+- Choose one key source and keep it stable: the `SUBLINK_API_ENCRYPTION_KEY` environment variable, or `api_encryption_key` in `config.yaml`. The value must be at least 32 characters; a shorter value cannot encrypt the merchant key, and saving the payment settings fails. If neither source is set, SublinkPlus generates a 64-character key on first start and stores it in the database.
 - Changing this key makes the stored merchant private key undecryptable. Unpaid paid links then answer `503` until you enter the private key again.
 - While the stored key cannot be decrypted, saving the settings with an empty `merchant_private_key` fails with `400`. Enter the key itself, not an empty value, to recover.
 - Back up the key source together with the database: the `SUBLINK_API_ENCRYPTION_KEY` environment variable, `api_encryption_key` in `config.yaml`, or the local key the instance generated and stored in the database. A database backup that does not carry that key source is incomplete for payment settings.
@@ -108,13 +108,14 @@ A paid share drives one order at a time.
 - **One pending order per share.** A later payment start reuses the pending order and keeps its snapshot; a price change on the share does not change an order that already exists. Once checkout has started, reopening the link shows the waiting page instead of the gateway again, so the payer cannot be charged twice.
 - **Order window is 24 hours** from creation. After that the pending order is no longer reusable. For a share that was never paid, the payment page returns; starting payment closes the old order and creates a new one at the current share price and duration. For a share that was previously paid, an expired renewal order leaves the expired page until you create another renewal order.
 - **The waiting page lasts as long as the order is open.** After a payer has been sent to the gateway, reopening `/c` shows the “waiting for confirmation” page (403) instead of the payment page. It stays that way until the order is paid, closed, or its 24-hour order window expires; then the link falls back to the payment page or the expired page as described above. The page does not poll: the payer or administrator must click the refresh button to check again.
+- **The waiting page can resume checkout.** If the payer returns from the gateway without paying, the waiting page offers **Continue payment**. Submitting it reuses the same pending order, sends the payer to the gateway again, and rotates the return ticket; the previous return link then answers `404`. The page has no link back to the subscription page. Submitting it for an already paid order shows the subscription link instead of the gateway; once the 24-hour window has passed, the old order is closed and a new one is created as described above.
 - **Renewal orders are created by an administrator.** Use a renewal order when a share has expired, or when you want to charge a different price or duration than the share defaults. The share must already be in paid mode; a renewal order on a free share is rejected. Creating one closes the share's other pending order, but the subscription token does not change.
 - **A valid notification still confirms a closed order.** If the gateway later confirms an order that a renewal or close action already closed, that payment is applied: the order becomes paid and the share is extended by the order's duration snapshot. Check the order list before treating a closed order as abandoned.
 - **Manual confirmation starts at the confirmation time.** Manual confirmation requires a note (up to 255 characters) and records the operator. `paid_until` becomes `max(now, current paid_until) + order duration`, so remaining time is extended rather than overwritten, and confirming an already paid order is refused instead of adding time twice.
 - **Notifications are idempotent.** A repeated or concurrent notification for the same order returns `success` but does not extend `paid_until` again; a different `trade_no` for an already-paid order is also safe.
 - **Amounts are compared as numbers** against the order snapshot: `19.900` counts as `19.90` (extra decimal digits are accepted only when they are zero), while a different amount, a wrong merchant ID, an unknown order number, or a non-success trade status changes nothing.
 - **Notifications need a valid signature and timestamp.** A callback missing `timestamp`, or carrying a value that is not an integer, is rejected with `fail`. There is no freshness cutoff: a valid notification that arrives late is still applied while the order is pending or closed.
-- **Browser return does not grant access.** The gateway returns the browser to the return page (`/pay/return/...`), not to the payment page. The return page only reads local order state. A payer who lands there before the notification arrives sees “waiting for confirmation” and can refresh it manually.
+- **Browser return does not grant access.** The gateway returns the browser to the return page (`/pay/return/...`), not to the payment page. The return page only reads local order state. While the order is pending it shows the same “waiting for confirmation” page and **Continue payment** form as `/c`; a payer who lands there before the notification arrives can refresh or resume without creating a second order.
 
 Administrator order endpoints, all behind administrator authentication and disabled in demo mode:
 

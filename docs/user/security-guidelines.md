@@ -4,7 +4,7 @@ English | [简体中文](security-guidelines.zh-CN.md)
 
 # Security Guidelines
 
-This guide outlines security considerations, best practices, and safety checks for SublinkPro development and deployment.
+This guide outlines security considerations, best practices, and safety checks for SublinkPlus development and deployment.
 
 ---
 
@@ -114,7 +114,7 @@ export SUBLINK_MFA_RESET_SECRET=$(vault kv get -field=mfa_secret secret/sublinkp
 **Security considerations**:
 - File permissions: `600` (owner read/write only)
 - Backup regularly
-- Store remote backups only on a trusted HTTPS WebDAV service. System backups may contain account data, access keys, node credentials, and private keys. WebDAV passwords are encrypted at rest, but backup ZIP files are not additionally encrypted by SublinkPro.
+- Store remote backups only on a trusted HTTPS WebDAV service. System backups may contain account data, access keys, node credentials, and private keys. WebDAV passwords are encrypted at rest, but backup ZIP files are not additionally encrypted by SublinkPlus.
 - Encrypt at rest (filesystem level)
 - Not recommended for multi-instance deployments
 

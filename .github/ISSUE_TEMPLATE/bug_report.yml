@@ -18,7 +18,7 @@ body:
       description: |
         您运行的软件版本是多少？
         What version of the software are you running?
-      placeholder: 例如 v1.0.0 (e.g. v1.0.0)
+      placeholder: 例如 v1.0 (e.g. v1.0)
     validations:
       required: true
   - type: dropdown

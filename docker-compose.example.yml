@@ -1,4 +1,4 @@
-# SublinkPro Docker Compose 配置模板
+# SublinkPlus Docker Compose 配置模板
 # ============================================
 # 复制此文件为 docker-compose.yml 并根据需要修改
 # 使用方法: docker-compose up -d

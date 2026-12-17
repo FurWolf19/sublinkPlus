@@ -1,6 +1,6 @@
-# SublinkPro Documentation Map (online manual)
+# SublinkPlus Documentation Map (online manual)
 
-This turns the skill into an **online instruction manual** for SublinkPro: when the
+This turns the skill into an **online instruction manual** for SublinkPlus: when the
 user asks *how something works*, *how to configure it*, *what a feature does*, or
 *how to operate the project itself* (not a live API call), the agent answers from
 the project's official docs.

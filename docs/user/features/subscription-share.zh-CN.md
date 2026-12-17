@@ -78,7 +78,7 @@
 - 原生输出包括 `clash`、`mihomo`、`surge`、`v2ray` 和 `uri`。
 - 在分享详情或批量导出中选择 **URI**。`/c/?token=<shareToken>&client=uri` 应用订阅的筛选、排序和重命名规则，以 UTF-8 纯文本逐行返回所选节点保存的链接，包括 V2Ray 输出会跳过的 Snell、OpenVPN 和 Sudoku。节点过滤脚本和输出脚本收到的客户端类型为 `uri`。包含项目专用链接格式在内的各类链接，由导入客户端决定是否支持。
 - 在 **用户中心 -> Sub-Store** 启用 sidecar 并选择目标后，分享链接还可以请求已选中的扩展目标：`loon`、`egern`、`stash`、`surfboard`、`shadowrocket`、`quanx`、`sing-box`、`json`。
-- 扩展输出使用 SublinkPro 的 mihomo/Clash YAML 作为桥接格式，并调用外部 Sub-Store sidecar。sidecar parser 只转换代理节点，不保留策略组、规则、DNS 等完整 Clash 配置段。
+- 扩展输出使用 SublinkPlus 的 mihomo/Clash YAML 作为桥接格式，并调用外部 Sub-Store sidecar。sidecar parser 只转换代理节点，不保留策略组、规则、DNS 等完整 Clash 配置段。
 - 如果请求扩展客户端时未配置 sidecar，或目标未在用户中心选中，请求会返回明确错误，不会静默回退到 V2ray。
 
 ## 订阅更新间隔
@@ -97,7 +97,7 @@
 
 ## 节点命名变量
 
-`NodeNameRule` 控制订阅输出时的节点名称。留空时，SublinkPro 会保留节点的实际使用名称。变量会在生成订阅时替换，因此速度、延迟、国家、标签、解锁状态等值都来自系统当前保存的节点数据。
+`NodeNameRule` 控制订阅输出时的节点名称。留空时，SublinkPlus 会保留节点的实际使用名称。变量会在生成订阅时替换，因此速度、延迟、国家、标签、解锁状态等值都来自系统当前保存的节点数据。
 
 常用变量：
 
@@ -149,34 +149,34 @@ $Name$ServiceMarks({"prefix":" · ","services":[{"provider":"youtube_premium","l
 ## Mieru 输出说明
 
 - Clash/mihomo 订阅将 Mieru 节点输出为 YAML，支持 `server`、`port` 或 `port-range`、`transport`、登录凭据及可选的 `multiplexing`、`handshake-mode`、`traffic-pattern` 和 `dialer-proxy`。
-- 添加节点支持两种 [Mieru 官方格式](https://github.com/enfein/mieru/blob/v3.39.0/docs/client-install.zh_CN.md#分享客户端的设置)。`mieru://` 携带 Base64 编码的 Protobuf 客户端配置，`mierus://` 使用 `port=2090-2099&profile=default&protocol=TCP` 等参数。每条链接对应一个 SublinkPro 节点。Clash/mihomo 导出要求单服务器、单一传输协议，以及单端口或一个连续端口范围。同一协议下连续的端口绑定可合并为一个范围，无法满足这些条件的节点会跳过。编辑原始字段时会保留分享格式和其他绑定。
-- 应用启动升级时，会将可转换的旧版 SublinkPro 链接迁移为 `mierus://`，原节点 ID 保持不变。迁移日志会标明需要修正链接的节点。
-- `/c?client=v2ray` 与 Surge 当前不支持 Mieru；SublinkPro 会跳过 Mieru 节点，不会把 `mieru://` 链接写入 v2ray base64，也不会生成 Surge 配置。
+- 添加节点支持两种 [Mieru 官方格式](https://github.com/enfein/mieru/blob/v3.39.0/docs/client-install.zh_CN.md#分享客户端的设置)。`mieru://` 携带 Base64 编码的 Protobuf 客户端配置，`mierus://` 使用 `port=2090-2099&profile=default&protocol=TCP` 等参数。每条链接对应一个 SublinkPlus 节点。Clash/mihomo 导出要求单服务器、单一传输协议，以及单端口或一个连续端口范围。同一协议下连续的端口绑定可合并为一个范围，无法满足这些条件的节点会跳过。编辑原始字段时会保留分享格式和其他绑定。
+- 应用启动升级时，会将可转换的旧版 SublinkPlus 链接迁移为 `mierus://`，原节点 ID 保持不变。迁移日志会标明需要修正链接的节点。
+- `/c?client=v2ray` 与 Surge 当前不支持 Mieru；SublinkPlus 会跳过 Mieru 节点，不会把 `mieru://` 链接写入 v2ray base64，也不会生成 Surge 配置。
 
 ## Sudoku 支持
 
 - 添加节点时，可粘贴官方 `sudoku://` 短链，或包含 `type: sudoku` 节点的 Clash/mihomo YAML。可在节点原始信息中编辑服务器、密钥、编码和 HTTPMask 参数。
 - Clash/mihomo 订阅以 `type: sudoku` 输出节点，保留密钥、AEAD 算法、填充率（包括 `0`）、下行模式、编码表、多路复用及 HTTPMask 参数。导出时应用 UDP 和链式代理设置。节点测速由内置 Mihomo 适配器处理。参见 [Mihomo Sudoku 配置](https://wiki.metacubex.one/config/proxies/sudoku/)。
 - 请使用支持 Sudoku 的 Mihomo 客户端。内置的 v2ray 和 Surge 订阅输出会跳过 Sudoku 节点。
-- SublinkPro 将 YAML 导入保存为 `sudoku://` 时，会通过扩展字段记录填充率、`dialer-proxy` 等 Mihomo 配置。独立 Sudoku 客户端读取官方短链字段，对格式以外的设置采用自身默认值。参见 [官方短链格式](https://github.com/SUDOKU-ASCII/sudoku/blob/main/doc/README.md#short-link-format)。
+- SublinkPlus 将 YAML 导入保存为 `sudoku://` 时，会通过扩展字段记录填充率、`dialer-proxy` 等 Mihomo 配置。独立 Sudoku 客户端读取官方短链字段，对格式以外的设置采用自身默认值。参见 [官方短链格式](https://github.com/SUDOKU-ASCII/sudoku/blob/main/doc/README.md#short-link-format)。
 
 ## MASQUE 支持
 
 - 使用兼容的 `masque://` 链接或包含 `type: masque` 的 Mihomo YAML 添加节点。机场导入也支持明文或 Base64 编码的节点链接列表。节点测速和 SOCKS5 转发由内置 Mihomo 适配器处理。
 - `h2` 和 `h3` 至少需要一个本地隧道地址，可按配置转发 UDP。`h3-l4proxy` 仅转发 TCP，可省略本地隧道地址。默认传输为 `h3`。MASQUE 使用节点自身的 UDP 和服务端公钥校验设置。`gvisor` IP 栈需要包含 `with_gvisor` 的 Mihomo 构建。[Mihomo MASQUE 配置](https://wiki.metacubex.one/config/proxies/masque/)
-- `client=clash` 和 `client=mihomo` 输出 YAML，保留密钥、隧道配置、DNS、IP 栈、拥塞设置和适用的 `dialer-proxy`。`client=uri` 输出节点链接及其 SublinkPro 扩展字段。内置 v2ray 和 Surge 输出会跳过 MASQUE。节点链接与 YAML 都包含客户端私钥，应按凭据保管。
+- `client=clash` 和 `client=mihomo` 输出 YAML，保留密钥、隧道配置、DNS、IP 栈、拥塞设置和适用的 `dialer-proxy`。`client=uri` 输出节点链接及其 SublinkPlus 扩展字段。内置 v2ray 和 Surge 输出会跳过 MASQUE。节点链接与 YAML 都包含客户端私钥，应按凭据保管。
 - 使用已注册设备的凭据。常见链接将私钥放在 userinfo 或 `privateKey` 参数，服务端公钥放在 `publickey` 或 `publicKey`，隧道地址放在 `address` 或 `ip`、`ipv6`。已知的消费版 WARP 端点可以省略服务端公钥。自定义端点需要提供实际的服务端公钥，可用 Mihomo YAML 配置高级选项。内置连接默认校验服务端公钥。
 
 ## Snell 输出说明
 
 - Snell 支持 Clash/mihomo 与 Surge 输出。`/c?client=clash` 会按 mihomo YAML 字段输出 `type: snell`、`server`、`port`、`psk`，并保留可选的 `version`、`udp` 与 `obfs-opts`（`mode` / `host`）、通用连接层选项（`tfo`、`mptcp`、`interface-name`、`routing-mark`、`ip-version`）以及链式代理 `dialer-proxy`；`/c?client=surge` 会输出 `snell, server, port, psk=...`，并按需追加 `version`、`obfs`、`obfs-host`、`tfo` 与 `udp-relay`（`mptcp`、`interface-name`、`routing-mark`、`ip-version` 为 mihomo 专属，Surge 无对应字段不输出）。
-- Snell 官方没有定义通用的分享链接方案，mihomo 以 Clash YAML 字段描述 Snell。SublinkPro 内部使用 `snell://server:port?psk=...&version=...&obfs=...&obfs-host=...#name` 作为原始编辑和 Clash/mihomo、Surge 导入回写格式；`version` 默认为 mihomo 的 Snell v1，取值范围为 1/2/3。
-- `/c?client=v2ray` 当前不支持 Snell；SublinkPro 会跳过 Snell 节点，不会把 `snell://` 链接写入 v2ray base64。
+- Snell 官方没有定义通用的分享链接方案，mihomo 以 Clash YAML 字段描述 Snell。SublinkPlus 内部使用 `snell://server:port?psk=...&version=...&obfs=...&obfs-host=...#name` 作为原始编辑和 Clash/mihomo、Surge 导入回写格式；`version` 默认为 mihomo 的 Snell v1，取值范围为 1/2/3。
+- `/c?client=v2ray` 当前不支持 Snell；SublinkPlus 会跳过 Snell 节点，不会把 `snell://` 链接写入 v2ray base64。
 
 ## OpenVPN 输出说明
 
 - `/c?client=clash` 会将 OpenVPN 节点输出为 `type: openvpn`，并保留导入的 Mihomo 字段，包括 PEM/密钥块、账号凭据、传输与加密选项、保活、IP 栈、DNS、通用连接层选项及链式代理 `dialer-proxy`。
-- SublinkPro 将 OpenVPN 节点保存为 `openvpn://server:port?...#name`，用于原始编辑与 Clash/mihomo 往返转换。URI 输出包含这种项目专用链接格式。暂不支持直接导入 `.ovpn` 文件。
+- SublinkPlus 将 OpenVPN 节点保存为 `openvpn://server:port?...#name`，用于原始编辑与 Clash/mihomo 往返转换。URI 输出包含这种项目专用链接格式。暂不支持直接导入 `.ovpn` 文件。
 - `/c?client=v2ray` 与 Surge 会跳过 OpenVPN 节点。敏感密钥材料在内部链接中仅经过 URL 编码，并未加密。
 
 ## VLESS XHTTP 输出说明

@@ -19,4 +19,4 @@
 
 仓库技能位于 .agents/skills/。如果编码 Agent 未自动加载技能，可直接阅读对应的 SKILL.md。Claude Code 通过 Git 已跟踪的 .claude/skills 软链接发现同一套技能。
 
-可安装的 [SublinkPro Skill](../../skills/sublinkpro/README.zh-CN.md) 用于让 AI 助手操作运行中的实例。下载包附带 [API 参考](../../skills/sublinkpro/reference/api.md)。
+可安装的 [SublinkPlus Skill](../../skills/sublinkpro/README.zh-CN.md) 用于让 AI 助手操作运行中的实例。下载包附带 [API 参考](../../skills/sublinkpro/reference/api.md)。

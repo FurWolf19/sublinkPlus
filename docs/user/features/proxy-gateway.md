@@ -4,7 +4,7 @@ English | [简体中文](proxy-gateway.zh-CN.md)
 
 # Proxy Gateway
 
-The proxy gateway forwards client traffic through nodes already stored in SublinkPro. A **listener** determines the address, port, and protocol clients connect to. A **routing policy** determines which nodes the gateway can use and how it selects one. **Sticky sessions** give the last successful outbound node priority for the same client while its binding is valid.
+The proxy gateway forwards client traffic through nodes already stored in SublinkPlus. A **listener** determines the address, port, and protocol clients connect to. A **routing policy** determines which nodes the gateway can use and how it selects one. **Sticky sessions** give the last successful outbound node priority for the same client while its binding is valid.
 
 ## Set up a listener
 

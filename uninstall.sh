@@ -1,6 +1,6 @@
 #!/bin/sh
-# SublinkPro 一键卸载脚本
-# 该脚本将完全卸载 SublinkPro 及其相关服务
+# SublinkPlus 一键卸载脚本
+# 该脚本将完全卸载 SublinkPlus 及其相关服务
 
 # 颜色定义
 RED='\033[0;31m'
@@ -25,11 +25,11 @@ else
 fi
 
 printf "${YELLOW}========================================${NC}\n"
-printf "${YELLOW}       SublinkPro 卸载脚本${NC}\n"
+printf "${YELLOW}       SublinkPlus 卸载脚本${NC}\n"
 printf "${YELLOW}========================================${NC}\n\n"
 
 # 确认卸载
-printf "${RED}警告: 此操作将卸载 SublinkPro 服务!${NC}\n"
+printf "${RED}警告: 此操作将卸载 SublinkPlus 服务!${NC}\n"
 printf "是否继续? [y/N]: "
 read confirm
 if [ "$confirm" != "y" ] && [ "$confirm" != "Y" ]; then
@@ -120,4 +120,4 @@ if [ "$keep_data" != "n" ] && [ "$keep_data" != "N" ] && [ -d "$INSTALL_DIR" ]; 
     printf "${YELLOW}如需完全清理，请手动执行: rm -rf $INSTALL_DIR${NC}\n\n"
 fi
 
-printf "感谢使用 SublinkPro！\n"
+printf "感谢使用 SublinkPlus！\n"

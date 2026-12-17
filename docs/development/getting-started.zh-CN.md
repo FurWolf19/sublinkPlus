@@ -4,7 +4,7 @@
 
 # 开发指南
 
-欢迎参与 SublinkPro 的开发。本指南聚焦于：
+欢迎参与 SublinkPlus 的开发。本指南聚焦于：
 
 - 如何在本地跑通前后端开发环境
 - 生产构建链路实际是什么
@@ -16,7 +16,7 @@
 ## 📁 项目结构
 
 ```text
-sublinkPro/
+sublinkPlus/
 ├── api/                     # HTTP API / controller
 ├── models/                  # 数据模型、持久化、迁移
 ├── services/                # 业务服务与后台子系统
@@ -388,7 +388,7 @@ MustRegisterProtocol(newProxyProtocolSpec(...))
   - `seqPlacement`、`seqKey`、`uplinkHTTPMethod`、`uplinkDataPlacement`、`uplinkDataKey`、`uplinkChunkSize`、`scMaxEachPostBytes` 和 `scMinPostsIntervalMs` 对应各自的连字符字段
   - `xmux` 对应 `reuse-settings`，包括连接限制、复用次数和保活时间
   - `downloadSettings` → `xhttp-opts.download-settings`
-- SublinkPro 将 `downloadSettings` 保存为扁平对象。其中包含 `path`、`host`、`headers`、`xmux`、`server`、`port`、`tls`、`alpn`、`servername`、`fingerprint` 和 `certificate`。`skipCertVerify`、`nameCertVerify`、`clientFingerprint`、`privateKey`、`realityOpts`、`echOpts`、`shadowTLSOpts`、`restlsOpts` 和 `jlsOpts` 对应各自的连字符字段。往返转换会保留显式设置的 `false` 和空下载请求头等值。
+- SublinkPlus 将 `downloadSettings` 保存为扁平对象。其中包含 `path`、`host`、`headers`、`xmux`、`server`、`port`、`tls`、`alpn`、`servername`、`fingerprint` 和 `certificate`。`skipCertVerify`、`nameCertVerify`、`clientFingerprint`、`privateKey`、`realityOpts`、`echOpts`、`shadowTLSOpts`、`restlsOpts` 和 `jlsOpts` 对应各自的连字符字段。往返转换会保留显式设置的 `false` 和空下载请求头等值。
 
 需要特别区分两类 ECH 语义：
 
@@ -461,7 +461,7 @@ MustRegisterProtocol(newProxyProtocolSpec(...))
 
 ## ⏰ 定时任务开发指南
 
-SublinkPro 使用模块化定时任务系统，基于 `robfig/cron`。
+SublinkPlus 使用模块化定时任务系统，基于 `robfig/cron`。
 
 ### 目录结构
 

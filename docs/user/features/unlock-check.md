@@ -4,7 +4,7 @@ English | [简体中文](unlock-check.zh-CN.md)
 
 # Unlock Checks
 
-SublinkPro now supports **streaming / AI service availability checks** as part of the node check flow.
+SublinkPlus now supports **streaming / AI service availability checks** as part of the node check flow.
 
 This feature does not start a separate task system. It runs directly inside the existing **node check / speed test profile** flow:
 

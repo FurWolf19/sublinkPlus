@@ -4,7 +4,7 @@ English | [简体中文](installation.zh-CN.md)
 
 # Installation Guide
 
-This document explains how to install, update, and uninstall SublinkPro.
+This document explains how to install, update, and uninstall SublinkPlus.
 
 ## Choose a version
 

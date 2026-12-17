@@ -4,7 +4,7 @@ English | [简体中文](getting-started.zh-CN.md)
 
 # Development Guide
 
-Welcome to SublinkPro development. This guide focuses on:
+Welcome to SublinkPlus development. This guide focuses on:
 
 - How to run the backend and frontend locally
 - What the production build flow actually does
@@ -16,7 +16,7 @@ Welcome to SublinkPro development. This guide focuses on:
 ## 📁 Project Structure
 
 ```text
-sublinkPro/
+sublinkPlus/
 ├── api/                     # HTTP API / controller
 ├── models/                  # Data models, persistence, migrations
 ├── services/                # Business services and background subsystems
@@ -388,7 +388,7 @@ This repository handles `vless + xhttp` with these rules:
   - `seqPlacement`, `seqKey`, `uplinkHTTPMethod`, `uplinkDataPlacement`, `uplinkDataKey`, `uplinkChunkSize`, `scMaxEachPostBytes` and `scMinPostsIntervalMs` map to the corresponding hyphenated fields
   - `xmux` maps to `reuse-settings`, including connection limits, reuse counts, and keepalive
   - `downloadSettings` maps to `xhttp-opts.download-settings`
-- SublinkPro stores `downloadSettings` as a flat object. It includes `path`, `host`, `headers`, `xmux`, `server`, `port`, `tls`, `alpn`, `servername`, `fingerprint`, and `certificate`. It also maps `skipCertVerify`, `nameCertVerify`, `clientFingerprint`, `privateKey`, `realityOpts`, `echOpts`, `shadowTLSOpts`, `restlsOpts`, and `jlsOpts` to their hyphenated equivalents. Explicit values such as `false` and empty download headers survive the round trip.
+- SublinkPlus stores `downloadSettings` as a flat object. It includes `path`, `host`, `headers`, `xmux`, `server`, `port`, `tls`, `alpn`, `servername`, `fingerprint`, and `certificate`. It also maps `skipCertVerify`, `nameCertVerify`, `clientFingerprint`, `privateKey`, `realityOpts`, `echOpts`, `shadowTLSOpts`, `restlsOpts`, and `jlsOpts` to their hyphenated equivalents. Explicit values such as `false` and empty download headers survive the round trip.
 
 Two ECH meanings must be kept separate:
 
@@ -461,7 +461,7 @@ When adding a real protocol, it is recommended to copy the `ProtocolDemo` struct
 
 ## ⏰ Scheduled Task Development Guide
 
-SublinkPro uses a modular scheduled task system based on `robfig/cron`.
+SublinkPlus uses a modular scheduled task system based on `robfig/cron`.
 
 ### Directory structure
 

@@ -19,4 +19,4 @@ Before declaring work complete, staging, committing, or opening or updating a PR
 
 Repository skills live in .agents/skills/. Open the relevant SKILL.md directly if the coding agent does not discover it. Claude Code discovers these same files through the tracked .claude/skills symlink.
 
-The [SublinkPro Skill](../../skills/sublinkpro/README.md) is the installable tool for users who want an AI assistant to operate their instance. Its [API reference](../../skills/sublinkpro/reference/api.md) is bundled with the download.
+The [SublinkPlus Skill](../../skills/sublinkpro/README.md) is the installable tool for users who want an AI assistant to operate their instance. Its [API reference](../../skills/sublinkpro/reference/api.md) is bundled with the download.

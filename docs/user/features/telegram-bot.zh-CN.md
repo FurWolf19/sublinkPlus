@@ -4,7 +4,7 @@
 
 # Telegram 机器人
 
-SublinkPro 内置了强大的 Telegram 机器人，让您可以通过 Telegram 随时随地管理您的系统。
+SublinkPlus 内置了强大的 Telegram 机器人，让您可以通过 Telegram 随时随地管理您的系统。
 
 ---
 
@@ -31,7 +31,7 @@ SublinkPro 内置了强大的 Telegram 机器人，让您可以通过 Telegram �
 
 ### 2. 系统配置
 
-- 进入 SublinkPro 「系统设置」 -> 「Telegram 设置」
+- 进入 SublinkPlus 「系统设置」 -> 「Telegram 设置」
 - 填入 **Bot Token**
 - (可选) 配置 **代理设置**，如果您的服务器无法直接访问 Telegram API
 - (可选) 配置 **远程访问域名**，用于机器人生成可访问的订阅链接

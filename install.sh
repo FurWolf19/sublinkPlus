@@ -1,5 +1,5 @@
 #!/bin/sh
-# SublinkPro 安装/更新脚本
+# SublinkPlus 安装/更新脚本
 # 支持全新安装、更新程序、重新安装等操作
 
 # 颜色定义
@@ -421,13 +421,13 @@ reinstall_program() {
 show_installed_menu() {
     printf "\n"
     printf "╔══════════════════════════════════════════╗\n"
-    printf "║       SublinkPro 安装/更新脚本           ║\n"
+    printf "║       SublinkPlus 安装/更新脚本          ║\n"
     printf "╠══════════════════════════════════════════╣\n"
     printf "║  当前版本: %-29s ║\n" "$current_version"
     printf "║  最新版本: %-29s ║\n" "$latest_release"
     printf "╚══════════════════════════════════════════╝\n"
     printf "\n"
-    printf "检测到已安装 SublinkPro，请选择操作：\n"
+    printf "检测到已安装 SublinkPlus，请选择操作：\n"
     printf "  ${GREEN}1)${NC} 更新程序（保留所有数据）\n"
     printf "  ${YELLOW}2)${NC} 重新安装（可选择是否保留数据）\n"
     printf "  ${RED}3)${NC} 取消操作\n"
@@ -457,7 +457,7 @@ show_installed_menu() {
 show_not_installed_menu() {
     printf "\n"
     printf "╔══════════════════════════════════════════╗\n"
-    printf "║       SublinkPro 安装脚本                ║\n"
+    printf "║       SublinkPlus 安装脚本               ║\n"
     printf "╠══════════════════════════════════════════╣\n"
     printf "║  最新版本: %-29s ║\n" "$latest_release"
     printf "╚══════════════════════════════════════════╝\n"

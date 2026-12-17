@@ -1,6 +1,6 @@
 # AGENTS.md
 
-SublinkPro is a single Go application with a React/Vite frontend. Start with the [coding agent guide](docs/agents/README.md) for task navigation and the [developer guide](docs/development/README.md) for setup.
+SublinkPlus is a single Go application with a React/Vite frontend. Start with the [coding agent guide](docs/agents/README.md) for task navigation and the [developer guide](docs/development/README.md) for setup.
 
 ## Required workflow for agents
 
@@ -29,7 +29,7 @@ The Go entry point is [main.go](main.go). The frontend entry point is [webs/src/
 | Persistence, settings, and migrations | `config/`, `models/`, `database/`, [models/db_migrate.go](models/db_migrate.go) |
 | Subscriptions and protocols | [api/clients.go](api/clients.go), `node/`, `node/protocol/` |
 | Frontend API, routes, and pages | `webs/src/api/`, `webs/src/routes/`, `webs/src/views/` |
-| Installable SublinkPro Skill | [skills/sublinkpro](skills/sublinkpro/) |
+| Installable SublinkPlus Skill | [skills/sublinkpro](skills/sublinkpro/) |
 
 - Keep route registration in `routers/`, business logic in `services/`, persistence in backend models, and scheduled tasks in `services/scheduler/`. Prefer existing patterns and abstractions in the owning layer.
 - Limit each change to the requested behavior and the code, tests, and documentation needed to support it. Reuse existing paths and make the smallest shared change that the feature requires. Treat independent cleanup, hardening, and refactoring as separate work that requires its own request. Review every changed file against the request before validation and remove incidental changes.
@@ -62,4 +62,4 @@ Open the relevant specialist skill for [theme changes](.agents/skills/theme-chec
 ## Configuration and operations
 
 - Config precedence is flags, environment, `db/config.yaml`, database settings, then defaults. Common defaults are port `8000`, `sqlite://./db/sublink.db`, `./db` for data, and `./logs` for logs. Docker uses `/app/db`, `/app/template`, and `/app/logs`. See the [configuration reference](docs/user/configuration.md).
-- In deployment guidance, remind users to change the default admin password. SQLite-to-MySQL/PostgreSQL migration requires a manual restart. SublinkPro databases are incompatible with upstream project databases. See the [security guide](docs/user/security-guidelines.md).
+- In deployment guidance, remind users to change the default admin password. SQLite-to-MySQL/PostgreSQL migration requires a manual restart. SublinkPlus databases are incompatible with upstream project databases. See the [security guide](docs/user/security-guidelines.md).

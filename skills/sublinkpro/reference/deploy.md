@@ -1,7 +1,7 @@
-# SublinkPro Deployment Reference
+# SublinkPlus Deployment Reference
 
 The factual, copy-pasteable command catalog the agent uses when deploying or
-managing a SublinkPro instance. **Do not invent commands or flags beyond what is
+managing a SublinkPlus instance. **Do not invent commands or flags beyond what is
 listed here.** Every command below is verified against the project's
 `docs/user/installation.md`, `README.md`, `docker-compose.example.yml`, and
 `install.sh`.
@@ -14,7 +14,7 @@ main `SKILL.md`.
 
 ## Defaults & key facts
 
-- **Images** include `njmlp/sublink-plus:latest` for stable releases, `njmlp/sublink-plus:dev` for rolling development builds, and `njmlp/sublink-plus:preview` for rolling main-branch prereleases. To pin a Preview, copy its timestamped image tag from the prerelease notes.
+- **Images** include `njmlp/sublink-plus:latest` for stable releases, `njmlp/sublink-plus:dev` for rolling development builds, and `njmlp/sublink-plus:preview` for prereleases published from the `sublink-plus` default branch. To pin a Preview, copy its timestamped image tag from the prerelease notes.
 - **Port:** `8000` (web UI + API).
 - **Default login:** `admin` / `123456` — tell the user to change it immediately.
 - **Data directories** (persist across upgrades; removing them is destructive):
@@ -29,7 +29,7 @@ main `SKILL.md`.
 ## Prerequisites & detection
 
 Before choosing a method, check what the target host has. Run these on whichever
-host will run SublinkPro (local shell, or via `ssh user@host '...'` for remote):
+host will run SublinkPlus (local shell, or via `ssh user@host '...'` for remote):
 
 ```bash
 docker --version              # is Docker installed?
@@ -139,7 +139,7 @@ service; keep it on the internal compose network and do **not** publish its port
 
 Sub-Store is then enabled in-app under **User Center -> Sub-Store** (base URL
 e.g. `http://substore:3000`), not via env vars.
-SublinkPro's `client=uri` subscription output is built in and available on all installations.
+SublinkPlus's `client=uri` subscription output is built in and available on all installations.
 
 ---
 
@@ -174,7 +174,7 @@ The script installs to `/usr/local/bin/sublink` and registers a `systemd`
 
 ## Configuration (env vars & config file)
 
-**Everything below is optional.** SublinkPro runs with sensible defaults out of
+**Everything below is optional.** SublinkPlus runs with sensible defaults out of
 the box — a fresh deploy needs *zero* configuration. Offer these only as a
 short, skippable step ("want to customize anything, or use defaults?"). Set just
 the ones the user actually asks for.

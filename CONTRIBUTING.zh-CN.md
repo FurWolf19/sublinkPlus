@@ -2,7 +2,7 @@
 
 # 贡献指南
 
-感谢你对 SublinkPro 的关注!本指南将帮助你开始贡献。
+感谢你对 SublinkPlus 的关注!本指南将帮助你开始贡献。
 
 ## 快速开始
 
@@ -178,8 +178,7 @@ go test ./...            # 运行所有测试
 - 📖 阅读 [开发指南](docs/development/getting-started.zh-CN.md)
 - 🐛 通过 [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues) 报告问题
 - 💬 在 [GitHub Discussions](https://github.com/FurWolf19/sublinkPlus/discussions) 参与讨论
-- 📱 加入 Telegram: [SublinkPro 社区](https://t.me/sublinkpro)
 
 ## 许可证
 
-向 SublinkPro 贡献即表示你同意你的贡献将采用与项目相同的许可证。
+向 SublinkPlus 贡献即表示你同意你的贡献将采用与项目相同的许可证。

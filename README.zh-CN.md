@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="webs/src/assets/images/logo-dark.svg" />
-    <img src="webs/src/assets/images/logo.svg" alt="SublinkPro" width="280" />
+    <img src="webs/src/assets/images/logo.svg" alt="SublinkPlus" width="280" />
   </picture>
   
   **✨ 强大的代理订阅管理与转换工具 ✨**
@@ -43,7 +43,7 @@
 
 ## 📖 项目简介
 
-`SublinkPro` 是基于优秀的开源项目 [sublinkX](https://github.com/gooaclok819/sublinkX) / [sublinkE](https://github.com/eun1e/sublinkE) 进行二次开发，在原项目基础上做了彻底的重构与优化，并添加了更多功能。感谢原作者的付出与贡献。
+`SublinkPlus` 是基于优秀的开源项目 [sublinkX](https://github.com/gooaclok819/sublinkX) / [sublinkE](https://github.com/eun1e/sublinkE) 进行二次开发，在原项目基础上做了彻底的重构与优化，并添加了更多功能。感谢原作者的付出与贡献。
 
 - 🎨 **前端框架**：基于 [Berry Free React Material UI Admin Template](https://github.com/codedthemes/berry-free-react-admin-template)
 - ⚡ **后端技术**：Go + Gin + Gorm
@@ -127,7 +127,7 @@ docker compose up -d
 > 将镜像改为 `njmlp/sublink-plus:preview` 可跟随已发布的预发布版本。固定版本、一键脚本和升级方式见 [📦 安装部署指南](docs/user/installation.zh-CN.md)。
 
 > [!TIP]
-> Docker 镜像已内置 `cloudflared`。登录后可在 `用户中心 -> Cloudflare Tunnel` 填写 token 并启动；启用自动连接后，SublinkPro 会随服务启动连接 Tunnel，并在连接器意外退出后重试。
+> Docker 镜像已内置 `cloudflared`。登录后可在 `用户中心 -> Cloudflare Tunnel` 填写 token 并启动；启用自动连接后，SublinkPlus 会随服务启动连接 Tunnel，并在连接器意外退出后重试。
 
 ### 从 SQLite 迁移到 MySQL / PostgreSQL
 
@@ -155,7 +155,7 @@ docker compose up -d
 
 [完整文档目录](docs/README.zh-CN.md)
 
-- [用户指南](docs/user/README.zh-CN.md) · 安装、配置和使用 SublinkPro
+- [用户指南](docs/user/README.zh-CN.md) · 安装、配置和使用 SublinkPlus
 - [开发指南](docs/development/README.zh-CN.md) · 本地开发、验证和贡献
 - [编码 Agent 指南](docs/agents/README.zh-CN.md) · 定位代码、项目规则和专项技能
 
@@ -171,7 +171,7 @@ URI 各部分只解码一次，重新导出链接时也会保留其原始含义�
 | 客户端 | 支持协议 |
 |:---|:---|
 | **v2ray** | base64 通用格式（不输出 Clash/mihomo 专属协议，如 Mieru、Snell、OpenVPN、Sudoku） |
-| **URI** | SublinkPro 内置的纯文本格式，逐行输出保存的节点链接 |
+| **URI** | SublinkPlus 内置的纯文本格式，逐行输出保存的节点链接 |
 | **clash / mihomo** | ss, ssr, trojan, vmess, vless, hy, hy2, tuic, AnyTLS, Socks5, HTTP, HTTPS, Mieru, Snell, OpenVPN, Sudoku, [MASQUE](docs/user/features/subscription-share.zh-CN.md#masque-支持) |
 | **surge** | ss, trojan, vmess, VLESS, hy2, tuic, AnyTLS, Snell |
 
@@ -183,10 +183,10 @@ URI 各部分只解码一次，重新导出链接时也会保留其原始含义�
 > Sudoku 节点支持从官方 `sudoku://` 短链和 Clash/mihomo YAML 导入。请使用基于 Mihomo 的客户端加载导出的 Sudoku 节点。参见 [Sudoku 支持](docs/user/features/subscription-share.zh-CN.md#sudoku-支持)。
 
 > [!NOTE]
-> Snell 支持原生 Clash/mihomo 与 Surge 配置输出。SublinkPro 使用自有的可编辑链接格式 `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`，URI 输出会包含这种链接。v2ray 输出会跳过 Snell。
+> Snell 支持原生 Clash/mihomo 与 Surge 配置输出。SublinkPlus 使用自有的可编辑链接格式 `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`，URI 输出会包含这种链接。v2ray 输出会跳过 Snell。
 
 > [!NOTE]
-> OpenVPN 支持导入和导出 Mihomo/Clash `proxies:` YAML 节点。SublinkPro 会将其保存为内部往返格式 `openvpn://server:port?...#name`；这不是 OpenVPN 官方分享链接规范，也不代表已支持直接导入 `.ovpn` 文件。证书与私钥会经过 URL 编码（并非加密）后保存在节点链接中，请保护数据库访问权限且不要分享该内部链接。
+> OpenVPN 支持导入和导出 Mihomo/Clash `proxies:` YAML 节点。SublinkPlus 会将其保存为内部往返格式 `openvpn://server:port?...#name`；这不是 OpenVPN 官方分享链接规范，也不代表已支持直接导入 `.ovpn` 文件。证书与私钥会经过 URL 编码（并非加密）后保存在节点链接中，请保护数据库访问权限且不要分享该内部链接。
 
 ---
 
@@ -236,7 +236,7 @@ URI 各部分只解码一次，重新导出链接时也会保留其原始含义�
 
 - **[BandwagonHost (搬瓦工)](https://bandwagonhost.com/aff.php?aff=19245)**：精品线路，提供多机房与 CN2 GIA 等线路方案，适合优质线路机。也可以当作稳定落地机结合打野节点使用。亮点：多机房 VPS 方案、可关注 CN2 GIA 优化线路、高质量线路机。
 - **[Vultr](https://www.vultr.com/?ref=8055869)**：海量机房可选，按小时结算收费，IP随时更换、地区可随时更换，最低$2.5/月，适合建站和 AI 服务托管等，也可作为线路机和落地机使用。亮点：多机房地区可选、按小时计费、低价稳定、有纯 V6 机器。
-- **[阿里云 (Aliyun)](https://www.aliyun.com/minisite/goods?userCode=brje0cbs)**：99 元/年服务器新购续费同价，适合日常建站和测试，可部署 newapi 和 sublinkPro 等服务，通过链接注册可享受优惠（AI 等均可使用折扣）。亮点：适合国内部署与开发测试、99 元/年服务器新购续费同价、可领折扣券。
+- **[阿里云 (Aliyun)](https://www.aliyun.com/minisite/goods?userCode=brje0cbs)**：99 元/年服务器新购续费同价，适合日常建站和测试，可部署 newapi 和 SublinkPlus 等服务，通过链接注册可享受优惠（AI 等均可使用折扣）。亮点：适合国内部署与开发测试、99 元/年服务器新购续费同价、可领折扣券。
 
 ### 🙏 致谢
 

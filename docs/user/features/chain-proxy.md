@@ -4,7 +4,7 @@ English | [简体中文](chain-proxy.zh-CN.md)
 
 # Chain Proxy
 
-This is one of SublinkPro's **featured capabilities**. With proxy chaining, you can build traffic forwarding paths from an “entry proxy” to a “landing proxy”.
+This is one of SublinkPlus's **featured capabilities**. With proxy chaining, you can build traffic forwarding paths from an “entry proxy” to a “landing proxy”.
 
 ---
 
@@ -28,7 +28,7 @@ In simple terms, your traffic first goes through “entry node A”, then forwar
 
 ## ⚙️ Powerful Configuration
 
-SublinkPro provides highly flexible chain proxy configuration.
+SublinkPlus provides highly flexible chain proxy configuration.
 
 ### 1. Native Clash Dialer-Proxy support
 

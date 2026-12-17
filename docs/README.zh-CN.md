@@ -4,6 +4,6 @@
 
 [项目主页](../README.zh-CN.md)
 
-- **[用户指南](user/README.zh-CN.md)** · 安装、配置和使用 SublinkPro
+- **[用户指南](user/README.zh-CN.md)** · 安装、配置和使用 SublinkPlus
 - **[开发指南](development/README.zh-CN.md)** · 本地开发、验证和贡献
 - **[编码 Agent 指南](agents/README.zh-CN.md)** · 定位代码、项目规则和专项技能

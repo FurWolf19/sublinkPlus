@@ -4,7 +4,7 @@ English | [简体中文](internationalization.zh-CN.md)
 
 # Internationalization Contract
 
-This document defines the Wave 1 implementation contract for SublinkPro internationalization. It is for contributors wiring i18n into the existing React/Vite/MUI frontend and Go/Gin backend.
+This document defines the Wave 1 implementation contract for SublinkPlus internationalization. It is for contributors wiring i18n into the existing React/Vite/MUI frontend and Go/Gin backend.
 
 ---
 
@@ -15,7 +15,7 @@ This document defines the Wave 1 implementation contract for SublinkPro internat
 - New user-visible frontend text must be translated in both initial locales in the same change.
 - Future locales must be added through the same namespace layout, detection rules, MUI mapping, and formatting helpers described here.
 
-SublinkPro doesn't use URL path or subdomain language routing. `SUBLINK_WEB_BASE_PATH` is already a routing concern for the Web UI, so locale selection must not add another path prefix or host based routing layer.
+SublinkPlus doesn't use URL path or subdomain language routing. `SUBLINK_WEB_BASE_PATH` is already a routing concern for the Web UI, so locale selection must not add another path prefix or host based routing layer.
 
 ---
 

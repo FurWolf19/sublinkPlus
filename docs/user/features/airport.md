@@ -4,7 +4,7 @@ English | [简体中文](airport.zh-CN.md)
 
 # Airport Subscription Management
 
-SublinkPro provides complete airport subscription management. It can convert subscriptions into nodes, and also monitor and manage airport services in detail.
+SublinkPlus provides complete airport subscription management. It can convert subscriptions into nodes, and also monitor and manage airport services in detail.
 
 ---
 
@@ -58,7 +58,7 @@ If a selected HTTP provider fails or some entries cannot be converted, the refre
 ### Mieru compatibility
 
 - Airport subscriptions accept `type: mieru` in Clash/mihomo YAML and both official share-link formats in plaintext or Base64 node lists. Subscription import stores single-server Mieru nodes as official simple links (`mierus://`). See [Mieru output notes](subscription-share.md#mieru-output-notes).
-- Mieru is not output to v2ray or Surge. Those clients are currently outside SublinkPro's Mieru support scope.
+- Mieru is not output to v2ray or Surge. Those clients are currently outside SublinkPlus's Mieru support scope.
 
 ### Sudoku compatibility
 
@@ -67,14 +67,14 @@ Airport subscriptions accept `type: sudoku` entries in Clash/mihomo YAML and off
 ### OpenVPN compatibility
 
 - Airport subscription import supports `type: openvpn` nodes in Clash/mihomo YAML and preserves the Mihomo OpenVPN fields, including transport, cipher/auth, certificate and key blocks, TLS static keys, credentials, keepalive, IP stack, DNS, and shared connection-layer options.
-- SublinkPro stores the node as an internal `openvpn://server:port?...#name` round-trip link. It is not an official OpenVPN share-link format and direct `.ovpn` file import is not included.
+- SublinkPlus stores the node as an internal `openvpn://server:port?...#name` round-trip link. It is not an official OpenVPN share-link format and direct `.ovpn` file import is not included.
 - OpenVPN is output to Clash/mihomo only. v2ray and Surge outputs skip it. Certificate and private-key content is URL-encoded, not encrypted, in the internal link.
 
 ### Snell compatibility
 
 - Airport subscription import supports `type: snell` nodes in Clash/mihomo YAML, preserving official mihomo fields: `server`, `port`, `psk`, `version`, `udp`, `obfs-opts` (`mode`, `host`), and the shared connection-layer options `tfo`, `mptcp`, `interface-name`, `routing-mark`, and `ip-version`.
 - Snell has no official share-link schema. When saving nodes, the system uses an internal editable form, `snell://server:port?psk=...&version=...&obfs=...&obfs-host=...#name`, for Clash/mihomo YAML import write back, Surge output, and later export.
-- Snell is output to Clash/mihomo and Surge only. v2ray is currently outside SublinkPro's Snell support scope.
+- Snell is output to Clash/mihomo and Surge only. v2ray is currently outside SublinkPlus's Snell support scope.
 
 ---
 
@@ -101,7 +101,7 @@ This gives a direct overview of airport usage.
 5. Configure an update policy, optional. To check nodes immediately after subscription update, enable “post update check” in advanced options and choose a node check profile.
 6. Save and fetch nodes.
 
-After “post update check” is enabled, checks are triggered only when the current airport subscription updates successfully. The check range is limited to nodes from this airport's latest update. It does not wait for the node check profile's own schedule, and it does not expand to nodes from other airports. If “only check changed and new nodes” is enabled, SublinkPro checks only nodes that were added or updated during this fetch; when there are no added or updated nodes, it skips the post update check instead of falling back to all airport nodes. Node check tasks triggered by this feature are marked as “airport update” in Task Center, so they can be distinguished from “manual” and “scheduled” triggers.
+After “post update check” is enabled, checks are triggered only when the current airport subscription updates successfully. The check range is limited to nodes from this airport's latest update. It does not wait for the node check profile's own schedule, and it does not expand to nodes from other airports. If “only check changed and new nodes” is enabled, SublinkPlus checks only nodes that were added or updated during this fetch; when there are no added or updated nodes, it skips the post update check instead of falling back to all airport nodes. Node check tasks triggered by this feature are marked as “airport update” in Task Center, so they can be distinguished from “manual” and “scheduled” triggers.
 
 ### Sort airports
 
