@@ -29,7 +29,7 @@ import StopCircleIcon from '@mui/icons-material/StopCircle';
 import VpnLockIcon from '@mui/icons-material/VpnLock';
 
 import { getCloudflaredStatus, removeCloudflaredToken, startCloudflared, stopCloudflared, updateCloudflaredConfig } from 'api/settings';
-import { GITHUB_URL } from 'api/githubReleases';
+import { GITHUB_BLOB_URL } from 'api/githubReleases';
 
 const defaultStatus = {
   installed: false,
@@ -49,11 +49,11 @@ export default function CloudflareTunnelSettings({ showMessage }) {
   const { t, i18n } = useTranslation();
   const isChinese = (i18n.resolvedLanguage || i18n.language) === 'zh-CN';
   const cloudflaredInstallDocsUrl = isChinese
-    ? `${GITHUB_URL}/blob/main/docs/user/features/cloudflare-tunnel.zh-CN.md#安装-cloudflared`
-    : `${GITHUB_URL}/blob/main/docs/user/features/cloudflare-tunnel.md#install-cloudflared`;
+    ? `${GITHUB_BLOB_URL}/docs/user/features/cloudflare-tunnel.zh-CN.md#安装-cloudflared`
+    : `${GITHUB_BLOB_URL}/docs/user/features/cloudflare-tunnel.md#install-cloudflared`;
   const cloudflareTunnelTokenDocsUrl = isChinese
-    ? `${GITHUB_URL}/blob/main/docs/user/features/cloudflare-tunnel.zh-CN.md#第二步复制-tunnel-token`
-    : `${GITHUB_URL}/blob/main/docs/user/features/cloudflare-tunnel.md#step-2-copy-the-tunnel-token`;
+    ? `${GITHUB_BLOB_URL}/docs/user/features/cloudflare-tunnel.zh-CN.md#第二步复制-tunnel-token`
+    : `${GITHUB_BLOB_URL}/docs/user/features/cloudflare-tunnel.md#step-2-copy-the-tunnel-token`;
   const [status, setStatus] = useState(defaultStatus);
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);

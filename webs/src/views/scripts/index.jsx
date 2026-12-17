@@ -41,7 +41,7 @@ import MainCard from 'ui-component/cards/MainCard';
 import Pagination from 'components/Pagination';
 import { getScripts, addScript, updateScript, deleteScript, getScriptUsage } from 'api/scripts';
 import { formatDateTime } from 'i18n/locales';
-import { GITHUB_URL } from 'api/githubReleases';
+import { GITHUB_BLOB_URL } from 'api/githubReleases';
 
 // Monaco Editor
 import Editor from '@monaco-editor/react';
@@ -76,8 +76,8 @@ export default function ScriptList() {
   const { t, i18n } = useTranslation();
   const scriptGuideUrl =
     (i18n.resolvedLanguage || i18n.language) === 'zh-CN'
-      ? `${GITHUB_URL}/blob/main/docs/user/features/script-support.zh-CN.md`
-      : `${GITHUB_URL}/blob/main/docs/user/features/script-support.md`;
+      ? `${GITHUB_BLOB_URL}/docs/user/features/script-support.zh-CN.md`
+      : `${GITHUB_BLOB_URL}/docs/user/features/script-support.md`;
   const theme = useTheme();
   const matchDownMd = useMediaQuery(theme.breakpoints.down('md'));
 

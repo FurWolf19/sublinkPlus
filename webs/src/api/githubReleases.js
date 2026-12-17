@@ -1,5 +1,7 @@
 const GITHUB_REPO = 'FurWolf19/sublinkPlus';
+export const GITHUB_DEFAULT_BRANCH = 'sublink-plus';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
+export const GITHUB_BLOB_URL = `${GITHUB_URL}/blob/${GITHUB_DEFAULT_BRANCH}`;
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const DEV_IMAGE_URL = 'https://hub.docker.com/r/njmlp/sublink-plus/tags?name=dev';
 

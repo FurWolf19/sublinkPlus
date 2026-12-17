@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 
 // project imports
 // 项目主页与仓库地址统一由 api/githubReleases 提供：https://github.com/FurWolf19/sublinkPlus
-import { GITHUB_URL } from 'api/githubReleases';
+import { GITHUB_BLOB_URL, GITHUB_URL } from 'api/githubReleases';
 
 export default function Footer() {
   const { t } = useTranslation();
@@ -27,7 +27,7 @@ export default function Footer() {
         </Link>
         <Link
           component={RouterLink}
-          to={`${GITHUB_URL}/blob/main/LICENSE`}
+          to={`${GITHUB_BLOB_URL}/LICENSE`}
           underline="hover"
           target="_blank"
           variant="caption"
