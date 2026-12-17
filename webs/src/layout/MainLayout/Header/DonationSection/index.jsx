@@ -21,7 +21,7 @@ import Transitions from 'ui-component/extended/Transitions';
 import useResolvedColorScheme from 'hooks/useResolvedColorScheme';
 import { getHeaderPopoverTokens, getHeaderTriggerTokens } from '../headerPopoverTokens';
 
-import { donationConfig, affiliateRecommendationConfig } from 'config/donation';
+import { donationConfig } from 'config/donation';
 
 export default function DonationSection() {
   const theme = useTheme();
@@ -148,61 +148,6 @@ export default function DonationSection() {
                           </Button>
                         ))}
                       </Stack>
-
-                      {affiliateRecommendationConfig && affiliateRecommendationConfig.items.length > 0 && (
-                        <>
-                          <Divider />
-                          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center' }}>
-                            <Typography variant="subtitle2" color="text.secondary">
-                              {t('affiliate.title')}
-                            </Typography>
-                          </Stack>
-                          <Stack spacing={1.5}>
-                            {affiliateRecommendationConfig.items.map((item, index) => (
-                              <Tooltip
-                                key={index}
-                                title={[
-                                  t(`affiliate.items.${item.id}.description`, item.description),
-                                  ...(item.highlights || []).map((_, highlightIndex) =>
-                                    t(`affiliate.items.${item.id}.highlights.${highlightIndex}`, item.highlights[highlightIndex])
-                                  )
-                                ].join(' · ')}
-                                placement="left"
-                                arrow
-                              >
-                                <Button
-                                  variant="outlined"
-                                  color={item.color || 'primary'}
-                                  startIcon={item.icon}
-                                  href={item.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  fullWidth
-                                  sx={{
-                                    justifyContent: 'flex-start',
-                                    px: 2,
-                                    py: 1,
-                                    borderRadius: 2,
-                                    transition: 'all 0.2s',
-                                    '&:hover': {
-                                      transform: 'translateY(-2px)'
-                                    }
-                                  }}
-                                >
-                                  {t(`affiliate.items.${item.id}.title`, item.title)} {' · '}
-                                  {t(`affiliate.items.${item.id}.ctaLabel`, item.ctaLabel)}
-                                </Button>
-                              </Tooltip>
-                            ))}
-                            <Typography
-                              variant="caption"
-                              sx={{ color: 'text.disabled', textAlign: 'center', fontSize: '0.65rem', mt: 0.5, px: 1 }}
-                            >
-                              {t('affiliate.disclaimer')}
-                            </Typography>
-                          </Stack>
-                        </>
-                      )}
                     </Stack>
                   </MainCard>
                 )}
