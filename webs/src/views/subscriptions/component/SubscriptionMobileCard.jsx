@@ -207,7 +207,27 @@ export default function SubscriptionMobileCard({
                     sx={{ cursor: 'pointer' }}
                   >
                     <Stack direction="row" spacing={1} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
-                      <Chip label={sub.Name} sx={[...getSubscriptionNameChipSx(theme), { minWidth: 0, flexShrink: 1 }]} />
+                      <Chip
+                        label={sub.Name}
+                        sx={[
+                          ...getSubscriptionNameChipSx(theme),
+                          {
+                            minWidth: 0,
+                            maxWidth: '100%',
+                            flexShrink: 1,
+                            height: 'auto',
+                            '& .MuiChip-label': {
+                              display: 'block',
+                              px: 1,
+                              py: 0.25,
+                              whiteSpace: 'normal',
+                              overflowWrap: 'anywhere',
+                              wordBreak: 'break-word',
+                              lineHeight: 1.4
+                            }
+                          }
+                        ]}
+                      />
                       {isSorting && (
                         <Chip
                           label={t('subscriptions.mobileCard.sorting')}
