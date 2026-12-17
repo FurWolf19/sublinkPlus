@@ -161,8 +161,34 @@ func TestSubscriptionOrderSinglePendingPerShare(t *testing.T) {
 	if err := second.MarkPaid("trade-second", time.Now().UTC()); err != nil {
 		t.Fatalf("mark paid: %v", err)
 	}
+	// MarkPaid 只改订单状态，不动分享 paid_until；分享仍可重新下单。
 	if _, _, err := CreateSubscriptionOrder(share, OrderSourcePublic, 0); err != nil {
 		t.Fatalf("create after paid: %v", err)
+	}
+}
+
+func TestCreateSubscriptionOrderRejectsAlreadyPaidShare(t *testing.T) {
+	setupSubscriptionOrderTestDB(t)
+	share := addOrderTestShare(t, BillingModePaid, 100, MinPaidDurationSeconds)
+
+	// 调用方持有的快照仍是未付费状态；事务内必须按最新 paid_until 拒绝建单。
+	paidUntil := time.Now().Add(time.Hour).UTC()
+	if err := database.DB.Model(&SubscriptionShare{}).
+		Where("id = ?", share.ID).
+		Update("paid_until", paidUntil).Error; err != nil {
+		t.Fatalf("set paid_until: %v", err)
+	}
+
+	if _, _, err := CreateSubscriptionOrder(share, OrderSourcePublic, 0); !errors.Is(err, ErrShareAlreadyPaid) {
+		t.Fatalf("CreateSubscriptionOrder: %v, want ErrShareAlreadyPaid", err)
+	}
+
+	var count int64
+	if err := database.DB.Model(&SubscriptionOrder{}).Where("share_id = ?", share.ID).Count(&count).Error; err != nil {
+		t.Fatalf("count orders: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("已付费分享仍创建了 %d 张待支付订单", count)
 	}
 }
 

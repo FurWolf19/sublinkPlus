@@ -52,6 +52,7 @@ var (
 	ErrPendingOrderExists  = errors.New("subscription order: 该分享已有待支付订单")
 	ErrOrderStateConflict  = errors.New("subscription order: 当前状态不允许该操作")
 	ErrOrderBillingInvalid = errors.New("subscription order: 分享计费配置无效")
+	ErrShareAlreadyPaid    = errors.New("subscription order: 分享仍在有效付费期内")
 	ErrInvalidOrderSource  = errors.New("subscription order: 订单来源无效")
 	ErrOrderNoteTooLong    = errors.New("subscription order: 备注最多 255 字")
 )
@@ -240,8 +241,9 @@ func (o *SubscriptionOrder) MarkCheckoutAt(checkoutAt time.Time) error {
 
 // CreateSubscriptionOrder 为付费分享创建待支付订单，并返回回跳票据明文。
 //
-// 同一分享只允许一个 pending 订单：事务内对分享行加锁后复查，再插入订单。
-// 金额与时长在该事务里从锁定后的分享行读取，避免使用调用方的过期快照。
+// 同一分享只允许一个 pending 订单：事务内对分享行加锁后复查已支付状态与待支付订单，
+// 再插入订单。金额与时长在该事务里从锁定后的分享行读取，避免使用调用方的过期快照。
+// 分享已在有效付费期内时返回 ErrShareAlreadyPaid，不创建订单。
 func CreateSubscriptionOrder(share *SubscriptionShare, source string, adminID int) (*SubscriptionOrder, string, error) {
 	if share == nil || share.ID <= 0 {
 		return nil, "", fmt.Errorf("subscription order: 分享不存在")
@@ -278,6 +280,11 @@ func CreateSubscriptionOrder(share *SubscriptionShare, source string, adminID in
 		}
 		if current.BillingMode != BillingModePaid || current.PriceCents < 1 || current.DurationSeconds < 1 {
 			return fmt.Errorf("%w: share_id=%d", ErrOrderBillingInvalid, share.ID)
+		}
+		// 通知可能在调用方读取分享之后才落库：锁定行后按最新 paid_until 再判定一次，
+		// 已付费有效时不再创建待支付订单。
+		if current.PaidUntil != nil && current.PaidUntil.After(time.Now().UTC()) {
+			return ErrShareAlreadyPaid
 		}
 
 		var pending int64

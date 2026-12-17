@@ -147,6 +147,10 @@ func payStartWithShareToken(c *gin.Context) {
 		case errors.Is(createErr, models.ErrOrderBillingInvalid):
 			unavailablePaymentPage(c, "该订阅的计费配置无效，请联系管理员。")
 			return
+		case errors.Is(createErr, models.ErrShareAlreadyPaid):
+			// 通知在读取分享与建单之间落库：按已支付返回，不再输出网关表单。
+			writePaymentPage(c, http.StatusOK, "success.html", paidOrderPageData(share.Token))
+			return
 		default:
 			utils.Error("创建待支付订单失败: %v", createErr)
 			unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")

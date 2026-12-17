@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"sublink/database"
 	"sublink/models"
 	"sublink/payment"
 
@@ -176,6 +177,49 @@ func TestResumePaymentAfterPaidShowsSuccess(t *testing.T) {
 	}
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("已支付后继续支付创建了订单: %d", count)
+	}
+}
+
+func TestPayStartAfterSharePaidShowsSuccessInsteadOfGateway(t *testing.T) {
+	setupPayFlowTest(t)
+	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
+
+	share := newPaidGateShare(t, "pay-start-paid-race", 500, 24*60*60, nil)
+	first := payStartFormRequest(t, share.Token)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first POST status=%d body=%s", first.Code, first.Body.String())
+	}
+	order := mustPendingGateOrder(t, share.ID)
+	firstToken := returnTokenFromSubmitBody(t, first.Body.String())
+
+	// 模拟支付通知在上一次读取分享之后落库：直接改库让 /pay/start 读到最新 paid_until。
+	paidUntil := time.Now().Add(24 * time.Hour).UTC()
+	if err := database.DB.Model(&models.SubscriptionShare{}).
+		Where("id = ?", share.ID).
+		Update("paid_until", paidUntil).Error; err != nil {
+		t.Fatalf("set paid_until: %v", err)
+	}
+
+	second := payStartFormRequest(t, share.Token)
+	if second.Code != http.StatusOK {
+		t.Fatalf("second POST status=%d body=%s", second.Code, second.Body.String())
+	}
+	body := second.Body.String()
+	if strings.Contains(body, "/api/pay/submit") {
+		t.Fatal("分享已付费后仍输出了网关表单")
+	}
+	if !strings.Contains(body, "https://sub.example.com/c?token="+share.Token) {
+		t.Fatalf("已付费分享没有返回订阅链接: %q", htmlSnippet(body))
+	}
+	if count := countGateOrders(t, share.ID); count != 1 {
+		t.Fatalf("已付费分享新建了订单: %d", count)
+	}
+	stored, err := models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if stored.Status != models.OrderStatusPending || stored.ReturnToken != firstToken {
+		t.Fatalf("待支付订单被意外改写: status=%q token=%q", stored.Status, stored.ReturnToken)
 	}
 }
 

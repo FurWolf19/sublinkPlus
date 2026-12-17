@@ -373,9 +373,17 @@ func TestMarkOrderPaidExtendsFromConfirmation(t *testing.T) {
 func TestMarkOrderPaidStacksOnFuturePaidUntil(t *testing.T) {
 	setupOrdersAdminTest(t)
 
-	future := time.Now().Add(time.Hour)
-	share := newOrderAdminShare(t, "orders-mark-paid-stack", 990, 24*60*60, &future)
+	share := newOrderAdminShare(t, "orders-mark-paid-stack", 990, 24*60*60, nil)
 	order := mustCreatePendingOrder(t, share)
+
+	// 订单创建后分享进入新的付费期：提前续费补单必须叠加在未来的 paid_until 上。
+	// 先建单再置 paid_until，符合"已付费有效时不新建待支付订单"的约束。
+	future := time.Now().Add(time.Hour)
+	if err := database.DB.Model(&models.SubscriptionShare{}).
+		Where("id = ?", share.ID).
+		Update("paid_until", future).Error; err != nil {
+		t.Fatalf("set paid_until: %v", err)
+	}
 
 	recorder := performOrderAdminRequest(t, MarkOrderPaid, http.MethodPost,
 		"/api/v1/orders/"+itoa(order.ID)+"/mark-paid", orderIDParams(itoa(order.ID)),
