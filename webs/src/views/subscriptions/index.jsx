@@ -877,7 +877,7 @@ export default function SubscriptionList() {
       await fetchSelectedNodeDetails(newNodes);
     } catch (error) {
       console.error(error);
-      showMessage(error.message || '批量添加节点失败', 'error');
+      showMessage(error.message || t('subscriptions.page.messages.addNodesFailed'), 'error');
     }
   };
 
@@ -926,7 +926,7 @@ export default function SubscriptionList() {
       setCheckedAvailable(response.data || []);
     } catch (error) {
       console.error(error);
-      showMessage(error.message || '批量选择节点失败', 'error');
+      showMessage(error.message || t('subscriptions.page.messages.selectNodesFailed'), 'error');
     }
   };
 
@@ -980,7 +980,7 @@ export default function SubscriptionList() {
       setPreviewOpen(true);
     } catch (error) {
       console.error(error);
-      showMessage(error.message || '预览请求失败', 'error');
+      showMessage(error.message || t('subscriptions.page.messages.previewFailed'), 'error');
     } finally {
       setPreviewLoading(false);
     }
@@ -1001,7 +1001,7 @@ export default function SubscriptionList() {
       setPreviewOpen(true);
     } catch (error) {
       console.error(error);
-      showMessage(error.message || '预览请求失败', 'error');
+      showMessage(error.message || t('subscriptions.page.messages.previewFailed'), 'error');
     } finally {
       setPreviewLoading(false);
     }

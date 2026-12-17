@@ -96,28 +96,6 @@ export function refreshShareToken(id) {
 }
 
 /**
- * 批量创建分享
- * @param {number} subscriptionId 订阅ID
- * @param {object} data { baseName, count, expireType, expireDays?, expireAt?, enabled }
- */
-export function batchCreateShares(subscriptionId, data) {
-  return request({
-    url: '/v1/shares/batch-add',
-    method: 'post',
-    data: {
-      subscription_id: subscriptionId,
-      base_name: data.baseName,
-      count: data.count,
-      expire_type: data.expireType,
-      expire_days: data.expireDays,
-      expire_at: data.expireAt,
-      enabled: data.enabled,
-      max_devices: data.maxDevices
-    }
-  });
-}
-
-/**
  * 批量删除分享
  * @param {number[]} ids 分享ID数组
  */
