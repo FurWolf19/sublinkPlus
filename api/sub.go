@@ -700,8 +700,9 @@ func SubUpdate(c *gin.Context) {
 	}
 
 	// 计费字段同步到默认分享，token 保持不变；按计费模式归一化有效期。
+	// 用 DB 直读的 legacy 默认分享定位，避免被禁用或缓存影响而改到其它分享。
 	if billingTouched {
-		share, shareErr := models.GetDefaultShareForSubscription(sub.ID)
+		share, shareErr := models.GetDefaultShareRecordForSubscription(sub.ID)
 		if shareErr != nil {
 			utils.Warn("查找默认分享失败，跳过分计费同步: %v", shareErr)
 		} else if err := share.UpdateFields(map[string]any{

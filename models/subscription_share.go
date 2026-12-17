@@ -693,6 +693,25 @@ func GetDefaultShareForSubscription(subID int) (*SubscriptionShare, error) {
 	return nil, fmt.Errorf("该订阅没有可用的分享链接")
 }
 
+// GetDefaultShareRecordForSubscription 直接从数据库读取订阅的默认分享（IsLegacy=true）。
+//
+// 与 GetDefaultShareForSubscription 不同，它不读缓存、不受 Enabled 过滤，
+// 也不回退到其它分享；专供计费同步等管理操作使用，避免默认分享被禁用后
+// 改到第一个启用的非默认分享。多条 legacy 记录时按 id 升序取第一条。
+func GetDefaultShareRecordForSubscription(subID int) (*SubscriptionShare, error) {
+	if subID <= 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	var share SubscriptionShare
+	if err := database.DB.
+		Where("subscription_id = ? AND is_legacy = ?", subID, true).
+		Order("id ASC").
+		First(&share).Error; err != nil {
+		return nil, err
+	}
+	return &share, nil
+}
+
 // IsExpired 检查分享是否已过期
 func (s *SubscriptionShare) IsExpired() bool {
 	if !s.Enabled {
