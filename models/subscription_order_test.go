@@ -376,6 +376,7 @@ func TestValidateShareBilling(t *testing.T) {
 		{name: "paid 上限", mode: BillingModePaid, priceCents: MaxSharePriceCents, durationSeconds: MaxShareDurationSeconds},
 		{name: "paid 价格为 0", mode: BillingModePaid, priceCents: 0, durationSeconds: MinPaidDurationSeconds, wantErr: true},
 		{name: "paid 时长不足一天", mode: BillingModePaid, priceCents: 100, durationSeconds: MinPaidDurationSeconds - 1, wantErr: true},
+		{name: "paid 时长非整数天", mode: BillingModePaid, priceCents: 100, durationSeconds: 25 * 60 * 60, wantErr: true},
 		{name: "未知模式", mode: "trial", wantErr: true},
 		{name: "空模式", mode: "", wantErr: true},
 		{name: "负价格", mode: BillingModeFree, priceCents: -1, wantErr: true},

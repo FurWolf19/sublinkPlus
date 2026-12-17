@@ -54,6 +54,10 @@ func ValidateShareBilling(billingMode string, priceCents, durationSeconds int64)
 	if durationSeconds > MaxShareDurationSeconds {
 		return fmt.Errorf("时长不能超过 %d 秒", MaxShareDurationSeconds)
 	}
+	// 订阅按整数天计费，避免出现 86400 之外的零头时长。
+	if durationSeconds%MinPaidDurationSeconds != 0 {
+		return fmt.Errorf("时长必须是整数天（%d 秒）", MinPaidDurationSeconds)
+	}
 
 	switch billingMode {
 	case BillingModeFree:

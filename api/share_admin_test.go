@@ -119,6 +119,7 @@ func TestShareAdminAddRejectsInvalidBilling(t *testing.T) {
 		{name: "未知模式", payload: gin.H{"billing_mode": "trial"}},
 		{name: "paid 价格为零", payload: gin.H{"billing_mode": models.BillingModePaid, "price_cents": 0, "duration_seconds": 86400}},
 		{name: "paid 时长不足一天", payload: gin.H{"billing_mode": models.BillingModePaid, "price_cents": 100, "duration_seconds": 86399}},
+		{name: "paid 时长非整数天", payload: gin.H{"billing_mode": models.BillingModePaid, "price_cents": 100, "duration_seconds": 90000}},
 		{name: "负价格", payload: gin.H{"billing_mode": models.BillingModeFree, "price_cents": -1}},
 		{name: "负时长", payload: gin.H{"billing_mode": models.BillingModeFree, "duration_seconds": -1}},
 		{name: "价格超上限", payload: gin.H{"billing_mode": models.BillingModePaid, "price_cents": models.MaxSharePriceCents + 1, "duration_seconds": 86400}},
@@ -128,6 +129,8 @@ func TestShareAdminAddRejectsInvalidBilling(t *testing.T) {
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			testCase.payload["name"] = "invalid-" + testCase.name
+			// 带上真实订阅，避免请求先因订阅不存在返回 400，掩盖计费校验。
+			testCase.payload["subscription_id"] = sub.ID
 			recorder := callShareJSON(t, ShareAdd, "/api/v1/shares/add", testCase.payload)
 			if recorder.Code != http.StatusBadRequest {
 				t.Fatalf("status=%d body=%s, want 400", recorder.Code, recorder.Body.String())
