@@ -2,10 +2,18 @@
 
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 from prepare_preview import PREVIEW_TAG, api
+
+
+CONVENTIONAL_COMMIT = re.compile(r"^(?P<type>[A-Za-z]+)(?:\([^)]*\))?!?:\s*(?P<summary>.+)$")
+USER_FACING_TYPES = {"feat", "fix", "perf"}
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D\u20E3]")
+SHA_REFERENCE = re.compile(r"(?<![0-9A-Za-z])(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}(?![0-9A-Za-z])", re.IGNORECASE)
+TRAILING_SHA = re.compile(r"\s*\((?=[0-9a-f]*[0-9])[0-9a-f]{7,40}\)\s*$", re.IGNORECASE)
 
 
 ASSETS = (
@@ -58,24 +66,46 @@ def latest_published_preview():
     return latest_published_tag(lambda release: release["prerelease"] and PREVIEW_TAG.fullmatch(release["tag_name"]))
 
 
+def user_facing_changes(log):
+    entries = []
+    seen = set()
+    for line in log.splitlines():
+        subject = line.strip()
+        if not subject:
+            continue
+        match = CONVENTIONAL_COMMIT.match(subject)
+        if not match or match.group("type").lower() not in USER_FACING_TYPES:
+            continue
+        summary = TRAILING_SHA.sub("", match.group("summary"))
+        summary = SHA_REFERENCE.sub("", summary)
+        summary = EMOJI.sub("", summary)
+        summary = re.sub(r"\s+", " ", summary).strip(" -:：")
+        if not summary or summary.casefold() in seen:
+            continue
+        seen.add(summary.casefold())
+        entries.append(f"- {summary}")
+    return entries
+
+
 def release_notes(tag, preview):
     if preview and not PREVIEW_TAG.fullmatch(tag):
         raise ValueError("Expected the reserved preview tag.")
 
     previous = previous_published_release(tag) if preview else nearest_tag("v*", [tag], "HEAD^")
     history = f"refs/tags/{previous}..HEAD" if previous else "HEAD"
-    changes = git("log", "--format=- %s (%h)", history)
+    changes = user_facing_changes(git("log", "--format=%s", history))
     title = tag if preview else f"Release {tag}"
-    heading = "## 🚀 更新内容" if preview or previous else "## 🎉 首次发布"
+    heading = "## 更新内容" if preview or previous else "## 首次发布"
     if previous:
         heading += f" ({previous} → {tag})"
     lines = ["## 预发布", ""] if preview else []
-    lines.extend([heading, "", changes or "本次发布没有新增提交。", "", "### Docker 镜像", "", f"- `njmlp/sublink-plus:{tag}`"])
+    changes_block = changes or ["本版本包含维护性更新。"]
+    lines.extend([heading, "", *changes_block, "", "### Docker 镜像", "", f"- `njmlp/sublink-plus:{tag}`"])
     if preview:
         lines.append("- `njmlp/sublink-plus:preview`（滚动预发布镜像）")
     else:
         lines.append("- `njmlp/sublink-plus:latest`")
-    lines.extend(["", "### 📦 发布文件", "", *(f"- `{asset}` - {platform}" for asset, platform in ASSETS)])
+    lines.extend(["", "### 发布文件", "", *(f"- `{asset}` - {platform}" for asset, platform in ASSETS)])
     return title, "\n".join(lines) + "\n"
 
 
