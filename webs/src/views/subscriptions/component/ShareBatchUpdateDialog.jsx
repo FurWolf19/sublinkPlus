@@ -19,6 +19,7 @@ import Radio from '@mui/material/Radio';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import DevicePolicyFields, { validDeviceLimit } from './DevicePolicyFields';
+import { getAffectedShares } from './shareBatchUpdate';
 import { BILLING_MODE_PAID } from 'utils/billing';
 
 const EXPIRE_TYPE_NEVER = 0;
@@ -115,10 +116,10 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
     onClose();
   };
 
-  // 混合选择时付费分享不会被更新，列表只展示实际生效的免费分享。
-  const expireTargets = mode === 'expire' && mixedBilling ? shares.filter((s) => s.billing_mode !== BILLING_MODE_PAID) : shares;
-  const affectedNames = expireTargets.slice(0, 5).map((s) => s.name);
-  const moreCount = expireTargets.length - 5;
+  // 过期批量更新只作用于免费分享，列表只展示实际生效的分享。
+  const affectedShares = getAffectedShares(mode, shares);
+  const affectedNames = affectedShares.slice(0, 5).map((s) => s.name);
+  const moreCount = affectedShares.length - 5;
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
@@ -153,16 +154,18 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
             </Alert>
           )}
 
-          {/* 受影响的分享列表 */}
-          <Box>
-            <Typography variant="caption" color="textSecondary" gutterBottom>
-              {t('subscriptions.share.batch.affectedShares')}:
-            </Typography>
-            <Typography variant="body2">
-              {affectedNames.join(', ')}
-              {moreCount > 0 && ` (+${moreCount} ${t('common.more')})`}
-            </Typography>
-          </Box>
+          {/* 全付费的过期策略不生效，不列出实际不会更新的分享 */}
+          {!(mode === 'expire' && allPaid) && (
+            <Box>
+              <Typography variant="caption" color="textSecondary" gutterBottom>
+                {t('subscriptions.share.batch.affectedShares')}:
+              </Typography>
+              <Typography variant="body2">
+                {affectedNames.join(', ')}
+                {moreCount > 0 && ` (+${moreCount} ${t('common.more')})`}
+              </Typography>
+            </Box>
+          )}
 
           {/* 付费分享的过期策略由 paid_until 决定，批量更新会被后端清空。 */}
           {mode === 'expire' && mixedBilling && <Alert severity="warning">{t('subscriptions.share.batch.paidExpireMixed')}</Alert>}

@@ -18,6 +18,12 @@ export function buildShareUpdateData(formData, share, subscriptionId) {
   return data;
 }
 
+export function getAffectedShares(mode, shares) {
+  if (mode !== 'expire') return shares;
+  // 付费分享的有效期由 paid_until 决定，过期批量更新不会作用于它们。
+  return shares.filter((share) => share.billing_mode !== BILLING_MODE_PAID);
+}
+
 export function resolveSelectedShares(ids, shares, retainedShares = []) {
   const byId = new Map([...retainedShares, ...shares].map((share) => [share.id, share]));
   return ids.map((id) => byId.get(id)).filter(Boolean);

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildShareUpdateData, buildShareBatchUpdates, resolveSelectedShares, runShareBatchUpdates } from './shareBatchUpdate.js';
+import {
+  buildShareUpdateData,
+  buildShareBatchUpdates,
+  getAffectedShares,
+  resolveSelectedShares,
+  runShareBatchUpdates
+} from './shareBatchUpdate.js';
 
 test('editing a device limit omits the original token while explicit token edits are preserved', () => {
   const share = { id: 1, token: 'old-token' };
@@ -78,6 +84,15 @@ test('legacy responses and request failures retain per-item outcomes', async () 
     { id: 1, success: true },
     { id: 2, success: false, error: 'network failed' }
   ]);
+});
+
+test('expiration updates only list free shares as affected', () => {
+  const paid = { id: 1, name: 'paid', billing_mode: 'paid' };
+  const free = { id: 2, name: 'free', billing_mode: 'free' };
+  assert.deepEqual(getAffectedShares('expire', [paid]), []);
+  assert.deepEqual(getAffectedShares('expire', [paid, free]), [free]);
+  assert.deepEqual(getAffectedShares('expire', [free]), [free]);
+  assert.deepEqual(getAffectedShares('devices', [paid, free]), [paid, free]);
 });
 
 test('failed shares from later pages remain available for retry after refreshing the first page', () => {
