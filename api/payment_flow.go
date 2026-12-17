@@ -21,7 +21,8 @@ import (
 // 与“订单不存在”分开，调用方可以统一按不可区分的方式回应。
 var errOrderReturnTokenMismatch = errors.New("payment: 订单返回票据不匹配")
 
-// loadOrderWithReturnToken 按订单号取单并校验一次性返回票据。
+// loadOrderWithReturnToken 按订单号取单并校验回跳票据哈希。
+// 同一待支付订单续付复用同一张回跳票据，新结账才生成新票据。
 func loadOrderWithReturnToken(outTradeNo, returnToken string) (*models.SubscriptionOrder, error) {
 	order, err := models.GetSubscriptionOrderByOutTradeNo(outTradeNo)
 	if err != nil {

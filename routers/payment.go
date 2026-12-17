@@ -16,7 +16,7 @@ func Payment(r *gin.Engine) {
 		settingsGroup.POST("/payment", middlewares.DemoModeRestrict, api.UpdatePaymentSettings)
 	}
 
-	// 公开支付流程：付款页提交、网关回跳与状态轮询都不需要登录。
+	// 公开支付流程：付款页提交、网关回跳与状态查询/手动刷新都不需要登录。
 	// 新付款页用表单 token 在本地建单/复单；旧带票据路径保留兼容。
 	r.POST("/pay/start", api.PayStart)
 	r.POST("/pay/start/:out_trade_no/:return_token", api.PayStart)
