@@ -48,7 +48,6 @@ English | [简体中文](README.zh-CN.md)
 - 🎨 **Frontend framework**: Based on [Berry Free React Material UI Admin Template](https://github.com/codedthemes/berry-free-react-admin-template)
 - ⚡ **Backend stack**: Go + Gin + Gorm
 - 🔐 **Default account**: `admin` / `123456`, change it immediately after installation
-- 💻 **Demo**: [https://demo.sublinkpro.dpdns.org/](https://demo.sublinkpro.dpdns.org/), username: admin, password: 123456
 
 > [!WARNING]
 > ⚠️ This project is not database compatible with the original projects. Don't mix their databases.
@@ -212,8 +211,6 @@ in credentials; URI components are decoded once, including when links are re-exp
 
 <div align="center">
 
-[//]: # (  <img src="https://repobeez.abhijithganesh.com/api/insert/FurWolf19/sublinkPlus" alt="Repobeez" height="0" width="0" style="display: none"/>)
-  
   ![Star History Chart](https://star-history.dera.page/svg?repos=FurWolf19/sublinkPlus&type=Date)
 </div>
 
@@ -230,14 +227,6 @@ If this project helps you, you are welcome to:
 
 See the [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE).
 
-### 🌟 Recommended services
-
-If you need to buy a server, you can support the maintainer through the links below. Purchases through these links may provide commission rewards to the maintainer. Check official pages for exact pricing, promotion eligibility, network performance, and renewal rules.
-
-- **[BandwagonHost](https://bandwagonhost.com/aff.php?aff=19245)**: premium routes, multiple data centers, and CN2 GIA options. Good for high quality route servers, or as a stable landing server with other nodes. Highlights: many VPS locations, CN2 GIA optimized routes, quality route machines.
-- **[Vultr](https://www.vultr.com/?ref=8055869)**: many regions, hourly billing, IP and region changes, starting at $2.5 per month. Good for websites, AI service hosting, route servers, and landing servers. Highlights: many regions, hourly billing, low price, stable service, IPv6 only machines.
-- **[Aliyun](https://www.aliyun.com/minisite/goods?userCode=brje0cbs)**: 99 RMB per year server offer with the same price for new purchase and renewal. Good for domestic deployment and testing, including newapi and SublinkPlus. Registration through the link may provide discounts, including AI related discounts. Highlights: suitable for China based deployment and development testing, 99 RMB per year new purchase and renewal, discount coupons.
-
 ### 🙏 Acknowledgements
 
 Thanks to these open source projects:
@@ -246,8 +235,4 @@ Thanks to these open source projects:
 - [Berry Free React Admin Template](https://github.com/codedthemes/berry-free-react-admin-template), frontend template
 - [Mihomo](https://github.com/MetaCubeX/mihomo), proxy core
 
----
-
-<div align="center">
-  <sub>Made with ❤️ by <a href="https://github.com/ZeroDeng01">ZeroDeng01</a></sub>
-</div>
+SublinkPlus is maintained as a fork of [ZeroDeng01/sublinkPro](https://github.com/ZeroDeng01/sublinkPro) under the [MIT license](LICENSE).

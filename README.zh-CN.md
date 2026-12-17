@@ -48,7 +48,6 @@
 - 🎨 **前端框架**：基于 [Berry Free React Material UI Admin Template](https://github.com/codedthemes/berry-free-react-admin-template)
 - ⚡ **后端技术**：Go + Gin + Gorm
 - 🔐 **默认账号**：`admin` / `123456`（请安装后务必修改）
-- 💻 **演示系统**: [https://demo.sublinkpro.dpdns.org/](https://demo.sublinkpro.dpdns.org/) 用户名：admin 密码：123456
 
 > [!WARNING]
 > ⚠️ 本项目和原项目数据库不兼容，请不要混用。
@@ -212,8 +211,6 @@ URI 各部分只解码一次，重新导出链接时也会保留其原始含义�
 
 <div align="center">
 
-[//]: # (  <img src="https://repobeez.abhijithganesh.com/api/insert/FurWolf19/sublinkPlus" alt="Repobeez" height="0" width="0" style="display: none"/>)
-  
   ![Star History Chart](https://star-history.dera.page/svg?repos=FurWolf19/sublinkPlus&type=Date)
 </div>
 
@@ -230,14 +227,6 @@ URI 各部分只解码一次，重新导出链接时也会保留其原始含义�
 
 参阅[贡献指南](CONTRIBUTING.zh-CN.md)、[安全政策](SECURITY.zh-CN.md)和 [MIT 许可](LICENSE)。
 
-### 🌟 优质推荐
-
-如果需要购买服务器，可以通过以下链接支持维护者。请注意，点击购买可能会为维护者带来佣金奖励；具体价格、活动资格、线路表现与续费规则请以官方页面为准。
-
-- **[BandwagonHost (搬瓦工)](https://bandwagonhost.com/aff.php?aff=19245)**：精品线路，提供多机房与 CN2 GIA 等线路方案，适合优质线路机。也可以当作稳定落地机结合打野节点使用。亮点：多机房 VPS 方案、可关注 CN2 GIA 优化线路、高质量线路机。
-- **[Vultr](https://www.vultr.com/?ref=8055869)**：海量机房可选，按小时结算收费，IP随时更换、地区可随时更换，最低$2.5/月，适合建站和 AI 服务托管等，也可作为线路机和落地机使用。亮点：多机房地区可选、按小时计费、低价稳定、有纯 V6 机器。
-- **[阿里云 (Aliyun)](https://www.aliyun.com/minisite/goods?userCode=brje0cbs)**：99 元/年服务器新购续费同价，适合日常建站和测试，可部署 newapi 和 SublinkPlus 等服务，通过链接注册可享受优惠（AI 等均可使用折扣）。亮点：适合国内部署与开发测试、99 元/年服务器新购续费同价、可领折扣券。
-
 ### 🙏 致谢
 
 感谢以下项目的开源贡献：
@@ -246,8 +235,4 @@ URI 各部分只解码一次，重新导出链接时也会保留其原始含义�
 - [Berry Free React Admin Template](https://github.com/codedthemes/berry-free-react-admin-template) - 前端模板
 - [Mihomo](https://github.com/MetaCubeX/mihomo) - 代理核心
 
----
-
-<div align="center">
-  <sub>Made with ❤️ by <a href="https://github.com/ZeroDeng01">ZeroDeng01</a></sub>
-</div>
+SublinkPlus 基于 [ZeroDeng01/sublinkPro](https://github.com/ZeroDeng01/sublinkPro) 维护，采用 [MIT 许可](LICENSE)。
