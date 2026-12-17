@@ -148,28 +148,54 @@ func (o *SubscriptionOrder) IsCheckoutFresh(now time.Time) bool {
 //
 // 明文票据只能当场返回给调用方一次；复用陈旧的待支付订单时必须换发，
 // 否则服务端无法从哈希还原出付款页需要的明文票据。
+//
+// 并发续付时用旧哈希做 CAS：一方写入新哈希后，后到者重读最新哈希再换发，
+// 保证每个成功响应拿到的票据都曾落库，最终落库的那张仍可回跳。
 func (o *SubscriptionOrder) RotateReturnToken() (string, error) {
 	if o == nil || o.ID <= 0 {
 		return "", gorm.ErrRecordNotFound
 	}
 
-	token, hash, err := GenerateOrderReturnToken()
-	if err != nil {
-		return "", err
+	attempts := 5
+	if database.IsSQLite() {
+		attempts = 8
 	}
+	lastErr := ErrOrderStateConflict
+	for attempt := 0; attempt < attempts; attempt++ {
+		token, hash, err := GenerateOrderReturnToken()
+		if err != nil {
+			return "", err
+		}
 
-	result := database.DB.Model(&SubscriptionOrder{}).
-		Where("id = ? AND status = ?", o.ID, OrderStatusPending).
-		Update("return_token_hash", hash)
-	if result.Error != nil {
-		return "", result.Error
-	}
-	if result.RowsAffected != 1 {
-		return "", ErrOrderStateConflict
-	}
+		oldHash := o.ReturnTokenHash
+		result := database.DB.Model(&SubscriptionOrder{}).
+			Where("id = ? AND status = ? AND return_token_hash = ?", o.ID, OrderStatusPending, oldHash).
+			Update("return_token_hash", hash)
+		if result.Error != nil {
+			if database.IsLockError(result.Error) {
+				lastErr = result.Error
+				time.Sleep(time.Duration(attempt+1) * 2 * time.Millisecond)
+				continue
+			}
+			return "", result.Error
+		}
+		if result.RowsAffected == 1 {
+			o.ReturnTokenHash = hash
+			return token, nil
+		}
 
-	o.ReturnTokenHash = hash
-	return token, nil
+		// 旧哈希已被其它请求替换：重读最新哈希后重试。
+		current, err := GetSubscriptionOrderByID(o.ID)
+		if err != nil {
+			return "", err
+		}
+		if current.Status != OrderStatusPending {
+			return "", ErrOrderStateConflict
+		}
+		o.ReturnTokenHash = current.ReturnTokenHash
+		lastErr = ErrOrderStateConflict
+	}
+	return "", lastErr
 }
 
 // MarkCheckoutAt 记录订单最近一次进入收银台的时间。

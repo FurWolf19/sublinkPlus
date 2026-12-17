@@ -2,12 +2,17 @@ package api
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"sublink/models"
+
+	"github.com/gin-gonic/gin"
 )
 
 // 付款页点支付后未付款返回时，确认页必须能继续发起支付：
@@ -226,5 +231,121 @@ func TestResumePaymentAfterTTLClosesOldOrderAndCreatesNew(t *testing.T) {
 	}
 	if strings.Contains(oldReturn.Body.String(), "支付成功") {
 		t.Fatal("过期订单回跳显示了支付成功")
+	}
+}
+
+// TestResumePaymentConcurrentRequestsKeepLatestTicket 覆盖同一待支付订单被并发续付的场景。
+// 多个 POST /pay/start 同时换发票据时，返回给用户的票据里必须有一张仍是最后落库的那张；
+// 已被后续请求替换的旧票据必须 404，且不能产生额外订单或提前发放有效期。
+func TestResumePaymentConcurrentRequestsKeepLatestTicket(t *testing.T) {
+	setupPayFlowTest(t)
+	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
+
+	share := newPaidGateShare(t, "pay-resume-concurrent", 800, 24*60*60, nil)
+	first := payStartFormRequest(t, share.Token)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first POST status=%d body=%s", first.Code, first.Body.String())
+	}
+	order := mustPendingGateOrder(t, share.ID)
+	if count := countGateOrders(t, share.ID); count != 1 {
+		t.Fatalf("初始订单数量 = %d, want 1", count)
+	}
+	if !order.VerifyReturnToken(returnTokenFromSubmitBody(t, first.Body.String())) {
+		t.Fatal("首次提交表单的票据与订单不符")
+	}
+
+	const workers = 6
+	type outcome struct {
+		code int
+		body string
+	}
+	outcomes := make([]outcome, workers)
+	requestCtx := t.Context()
+	gin.SetMode(gin.TestMode)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for index := 0; index < workers; index++ {
+		wg.Add(1)
+		go func(slot int) {
+			defer wg.Done()
+			<-start
+			form := url.Values{"token": {share.Token}}
+			request := httptest.NewRequestWithContext(requestCtx, http.MethodPost, "/pay/start", strings.NewReader(form.Encode()))
+			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			recorder := httptest.NewRecorder()
+			ginContext, _ := gin.CreateTestContext(recorder)
+			ginContext.Request = request
+			PayStart(ginContext)
+			outcomes[slot] = outcome{code: recorder.Code, body: recorder.Body.String()}
+		}(index)
+	}
+	close(start)
+	wg.Wait()
+
+	stored, err := models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if stored.Status != models.OrderStatusPending {
+		t.Fatalf("订单状态 = %q, want pending", stored.Status)
+	}
+	if count := countGateOrders(t, share.ID); count != 1 {
+		t.Fatalf("并发续付创建了额外订单: %d", count)
+	}
+	reloadedShare, err := models.GetSubscriptionShareByID(share.ID)
+	if err != nil {
+		t.Fatalf("reload share: %v", err)
+	}
+	if reloadedShare.PaidUntil != nil {
+		t.Fatalf("并发续付提前发放了有效期: %v", reloadedShare.PaidUntil)
+	}
+
+	successTokens := make([]string, 0, workers)
+	failedStatuses := make([]int, 0, workers)
+	for _, out := range outcomes {
+		if out.code != http.StatusOK {
+			failedStatuses = append(failedStatuses, out.code)
+			continue
+		}
+		successTokens = append(successTokens, returnTokenFromSubmitBody(t, out.body))
+	}
+	if len(successTokens) == 0 {
+		t.Fatalf("并发续付没有成功响应, 非 200 状态码: %v", failedStatuses)
+	}
+
+	validToken := ""
+	for _, token := range successTokens {
+		if !stored.VerifyReturnToken(token) {
+			continue
+		}
+		if validToken != "" {
+			t.Fatalf("并发响应里出现了不止一张最新票据: %q 与 %q", validToken, token)
+		}
+		validToken = token
+	}
+	if validToken == "" {
+		t.Fatalf("并发续付返回的 %d 张票据全部失效, 最后落库的票据没有交给任何客户端", len(successTokens))
+	}
+
+	for _, token := range successTokens {
+		if token == validToken {
+			continue
+		}
+		stale := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(stored, token))
+		if stale.Code != http.StatusNotFound {
+			t.Fatalf("被后续请求替换的票据仍可回跳: status=%d body=%s", stale.Code, stale.Body.String())
+		}
+	}
+
+	returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(stored, validToken))
+	if returned.Code != http.StatusOK {
+		t.Fatalf("最后落库的票据回跳 status=%d body=%s", returned.Code, returned.Body.String())
+	}
+	assertResumePaymentMarkup(t, returned.Body.String(), share.Token, "concurrent latest return token")
+	if !strings.Contains(returned.Body.String(), "/pay/status/"+stored.OutTradeNo+"/"+validToken) {
+		t.Fatalf("并发后的确认页状态地址不是最新票据: %q", returned.Body.String())
+	}
+	if strings.Contains(returned.Body.String(), "返回订阅页面") {
+		t.Fatalf("确认页仍提示返回不存在的订阅页面: %q", returned.Body.String())
 	}
 }

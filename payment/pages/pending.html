@@ -52,7 +52,7 @@
     }
     if (data.status === "closed" || data.status === "expired") {
       statusNode.textContent = "订单已关闭或已过期。";
-      setError("订单已关闭或已过期，请返回订阅页面重新发起支付。");
+      setError("订单已关闭或已过期，请重新打开订阅链接刷新状态。");
       button.textContent = "重新检查";
       return;
     }
@@ -70,7 +70,7 @@
     fetch(statusURL, { cache: "no-store", headers: { "Accept": "application/json" } })
       .then(function (response) {
         if (response.status === 404) {
-          setError("订单不存在或链接已失效，请返回订阅页面重试。");
+          setError("订单不存在或链接已失效，请重新打开订阅链接重试。");
           return null;
         }
         if (!response.ok) {
