@@ -29,10 +29,14 @@ export function buildShareBatchUpdates(mode, data, ids, shares) {
     return [{ ids, updates: { max_devices: Number(data.maxDevices) } }];
   }
   if (mode === 'expire' && [0, 1, 2].includes(data.expireType)) {
+    // 付费分享的有效期由 paid_until 决定，批量更新只作用于免费分享，避免界面显示成功但后端清空。
+    const freeIds =
+      shares.length === 0 ? ids : ids.filter((id) => shares.find((share) => share.id === id)?.billing_mode !== BILLING_MODE_PAID);
+    if (freeIds.length === 0) return [];
     const updates = { expire_type: data.expireType };
     if (data.expireType === 1) updates.expire_days = data.expireDays;
     if (data.expireType === 2) updates.expire_at = data.expireAt;
-    return [{ ids, updates }];
+    return [{ ids: freeIds, updates }];
   }
   if (mode === 'enabled') {
     if (data.action === 'enable' || data.action === 'disable') {

@@ -3421,6 +3421,8 @@
         "toggleEach": "Toggle Each",
         "currentState": "{{enabled}} enabled, {{disabled}} disabled",
         "willUpdateExpire": "Will update expiration for {{count}} shares",
+        "paidExpireAll": "All selected shares are paid shares. Their validity is based on the paid-until date, so expiration policies do not apply.",
+        "paidExpireMixed": "Applies to free shares only. Paid shares use the paid-until date, so expiration policies do not apply.",
         "willUpdateEnabled": "Will update status for {{count}} shares",
         "affectedShares": "Affected shares",
         "legacyWarning": "Includes default share links, proceed with caution",

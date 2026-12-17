@@ -3421,6 +3421,8 @@
         "toggleEach": "反转状态",
         "currentState": "{{enabled}} 个启用, {{disabled}} 个禁用",
         "willUpdateExpire": "将更新 {{count}} 个分享的过期设置",
+        "paidExpireAll": "所选分享均为付费分享，按付费有效期计算，不适用过期策略。",
+        "paidExpireMixed": "仅对免费分享生效；付费分享按付费有效期计算，不适用过期策略。",
         "willUpdateEnabled": "将更新 {{count}} 个分享的启用状态",
         "affectedShares": "受影响的分享",
         "legacyWarning": "包含默认分享链接，请谨慎操作",

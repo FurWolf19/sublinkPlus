@@ -19,6 +19,7 @@ import Radio from '@mui/material/Radio';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import DevicePolicyFields, { validDeviceLimit } from './DevicePolicyFields';
+import { BILLING_MODE_PAID } from 'utils/billing';
 
 const EXPIRE_TYPE_NEVER = 0;
 const EXPIRE_TYPE_DAYS = 1;
@@ -59,6 +60,11 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
   };
 
   const hasLegacy = shares.some((s) => s.is_legacy);
+  const paidCount = shares.filter((share) => share.billing_mode === BILLING_MODE_PAID).length;
+  const freeCount = shares.length - paidCount;
+  const allPaid = shares.length > 0 && paidCount === shares.length;
+  const mixedBilling = paidCount > 0 && freeCount > 0;
+  const expireDisabled = busy || (mode === 'expire' && allPaid);
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -129,7 +135,9 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
             {mode === 'devices'
               ? t('subscriptions.devices.batchHelp')
               : mode === 'expire'
-                ? t('subscriptions.share.batch.willUpdateExpire', { count: shares.length })
+                ? allPaid
+                  ? t('subscriptions.share.batch.paidExpireAll')
+                  : t('subscriptions.share.batch.willUpdateExpire', { count: mixedBilling ? freeCount : shares.length })
                 : t('subscriptions.share.batch.willUpdateEnabled', { count: shares.length })}
           </Alert>
 
@@ -155,6 +163,9 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
             </Typography>
           </Box>
 
+          {/* 付费分享的过期策略由 paid_until 决定，批量更新会被后端清空。 */}
+          {mode === 'expire' && mixedBilling && <Alert severity="warning">{t('subscriptions.share.batch.paidExpireMixed')}</Alert>}
+
           {/* Legacy 警告 */}
           {hasLegacy && <Alert severity="warning">{t('subscriptions.share.batch.legacyWarning')}</Alert>}
 
@@ -179,7 +190,7 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
           {/* 模式：更新过期设置 */}
           {mode === 'expire' && (
             <>
-              <FormControl fullWidth disabled={busy}>
+              <FormControl fullWidth disabled={expireDisabled}>
                 <InputLabel>{t('subscriptions.share.form.expireType')}</InputLabel>
                 <Select
                   value={formData.expireType}
@@ -202,6 +213,7 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
                   error={!!errors.expireDays}
                   helperText={errors.expireDays}
                   inputProps={{ min: 1 }}
+                  disabled={expireDisabled}
                   fullWidth
                 />
               )}
@@ -214,6 +226,7 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
                   onChange={(e) => handleChange('expireAt', e.target.value)}
                   error={!!errors.expireAt}
                   helperText={errors.expireAt}
+                  disabled={expireDisabled}
                   fullWidth
                 />
               )}
@@ -245,7 +258,12 @@ export default function ShareBatchUpdateDialog({ open, mode, shares, onClose, on
         <Button onClick={handleClose} disabled={busy}>
           {t('common.cancel')}
         </Button>
-        <Button onClick={handleSubmit} variant="contained" color="primary" disabled={busy || unchanged || shares.length === 0}>
+        <Button
+          onClick={handleSubmit}
+          variant="contained"
+          color="primary"
+          disabled={busy || unchanged || shares.length === 0 || (mode === 'expire' && allPaid)}
+        >
           {t('common.confirm')}
         </Button>
       </DialogActions>

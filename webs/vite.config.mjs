@@ -48,8 +48,8 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['images/favicon.ico', 'images/favicon.svg'],
         manifest: {
-          name: 'Sublink Pro',
-          short_name: 'Sublink',
+          name: 'SublinkPlus',
+          short_name: 'SublinkPlus',
           description: '支持更多协议和高度自定义的开源订阅转换管理工具',
           theme_color: '#2296f3',
           background_color: '#ffffff',
