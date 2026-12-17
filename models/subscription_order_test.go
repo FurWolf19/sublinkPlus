@@ -76,8 +76,8 @@ func TestCreateSubscriptionOrderSnapshotsBilling(t *testing.T) {
 	if order.ReturnTokenHash != HashOrderReturnToken(returnToken) {
 		t.Fatal("返回票据哈希与明文不一致")
 	}
-	if order.ReturnTokenHash == returnToken {
-		t.Fatal("订单里保存了明文票据")
+	if order.ReturnToken != returnToken {
+		t.Fatal("回跳票据明文未随订单落库")
 	}
 	if !order.VerifyReturnToken(returnToken) {
 		t.Fatal("VerifyReturnToken 拒绝了正确票据")

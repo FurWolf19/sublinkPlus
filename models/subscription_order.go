@@ -73,12 +73,15 @@ type SubscriptionOrder struct {
 	ExpiresAt       *time.Time `json:"expires_at"`  // 本订单覆盖的会员到期时间（PaidAt + DurationSeconds）
 	CheckoutAt      *time.Time `json:"checkout_at"` // 发起收银台的时间，由调用方写入
 	ReturnTokenHash string     `gorm:"size:64;not null;default:''" json:"-"`
-	Source          string     `gorm:"size:32;not null;default:'public'" json:"source"`
-	AdminID         int        `gorm:"not null;default:0" json:"admin_id"`
-	Operator        string     `gorm:"size:64;not null;default:''" json:"operator"`
-	Note            string     `gorm:"size:255;not null;default:''" json:"note"`
-	CreatedAt       time.Time  `gorm:"autoCreateTime" json:"created_at"`
-	UpdatedAt       time.Time  `gorm:"autoUpdateTime" json:"updated_at"`
+	// ReturnToken 是回跳票据明文。续付要复用同一张票据，服务端必须能读回来；
+	// 哈希仍保留用于校验，明文不对外输出。
+	ReturnToken string    `gorm:"size:64;not null;default:''" json:"-"`
+	Source      string    `gorm:"size:32;not null;default:'public'" json:"source"`
+	AdminID     int       `gorm:"not null;default:0" json:"admin_id"`
+	Operator    string    `gorm:"size:64;not null;default:''" json:"operator"`
+	Note        string    `gorm:"size:255;not null;default:''" json:"note"`
+	CreatedAt   time.Time `gorm:"autoCreateTime" json:"created_at"`
+	UpdatedAt   time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 }
 
 func isValidOrderSource(source string) bool {
@@ -90,8 +93,8 @@ func isValidOrderSource(source string) bool {
 	}
 }
 
-// GenerateOrderReturnToken 生成返回票据及其 SHA-256 哈希。
-// 明文只返回给调用方一次，落库的是哈希。
+// GenerateOrderReturnToken 生成回跳票据及其 SHA-256 哈希。
+// 明文用于拼回跳链接，创建订单时与哈希一起落库，续付直接复用。
 func GenerateOrderReturnToken() (string, string, error) {
 	return generateOrderReturnToken(rand.Reader)
 }
@@ -144,56 +147,69 @@ func (o *SubscriptionOrder) IsCheckoutFresh(now time.Time) bool {
 	return true
 }
 
-// RotateReturnToken 为已有的待支付订单换发一次性返回票据并落库哈希。
+// EnsureReturnToken 返回待支付订单当前可复用的回跳票据明文。
 //
-// 明文票据只能当场返回给调用方一次；复用陈旧的待支付订单时必须换发，
-// 否则服务端无法从哈希还原出付款页需要的明文票据。
-//
-// 并发续付时用旧哈希做 CAS：一方写入新哈希后，后到者重读最新哈希再换发，
-// 保证每个成功响应拿到的票据都曾落库，最终落库的那张仍可回跳。
-func (o *SubscriptionOrder) RotateReturnToken() (string, error) {
+// 新订单创建时明文与哈希同时落库；续付直接复用同一张票据，不换发，
+// 因此并发或先后续付拿到的都是同一张票据，用户手里的回跳链接在新结账前一直有效。
+// 升级前创建、只存了哈希的订单在首次续付时补生成一次并落库。
+func (o *SubscriptionOrder) EnsureReturnToken() (string, error) {
 	if o == nil || o.ID <= 0 {
 		return "", gorm.ErrRecordNotFound
 	}
 
-	attempts := 5
-	if database.IsSQLite() {
-		attempts = 8
+	current, err := GetSubscriptionOrderByID(o.ID)
+	if err != nil {
+		return "", err
 	}
+	if current.Status != OrderStatusPending {
+		return "", ErrOrderStateConflict
+	}
+	if current.ReturnToken != "" {
+		o.ReturnToken = current.ReturnToken
+		o.ReturnTokenHash = current.ReturnTokenHash
+		return current.ReturnToken, nil
+	}
+
+	// 旧订单只有哈希：补生成一次明文。CAS 保证并发时只写一次，
+	// 后到者重读并复用同一张票据。
 	lastErr := ErrOrderStateConflict
-	for attempt := 0; attempt < attempts; attempt++ {
+	for attempt := 0; attempt < 3; attempt++ {
 		token, hash, err := GenerateOrderReturnToken()
 		if err != nil {
 			return "", err
 		}
 
-		oldHash := o.ReturnTokenHash
 		result := database.DB.Model(&SubscriptionOrder{}).
-			Where("id = ? AND status = ? AND return_token_hash = ?", o.ID, OrderStatusPending, oldHash).
-			Update("return_token_hash", hash)
+			Where("id = ? AND status = ? AND return_token = ?", o.ID, OrderStatusPending, "").
+			Updates(map[string]any{"return_token": token, "return_token_hash": hash})
 		if result.Error != nil {
 			if database.IsLockError(result.Error) {
 				lastErr = result.Error
-				time.Sleep(time.Duration(attempt+1) * 2 * time.Millisecond)
+				time.Sleep(time.Duration(attempt+1) * 5 * time.Millisecond)
 				continue
 			}
 			return "", result.Error
 		}
 		if result.RowsAffected == 1 {
+			o.ReturnToken = token
 			o.ReturnTokenHash = hash
 			return token, nil
 		}
 
-		// 旧哈希已被其它请求替换：重读最新哈希后重试。
-		current, err := GetSubscriptionOrderByID(o.ID)
+		reloaded, err := GetSubscriptionOrderByID(o.ID)
 		if err != nil {
 			return "", err
 		}
-		if current.Status != OrderStatusPending {
+		if reloaded.Status != OrderStatusPending {
 			return "", ErrOrderStateConflict
 		}
-		o.ReturnTokenHash = current.ReturnTokenHash
+		if reloaded.ReturnToken != "" {
+			o.ReturnToken = reloaded.ReturnToken
+			o.ReturnTokenHash = reloaded.ReturnTokenHash
+			return reloaded.ReturnToken, nil
+		}
 		lastErr = ErrOrderStateConflict
+		time.Sleep(time.Duration(attempt+1) * 5 * time.Millisecond)
 	}
 	return "", lastErr
 }
@@ -222,7 +238,7 @@ func (o *SubscriptionOrder) MarkCheckoutAt(checkoutAt time.Time) error {
 	return nil
 }
 
-// CreateSubscriptionOrder 为付费分享创建待支付订单，并返回一次性明文返回票据。
+// CreateSubscriptionOrder 为付费分享创建待支付订单，并返回回跳票据明文。
 //
 // 同一分享只允许一个 pending 订单：事务内对分享行加锁后复查，再插入订单。
 // 金额与时长在该事务里从锁定后的分享行读取，避免使用调用方的过期快照。
@@ -249,6 +265,7 @@ func CreateSubscriptionOrder(share *SubscriptionShare, source string, adminID in
 		OutTradeNo:      outTradeNo,
 		Provider:        OrderProviderEpay,
 		Status:          OrderStatusPending,
+		ReturnToken:     returnToken,
 		ReturnTokenHash: returnTokenHash,
 		Source:          source,
 		AdminID:         adminID,

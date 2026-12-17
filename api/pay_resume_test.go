@@ -11,13 +11,14 @@ import (
 	"time"
 
 	"sublink/models"
+	"sublink/payment"
 
 	"github.com/gin-gonic/gin"
 )
 
 // 付款页点支付后未付款返回时，确认页必须能继续发起支付：
-// 复用同一个待支付订单、重新提交网关、换发返回票据，不能新建订单也不能重复延期。
-// 旧回跳链接换票据后失效；异步通知仍按订单号到账，所以这里只验证票据与订单状态。
+// 复用同一个待支付订单、重新提交网关、复用同一张回跳票据，不能新建订单也不能重复延期。
+// 回跳链接在本次结账期间可重复打开；异步通知仍按订单号到账。
 
 var backToSubscriptionAnchor = regexp.MustCompile(`<a[^>]*>\s*返回订阅页面\s*</a>`)
 
@@ -80,11 +81,11 @@ func TestPendingPaymentPageOffersResumePayment(t *testing.T) {
 	}
 }
 
-func TestResumePaymentResubmitsGatewayAndRotatesReturnToken(t *testing.T) {
+func TestResumePaymentResubmitsGatewayAndReusesReturnToken(t *testing.T) {
 	setupPayFlowTest(t)
 	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
 
-	share := newPaidGateShare(t, "pay-resume-rotate", 990, 30*24*60*60, nil)
+	share := newPaidGateShare(t, "pay-resume-reuse", 990, 30*24*60*60, nil)
 	first := payStartFormRequest(t, share.Token)
 	if first.Code != http.StatusOK {
 		t.Fatalf("first POST status=%d body=%s", first.Code, first.Body.String())
@@ -107,8 +108,8 @@ func TestResumePaymentResubmitsGatewayAndRotatesReturnToken(t *testing.T) {
 		t.Fatalf("继续支付换了订单号: %q, want %q", secondFields.Get("out_trade_no"), order.OutTradeNo)
 	}
 	secondToken := returnTokenFromSubmitBody(t, second.Body.String())
-	if secondToken == firstToken {
-		t.Fatal("继续支付复用了旧返回票据，旧回跳链接仍然可用")
+	if secondToken != firstToken {
+		t.Fatal("继续支付换发了回跳票据，用户手里的旧链接会失效")
 	}
 
 	stored, err := models.GetSubscriptionOrderByID(order.ID)
@@ -118,11 +119,11 @@ func TestResumePaymentResubmitsGatewayAndRotatesReturnToken(t *testing.T) {
 	if stored.Status != models.OrderStatusPending {
 		t.Fatalf("订单状态 = %q, want pending", stored.Status)
 	}
-	if !stored.VerifyReturnToken(secondToken) {
-		t.Fatal("新返回票据未落库")
+	if !stored.VerifyReturnToken(firstToken) {
+		t.Fatal("复用的回跳票据未落库")
 	}
-	if stored.VerifyReturnToken(firstToken) {
-		t.Fatal("旧返回票据在轮换后仍然有效")
+	if stored.ReturnToken != firstToken {
+		t.Fatal("订单没有保留回跳票据明文")
 	}
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("继续支付创建了额外订单: %d", count)
@@ -135,18 +136,16 @@ func TestResumePaymentResubmitsGatewayAndRotatesReturnToken(t *testing.T) {
 		t.Fatalf("继续支付提前发放了有效期: %v", reloadedShare.PaidUntil)
 	}
 
-	oldReturn := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(order, firstToken))
-	if oldReturn.Code != http.StatusNotFound {
-		t.Fatalf("旧回跳链接 status=%d body=%s, want 404", oldReturn.Code, oldReturn.Body.String())
-	}
-
-	newReturn := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(order, secondToken))
-	if newReturn.Code != http.StatusOK {
-		t.Fatalf("新回跳链接 status=%d body=%s", newReturn.Code, newReturn.Body.String())
-	}
-	assertResumePaymentMarkup(t, newReturn.Body.String(), share.Token, "new return token")
-	if !strings.Contains(newReturn.Body.String(), "/pay/status/"+stored.OutTradeNo+"/"+secondToken) {
-		t.Fatalf("新回跳确认页使用了旧票据: %q", newReturn.Body.String())
+	// 同一票据在本次结账期间可重复打开，读取不消费。
+	for attempt := 0; attempt < 2; attempt++ {
+		returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(order, firstToken))
+		if returned.Code != http.StatusOK {
+			t.Fatalf("第 %d 次回跳 status=%d body=%s", attempt+1, returned.Code, returned.Body.String())
+		}
+		assertResumePaymentMarkup(t, returned.Body.String(), share.Token, "reused return token")
+		if !strings.Contains(returned.Body.String(), "/pay/status/"+stored.OutTradeNo+"/"+firstToken) {
+			t.Fatalf("回跳确认页没有使用复用的票据: %q", returned.Body.String())
+		}
 	}
 }
 
@@ -234,10 +233,10 @@ func TestResumePaymentAfterTTLClosesOldOrderAndCreatesNew(t *testing.T) {
 	}
 }
 
-// TestResumePaymentConcurrentRequestsKeepLatestTicket 覆盖同一待支付订单被并发续付的场景。
-// 多个 POST /pay/start 同时换发票据时，返回给用户的票据里必须有一张仍是最后落库的那张；
-// 已被后续请求替换的旧票据必须 404，且不能产生额外订单或提前发放有效期。
-func TestResumePaymentConcurrentRequestsKeepLatestTicket(t *testing.T) {
+// TestResumePaymentConcurrentRequestsReuseSameTicket 覆盖同一待支付订单被并发续付的场景。
+// 多个 POST /pay/start 必须都返回同一张已落库的票据，先返回的链接不会因为后续请求失效；
+// 不能产生额外订单，也不能提前发放有效期。
+func TestResumePaymentConcurrentRequestsReuseSameTicket(t *testing.T) {
 	setupPayFlowTest(t)
 	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
 
@@ -250,7 +249,8 @@ func TestResumePaymentConcurrentRequestsKeepLatestTicket(t *testing.T) {
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("初始订单数量 = %d, want 1", count)
 	}
-	if !order.VerifyReturnToken(returnTokenFromSubmitBody(t, first.Body.String())) {
+	firstToken := returnTokenFromSubmitBody(t, first.Body.String())
+	if !order.VerifyReturnToken(firstToken) {
 		t.Fatal("首次提交表单的票据与订单不符")
 	}
 
@@ -300,52 +300,54 @@ func TestResumePaymentConcurrentRequestsKeepLatestTicket(t *testing.T) {
 		t.Fatalf("并发续付提前发放了有效期: %v", reloadedShare.PaidUntil)
 	}
 
-	successTokens := make([]string, 0, workers)
-	failedStatuses := make([]int, 0, workers)
-	for _, out := range outcomes {
+	for slot, out := range outcomes {
 		if out.code != http.StatusOK {
-			failedStatuses = append(failedStatuses, out.code)
-			continue
+			t.Fatalf("并发请求 #%d status=%d body=%s", slot, out.code, htmlSnippet(out.body))
 		}
-		successTokens = append(successTokens, returnTokenFromSubmitBody(t, out.body))
+		if strings.Contains(out.body, "返回订阅页面") {
+			t.Fatalf("并发请求 #%d 仍提示返回不存在的订阅页面", slot)
+		}
+		token := returnTokenFromSubmitBody(t, out.body)
+		if token != firstToken {
+			t.Fatalf("并发请求 #%d 返回了不同的票据: %q, want %q", slot, token, firstToken)
+		}
 	}
-	if len(successTokens) == 0 {
-		t.Fatalf("并发续付没有成功响应, 非 200 状态码: %v", failedStatuses)
+	if !stored.VerifyReturnToken(firstToken) {
+		t.Fatal("并发续付后首次票据不再匹配订单")
+	}
+	if stored.ReturnToken != firstToken {
+		t.Fatal("并发续付改变了订单里保存的票据明文")
 	}
 
-	validToken := ""
-	for _, token := range successTokens {
-		if !stored.VerifyReturnToken(token) {
-			continue
+	// 同一票据可重复打开，读取不消费。
+	for attempt := 0; attempt < 2; attempt++ {
+		returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(stored, firstToken))
+		if returned.Code != http.StatusOK {
+			t.Fatalf("第 %d 次回跳 status=%d body=%s", attempt+1, returned.Code, returned.Body.String())
 		}
-		if validToken != "" {
-			t.Fatalf("并发响应里出现了不止一张最新票据: %q 与 %q", validToken, token)
+		assertResumePaymentMarkup(t, returned.Body.String(), share.Token, "concurrent reused return token")
+		if !strings.Contains(returned.Body.String(), "/pay/status/"+stored.OutTradeNo+"/"+firstToken) {
+			t.Fatalf("并发后的确认页状态地址不是同一票据: %q", returned.Body.String())
 		}
-		validToken = token
 	}
-	if validToken == "" {
-		t.Fatalf("并发续付返回的 %d 张票据全部失效, 最后落库的票据没有交给任何客户端", len(successTokens))
-	}
+}
 
-	for _, token := range successTokens {
-		if token == validToken {
-			continue
-		}
-		stale := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(stored, token))
-		if stale.Code != http.StatusNotFound {
-			t.Fatalf("被后续请求替换的票据仍可回跳: status=%d body=%s", stale.Code, stale.Body.String())
-		}
+// TestPendingPageWithoutStatusURLDoesNotReload 确认没有状态地址时不会触发整页刷新。
+// 该页可能由 POST 返回，刷新等于重复提交续付请求。
+func TestPendingPageWithoutStatusURLDoesNotReload(t *testing.T) {
+	body, err := payment.Render("pending.html", payment.PageData{
+		Title:   "等待支付确认",
+		Heading: "等待支付确认",
+		Message: "正在确认支付结果。",
+	})
+	if err != nil {
+		t.Fatalf("render pending page: %v", err)
 	}
-
-	returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", payStartParams(stored, validToken))
-	if returned.Code != http.StatusOK {
-		t.Fatalf("最后落库的票据回跳 status=%d body=%s", returned.Code, returned.Body.String())
+	page := string(body)
+	if strings.Contains(page, "location.reload") {
+		t.Fatal("没有状态地址时确认页仍会整页刷新，POST 返回的页面会重复提交")
 	}
-	assertResumePaymentMarkup(t, returned.Body.String(), share.Token, "concurrent latest return token")
-	if !strings.Contains(returned.Body.String(), "/pay/status/"+stored.OutTradeNo+"/"+validToken) {
-		t.Fatalf("并发后的确认页状态地址不是最新票据: %q", returned.Body.String())
-	}
-	if strings.Contains(returned.Body.String(), "返回订阅页面") {
-		t.Fatalf("确认页仍提示返回不存在的订阅页面: %q", returned.Body.String())
+	if !strings.Contains(page, "请重新打开订阅链接") {
+		t.Fatalf("没有状态地址时确认页缺少提示: %q", htmlSnippet(page))
 	}
 }

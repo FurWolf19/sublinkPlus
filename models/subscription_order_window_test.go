@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"sublink/database"
 )
 
 func TestSubscriptionOrderWindowHelpers(t *testing.T) {
@@ -53,7 +55,7 @@ func TestSubscriptionOrderWindowHelpers(t *testing.T) {
 	}
 }
 
-func TestRotateReturnToken(t *testing.T) {
+func TestEnsureReturnTokenReusesPersistedToken(t *testing.T) {
 	setupSubscriptionOrderTestDB(t)
 	share := addOrderTestShare(t, BillingModePaid, 500, MinPaidDurationSeconds)
 
@@ -64,36 +66,84 @@ func TestRotateReturnToken(t *testing.T) {
 	if !order.VerifyReturnToken(firstToken) {
 		t.Fatal("initial token does not verify")
 	}
+	if order.ReturnToken != firstToken {
+		t.Fatal("创建订单时没有落库回跳票据明文")
+	}
 
-	rotated, err := order.RotateReturnToken()
+	reused, err := order.EnsureReturnToken()
 	if err != nil {
-		t.Fatalf("RotateReturnToken: %v", err)
+		t.Fatalf("EnsureReturnToken: %v", err)
 	}
-	if rotated == firstToken {
-		t.Fatal("rotate returned the same token")
+	if reused != firstToken {
+		t.Fatal("续付换发了回跳票据")
 	}
-	if !order.VerifyReturnToken(rotated) {
-		t.Fatal("rotated token does not verify")
-	}
-	if order.VerifyReturnToken(firstToken) {
-		t.Fatal("old token still verifies after rotation")
+	if !order.VerifyReturnToken(firstToken) {
+		t.Fatal("复用后原票据不再匹配")
 	}
 
 	stored, err := GetSubscriptionOrderByID(order.ID)
 	if err != nil {
 		t.Fatalf("reload order: %v", err)
 	}
-	if stored.ReturnTokenHash != order.ReturnTokenHash {
-		t.Fatal("rotated hash not persisted")
-	}
-	if stored.ReturnTokenHash == rotated {
-		t.Fatal("plaintext token persisted")
+	if stored.ReturnToken != firstToken || stored.ReturnTokenHash != order.ReturnTokenHash {
+		t.Fatal("回跳票据明文或哈希未落库")
 	}
 
 	if err := order.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	if _, err := order.RotateReturnToken(); !errors.Is(err, ErrOrderStateConflict) {
-		t.Fatalf("rotate closed order: %v, want ErrOrderStateConflict", err)
+	if _, err := order.EnsureReturnToken(); !errors.Is(err, ErrOrderStateConflict) {
+		t.Fatalf("ensure closed order: %v, want ErrOrderStateConflict", err)
+	}
+}
+
+func TestEnsureReturnTokenBackfillsLegacyOrder(t *testing.T) {
+	setupSubscriptionOrderTestDB(t)
+	share := addOrderTestShare(t, BillingModePaid, 500, MinPaidDurationSeconds)
+
+	order, firstToken, err := CreateSubscriptionOrder(share, OrderSourcePublic, 0)
+	if err != nil {
+		t.Fatalf("CreateSubscriptionOrder: %v", err)
+	}
+
+	// 模拟升级前的订单：只有哈希，没有明文。
+	if err := database.DB.Model(&SubscriptionOrder{}).
+		Where("id = ?", order.ID).
+		Update("return_token", "").Error; err != nil {
+		t.Fatalf("clear plaintext token: %v", err)
+	}
+	legacy, err := GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload legacy order: %v", err)
+	}
+
+	backfilled, err := legacy.EnsureReturnToken()
+	if err != nil {
+		t.Fatalf("EnsureReturnToken legacy: %v", err)
+	}
+	if backfilled == "" {
+		t.Fatal("legacy order 没有补生成回跳票据")
+	}
+	if backfilled == firstToken {
+		t.Fatal("legacy order 复用了被清除的旧票据")
+	}
+	if !legacy.VerifyReturnToken(backfilled) {
+		t.Fatal("补生成的票据与哈希不匹配")
+	}
+
+	stored, err := GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if stored.ReturnToken != backfilled {
+		t.Fatal("补生成的明文未落库")
+	}
+
+	again, err := legacy.EnsureReturnToken()
+	if err != nil {
+		t.Fatalf("EnsureReturnToken again: %v", err)
+	}
+	if again != backfilled {
+		t.Fatal("补生成后再次续付又换发了票据")
 	}
 }

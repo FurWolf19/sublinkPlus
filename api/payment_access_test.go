@@ -307,7 +307,7 @@ func TestPaidGateUnpaidResumesPayment(t *testing.T) {
 		t.Fatalf("GET /c changed checkout_at: %v -> %v", checkoutAt, stored.CheckoutAt)
 	}
 
-	// 继续支付：复用同一订单重新提交网关并轮换返回票据，旧回跳链接失效。
+	// 继续支付：复用同一订单重新提交网关，回跳票据保持不变。
 	second := payStartFormRequest(t, token)
 	if second.Code != http.StatusOK {
 		t.Fatalf("second POST status=%d body=%s", second.Code, second.Body.String())
@@ -320,8 +320,8 @@ func TestPaidGateUnpaidResumesPayment(t *testing.T) {
 		t.Fatalf("second POST created another order: %q", secondFields.Get("out_trade_no"))
 	}
 	secondToken := returnTokenFromSubmitBody(t, second.Body.String())
-	if secondToken == firstToken {
-		t.Fatal("repeated POST reused the return token instead of rotating it")
+	if secondToken != firstToken {
+		t.Fatal("repeated POST rotated the return token")
 	}
 	if count := countGateOrders(t, share.ID); count != 1 {
 		t.Fatalf("order count=%d, want 1", count)
@@ -330,20 +330,17 @@ func TestPaidGateUnpaidResumesPayment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload order after second POST: %v", err)
 	}
-	if stored.ReturnTokenHash == hashBefore {
-		t.Fatal("repeated POST did not rotate the return token")
+	if stored.ReturnTokenHash != hashBefore {
+		t.Fatal("repeated POST rotated the return token hash")
 	}
-	if !stored.VerifyReturnToken(secondToken) {
-		t.Fatal("second return token does not verify")
+	if stored.ReturnToken != firstToken {
+		t.Fatal("repeated POST did not keep the plaintext return token")
 	}
-
-	rotated := payStartParams(order, firstToken)
-	oldReturn := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", rotated)
-	if oldReturn.Code != http.StatusNotFound {
-		t.Fatalf("rotated return token status=%d, want 404", oldReturn.Code)
+	if !stored.VerifyReturnToken(firstToken) {
+		t.Fatal("reused return token does not verify")
 	}
 
-	params := payStartParams(order, secondToken)
+	params := payStartParams(order, firstToken)
 	returned := performPaymentRouteRequest(t, PayReturn, http.MethodGet, "/pay/return", params)
 	if returned.Code != http.StatusOK {
 		t.Fatalf("PayReturn status=%d body=%s", returned.Code, returned.Body.String())

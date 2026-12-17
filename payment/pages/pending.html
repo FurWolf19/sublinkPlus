@@ -62,7 +62,9 @@
 
   function refresh() {
     if (!statusURL) {
-      window.location.reload();
+      setError("此页面无法直接刷新，请重新打开订阅链接刷新状态。");
+      button.disabled = true;
+      button.textContent = "请重新打开订阅链接";
       return;
     }
     button.disabled = true;

@@ -160,15 +160,25 @@ func payStartWithShareToken(c *gin.Context) {
 		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
 		return
 	}
-	returnToken, rotateErr := order.RotateReturnToken()
-	if rotateErr != nil {
-		if errors.Is(rotateErr, models.ErrOrderStateConflict) {
+	returnToken, ensureErr := order.EnsureReturnToken()
+	if ensureErr != nil {
+		if errors.Is(ensureErr, models.ErrOrderStateConflict) {
+			if freshest, findErr := models.GetSubscriptionOrderByID(order.ID); findErr == nil {
+				switch freshest.Status {
+				case models.OrderStatusPaid:
+					writePaymentPage(c, http.StatusOK, "success.html", paidOrderPageData(share.Token))
+					return
+				case models.OrderStatusClosed:
+					writeFailedPaymentPage(c, "订单已关闭，请重新打开订阅链接发起支付。")
+					return
+				}
+			}
 			if pending, findErr := models.GetPendingSubscriptionOrderByShareID(share.ID); findErr == nil {
 				writePendingPaymentPage(c, share.Token, pending, "")
 				return
 			}
 		}
-		utils.Error("生成返回票据失败: %v", rotateErr)
+		utils.Error("读取返回票据失败: %v", ensureErr)
 		unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
 		return
 	}
