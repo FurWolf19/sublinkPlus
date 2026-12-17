@@ -34,4 +34,4 @@ When the change crosses layers, verify the normal user flow end to end. Coding a
 
 ## 4. Submit for review
 
-Follow [CONTRIBUTING.md](../../CONTRIBUTING.md). Open PRs against dev, describe how the change was verified, and review the automation report. After pushing fixes, use /recheck as described in [PR automated checks](getting-started.md#6-pr-automated-checks).
+Follow [CONTRIBUTING.md](../../CONTRIBUTING.md). Open PRs against `dev` or `sublink-plus`, describe how the change was verified, and review the automation report. After pushing fixes, use /recheck as described in [PR automated checks](getting-started.md#6-pr-automated-checks).

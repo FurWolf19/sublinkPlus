@@ -144,7 +144,7 @@ go test ./...
 
 ### 6. PR 自动检查
 
-目标为 `dev` 的 PR 在创建、重新打开、标记为可审查，或改为以 `dev` 为目标时会自动运行检查。对于指向其他分支的 PR，机器人会留言说明并关闭。请使用同一个源分支新建 PR，并将目标分支设为 `dev`。
+目标为 `dev` 或 `sublink-plus` 的 PR 在创建、重新打开、标记为可审查，或改为以这两个分支之一为目标时会自动运行检查。对于指向其他分支的 PR，机器人会留言说明并关闭。请使用同一个源分支新建 PR，并将目标分支设为 `dev` 或 `sublink-plus`。
 
 - 后端：`go build ./...`、`golangci-lint`、`go test ./...`
 - 前端：`yarn run lint`、`yarn run build`
@@ -152,7 +152,7 @@ go test ./...
 
 推送修复后，PR 作者或仓库管理员可新增一条首行为 `/recheck` 的评论，检查最新提交。来自 fork 的 PR 作者可以在该 PR 的首轮检查结束后发起复查。若 fork 首轮仍待审批，维护者可以批准首轮检查，仓库管理员也可以评论 `/recheck` 明确触发检查。
 
-自动检查和复查都会在 PR 对话发布报告，列出被检查的提交、各项结果和 Actions 日志链接。在 Actions 重试同一次运行时会更新原报告。若检查期间 PR 的最新提交有变化，报告会同时列出两个提交。回评、`/recheck` 命令和目标分支守卫使用默认分支 `main` 上的工作流定义。
+自动检查和复查都会在 PR 对话发布报告，列出被检查的提交、各项结果和 Actions 日志链接。在 Actions 重试同一次运行时会更新原报告。若检查期间 PR 的最新提交有变化，报告会同时列出两个提交。回评、`/recheck` 命令和目标分支守卫使用默认分支 `sublink-plus` 上的工作流定义。
 
 ### 7. 普通后端构建
 
@@ -197,7 +197,7 @@ CGO_ENABLED=0 go build -tags=prod -ldflags="-s -w" -o sublinkPro
 
 ## Dependabot
 
-Dependabot 检查 `dev` 分支上的 Go 模块、npm/Yarn 依赖和 GitHub Actions，并以 `dev` 为目标分支创建版本更新 PR。GitHub 从默认分支 `main` 读取 [`.github/dependabot.yml`](../../.github/dependabot.yml)，配置变更进入 `main` 后才会生效。Dependabot 安全更新 PR 以默认分支为目标。
+Dependabot 检查 `dev` 分支上的 Go 模块、npm/Yarn 依赖和 GitHub Actions，并以 `dev` 为目标分支创建版本更新 PR。GitHub 从默认分支 `sublink-plus` 读取 [`.github/dependabot.yml`](../../.github/dependabot.yml)，配置变更进入 `sublink-plus` 后才会生效。Dependabot 安全更新 PR 以默认分支为目标。
 
 ## 🧭 关键运行时约定
 

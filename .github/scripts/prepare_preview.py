@@ -1,4 +1,4 @@
-"""Reserve the dated Git tag shared by a main-branch image and prerelease."""
+"""Reserve the dated Git tag shared by a default-branch image and prerelease."""
 
 from datetime import datetime, timedelta, timezone
 import json

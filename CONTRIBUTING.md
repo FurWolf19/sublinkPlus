@@ -8,17 +8,18 @@ Thank you for your interest in contributing to SublinkPlus! This guide will help
 
 1. **Fork and clone** the repository
 2. **Set up your environment** - see [Development Guide](docs/development/getting-started.md)
-3. **Create a branch** from `dev` for your changes
+3. **Create a branch** from `dev` or `sublink-plus` for your changes
 4. **Make your changes** following our guidelines below
 5. **Test your changes** - see [Testing](#testing)
-6. **Submit a pull request** to the `dev` branch
+6. **Submit a pull request** to the `dev` or `sublink-plus` branch
 
 ## Branch and Commit Conventions
 
 ### Branches
 
-- `main` - Stable release branch
+- `sublink-plus` - Default branch and long-term development branch (target for PRs)
 - `dev` - Development branch (target for PRs)
+- `main` - Upstream mirror
 - `feature/*` - Feature branches
 - `fix/*` - Bug fix branches
 
@@ -136,7 +137,7 @@ See [Internationalization Guide](docs/development/internationalization.md) for c
 
 ## Pull Request Process
 
-1. **Set the PR base branch to `dev`.** The bot explains and closes PRs targeting other branches.
+1. **Set the PR base branch to `dev` or `sublink-plus`.** The bot explains and closes PRs targeting other branches.
 2. **Fill out the PR template** completely
 3. **Link related issues** if applicable
 4. **Verify all checks pass**:
@@ -148,7 +149,7 @@ See [Internationalization Guide](docs/development/internationalization.md) for c
 
 ### PR Checks
 
-New PRs targeting `dev` get an automatic check and a report in the PR conversation. After pushing fixes, the PR author or a repository administrator can comment `/recheck` to check the latest commit and receive a new report. A fork author can request a recheck once the automatic check has finished. See [PR automated checks](docs/development/getting-started.md#6-pr-automated-checks) for the checks and approval flow.
+New PRs targeting `dev` or `sublink-plus` get an automatic check and a report in the PR conversation. After pushing fixes, the PR author or a repository administrator can comment `/recheck` to check the latest commit and receive a new report. A fork author can request a recheck once the automatic check has finished. See [PR automated checks](docs/development/getting-started.md#6-pr-automated-checks) for the checks and approval flow.
 
 ## Documentation Updates
 

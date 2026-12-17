@@ -9,7 +9,7 @@ SublinkPlus is a single Go application with a React/Vite frontend. Start with th
 3. Run all applicable checks, fix failures, and rerun the affected checks. A failure or an unresolved required check blocks staging, committing, opening or updating a PR, and declaring the change complete. Report what ran and what remains blocked.
 4. When preparing a Git submission, stage only intended, validated changes. Inspect `git status --short` and `git diff --cached`, then present the result for user verification. Never auto-commit. Prepare a [semantic commit message](.agents/skills/post-dev-workflow/references/commit-message-guide.md) with a subject of at most 72 characters, the reason for the change, and validation results. Link relevant issues when available. See the [contribution guide](CONTRIBUTING.md).
 
-PRs target `dev`. The `main` branch is the release line and publishes previews. Stable releases use `v*` tags.
+PRs target `dev` or `sublink-plus`. The `sublink-plus` default branch publishes previews and `main` mirrors upstream. Stable releases use `v*` tags.
 
 ## Temporary files and staged changes
 

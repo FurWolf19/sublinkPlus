@@ -8,17 +8,18 @@
 
 1. **Fork 并克隆**仓库
 2. **设置开发环境** - 参考 [开发指南](docs/development/getting-started.zh-CN.md)
-3. **从 `dev` 分支创建**你的功能分支
+3. **从 `dev` 或 `sublink-plus` 分支创建**你的功能分支
 4. **进行修改**并遵循下面的规范
 5. **测试你的改动** - 参考 [测试](#测试)
-6. **提交 PR** 到 `dev` 分支
+6. **提交 PR** 到 `dev` 或 `sublink-plus` 分支
 
 ## 分支与提交规范
 
 ### 分支
 
-- `main` - 稳定发布分支
+- `sublink-plus` - 默认分支与长期开发分支(PR 目标分支)
 - `dev` - 开发分支(PR 目标分支)
+- `main` - 上游镜像
 - `feature/*` - 功能分支
 - `fix/*` - 修复分支
 
@@ -136,7 +137,7 @@ go test ./...            # 运行所有测试
 
 ## PR 流程
 
-1. **将 PR 目标分支设为 `dev`。** 机器人会留言说明并关闭指向其他分支的 PR。
+1. **将 PR 目标分支设为 `dev` 或 `sublink-plus`。** 机器人会留言说明并关闭指向其他分支的 PR。
 2. **完整填写 PR 模板**
 3. **关联相关 issue**(如果有)
 4. **验证所有检查通过**:
@@ -148,7 +149,7 @@ go test ./...            # 运行所有测试
 
 ### PR 检查
 
-新建以 `dev` 为目标的 PR 时会自动运行检查，并在 PR 对话发布报告。推送修复后，PR 作者或仓库管理员可评论 `/recheck`，检查最新提交并获取新报告。来自 fork 的 PR 作者可以在首轮检查结束后发起复查。检查项和审批流程见 [PR 自动检查](docs/development/getting-started.zh-CN.md#6-pr-自动检查)。
+新建以 `dev` 或 `sublink-plus` 为目标的 PR 时会自动运行检查，并在 PR 对话发布报告。推送修复后，PR 作者或仓库管理员可评论 `/recheck`，检查最新提交并获取新报告。来自 fork 的 PR 作者可以在首轮检查结束后发起复查。检查项和审批流程见 [PR 自动检查](docs/development/getting-started.zh-CN.md#6-pr-自动检查)。
 
 ## 文档更新
 

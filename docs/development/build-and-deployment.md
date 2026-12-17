@@ -166,7 +166,7 @@ The repository uses `.github/workflows/build-release.yml` for automated builds. 
 | Channel | Trigger | Docker image tag | GitHub Release |
 | --- | --- | --- | --- |
 | Development | Push to `dev` | `dev` | None |
-| Preview | Push to `main` | `pre-YYMMDDHHMMSS` and `preview` | Pre-release with multi-platform binaries |
+| Preview | Push to `sublink-plus` | `pre-YYMMDDHHMMSS` and `preview` | Pre-release with multi-platform binaries |
 | Stable | Push a `v*` tag | Version tag and `latest` | Full release with multi-platform binaries |
 
 Preview uses the same version for the release title, binary, Git tag, and fixed Docker tag, such as `pre-261125093045`. The workflow records Asia/Shanghai time to the second with a two-digit year when it first assigns the tag to the commit. A retry reuses that commit's tag. If the timestamp already belongs to another commit, the workflow tries the next second.

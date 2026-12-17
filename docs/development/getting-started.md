@@ -144,7 +144,7 @@ When adding or changing key business logic, API contracts, permission checks, co
 
 ### 6. PR automated checks
 
-PRs targeting `dev` run checks when opened, reopened, marked ready for review, or retargeted to `dev`. The bot comments on PRs targeting other branches and closes them. Use the same head branch to open a new PR against `dev`.
+PRs targeting `dev` or `sublink-plus` run checks when opened, reopened, marked ready for review, or retargeted to either branch. The bot comments on PRs targeting other branches and closes them. Use the same head branch to open a new PR against `dev` or `sublink-plus`.
 
 - Backend: `go build ./...`, `golangci-lint`, `go test ./...`
 - Frontend: `yarn run lint`, `yarn run build`
@@ -152,7 +152,7 @@ PRs targeting `dev` run checks when opened, reopened, marked ready for review, o
 
 After pushing fixes, the author or a repository administrator can leave a new comment with `/recheck` on its first line to check the latest commit. Fork authors can request a recheck after the automatic check for that PR has finished. For a fork awaiting approval, a maintainer can approve the automatic check or a repository administrator can comment `/recheck` to start one explicitly.
 
-Automatic checks and rechecks both publish a report in the PR conversation with the checked commit, individual results, and a link to the Actions logs. An Actions retry updates its existing report. If the head changed during the run, the report shows both commits. The report publisher, `/recheck` command, and target-branch guard run from workflow definitions on the default branch, `main`.
+Automatic checks and rechecks both publish a report in the PR conversation with the checked commit, individual results, and a link to the Actions logs. An Actions retry updates its existing report. If the head changed during the run, the report shows both commits. The report publisher, `/recheck` command, and target-branch guard run from workflow definitions on the default branch, `sublink-plus`.
 
 ### 7. Normal backend build
 
@@ -197,7 +197,7 @@ CGO_ENABLED=0 go build -tags=prod -ldflags="-s -w" -o sublinkPro
 
 ## Dependabot
 
-Dependabot checks Go modules, npm/Yarn dependencies, and GitHub Actions on `dev` and opens version update PRs against `dev`. GitHub reads [`.github/dependabot.yml`](../../.github/dependabot.yml) from the default branch (`main`), so changes to this configuration take effect once they reach `main`. Dependabot security update PRs target the default branch.
+Dependabot checks Go modules, npm/Yarn dependencies, and GitHub Actions on `dev` and opens version update PRs against `dev`. GitHub reads [`.github/dependabot.yml`](../../.github/dependabot.yml) from the default branch (`sublink-plus`), so changes to this configuration take effect once they reach `sublink-plus`. Dependabot security update PRs target the default branch.
 
 ## 🧭 Key Runtime Conventions
 
