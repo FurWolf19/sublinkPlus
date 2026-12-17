@@ -57,7 +57,7 @@ func NewS3Client(cfg S3Config) (*S3Client, error) {
 
 // Test overwrites the same test object to verify PutObject permissions without accumulating test files.
 func (c *S3Client) Test(ctx context.Context) error {
-	const content = "SublinkPro S3 connection test\n"
+	const content = "SublinkPlus S3 connection test\n"
 	resp, err := c.request(ctx, http.MethodPut, "connection-test.txt", nil, strings.NewReader(content), int64(len(content)), s3Hash([]byte(content)), "text/plain; charset=utf-8")
 	if err != nil {
 		return err

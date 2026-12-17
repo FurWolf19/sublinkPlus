@@ -107,7 +107,7 @@ def main():
     # Prepare request
     headers = {
         'X-API-Key': api_key,
-        'User-Agent': 'SublinkPro-CLI/1.0'
+        'User-Agent': 'SublinkPlus-CLI/1.0'
     }
 
     data = None

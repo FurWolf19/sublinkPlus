@@ -20,7 +20,7 @@ type Config struct {
 }
 
 // 配置文件注释
-var configComment = `# SublinkPro 配置文件
+var configComment = `# SublinkPlus 配置文件
 # 敏感配置已存储在数据库中，此文件仅保存非敏感配置
 # 数据库可通过 dsn 配置，支持 sqlite/mysql/postgres
 # 如未配置 dsn，则默认使用 SQLite，并在 db_path 下创建 sublink.db

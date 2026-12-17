@@ -324,7 +324,7 @@ func (user *User) BeginTOTPEnrollment() (string, string, []string, error) {
 	user.TOTPPendingSecret = encryptedSecret
 	user.TOTPPendingRecoveryCodes = encodedCodes
 	userCache.Set(user.ID, *user)
-	issuer := "SublinkPro"
+	issuer := "SublinkPlus"
 	return secret, TOTPProvisioningURI(issuer, user.Username, secret), plainCodes, nil
 }
 

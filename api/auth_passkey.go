@@ -170,7 +170,7 @@ func resolveWebAuthnConfig(c *gin.Context) (*webauthn.Config, error) {
 	}
 
 	return &webauthn.Config{
-		RPDisplayName:                     "SublinkPro",
+		RPDisplayName:                     "SublinkPlus",
 		RPID:                              rpID,
 		RPOrigins:                         origins,
 		AttestationPreference:             protocol.PreferNoAttestation,

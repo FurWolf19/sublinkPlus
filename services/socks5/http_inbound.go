@@ -128,7 +128,7 @@ func rejectHTTPProxy(w http.ResponseWriter, status int, message string) {
 	// Do not drain an untrusted upload or allow credential retries on this TCP session.
 	w.Header().Set("Connection", "close")
 	if status == http.StatusProxyAuthRequired {
-		w.Header().Set("Proxy-Authenticate", `Basic realm="SublinkPro proxy", charset="UTF-8"`)
+		w.Header().Set("Proxy-Authenticate", `Basic realm="SublinkPlus proxy", charset="UTF-8"`)
 	}
 	http.Error(w, message, status)
 }

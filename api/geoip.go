@@ -249,7 +249,7 @@ func downloadGeoIPFile(url string, useProxy bool, proxyLink string) error {
 	if err != nil {
 		return fmt.Errorf("创建请求失败: %v", err)
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; SublinkPro/1.0)")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; SublinkPlus/1.0)")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -476,7 +476,7 @@ func downloadGeoIPFileWithProgress(url string, useProxy bool, proxyLink string, 
 	if err != nil {
 		return fmt.Errorf("创建请求失败: %v", err)
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; SublinkPro/1.0)")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; SublinkPlus/1.0)")
 
 	resp, err := client.Do(req)
 	if err != nil {

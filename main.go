@@ -344,7 +344,7 @@ func ensureDir(path string) {
 
 // printHelp 打印帮助信息
 func printHelp() {
-	fmt.Println(`SublinkPro - 代理订阅管理与转换工具
+	fmt.Println(`SublinkPlus - 代理订阅管理与转换工具
 
 使用方法:
   sublinkpro [命令] [选项]
@@ -414,7 +414,7 @@ func Run() {
 	}
 
 	// 打印版本信息
-	utils.Info("启动 SublinkPro 版本: %s", version)
+	utils.Info("启动 SublinkPlus 版本: %s", version)
 	utils.Info("日志等级: %s", utils.GetLogLevel())
 
 	// 初始化gin框架：访问日志不带 query，保留 Recovery。
