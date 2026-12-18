@@ -126,6 +126,12 @@ func writeCheckoutPaymentPage(c *gin.Context, shareToken string, amountCents, du
 		return
 	}
 
+	methods, err := configuredPaymentMethods()
+	if err != nil {
+		utils.Warn("读取支付方式失败，按未配置展示付款页: %v", err)
+		methods = nil
+	}
+
 	writePaymentPage(c, http.StatusForbidden, "pay.html", payment.PageData{
 		Title:        "订阅付款",
 		Heading:      "完成支付后订阅生效",
@@ -134,6 +140,26 @@ func writeCheckoutPaymentPage(c *gin.Context, shareToken string, amountCents, du
 		DurationDays: paymentDurationDays(durationSeconds),
 		StartURL:     "/pay/start",
 		StartToken:   strings.TrimSpace(shareToken),
+		Methods:      methods,
+	})
+}
+
+// writePaymentMethodErrorPage 渲染 400 可重试页面：带可选方式与金额，
+// 表单重新 POST 到 /pay/start。调用前不得建单、改单或输出网关表单。
+func writePaymentMethodErrorPage(c *gin.Context, shareToken string, amountCents, durationSeconds int64, message string, methods []payment.Method) {
+	amount, err := epayv2.FormatAmountCents(amountCents)
+	if err != nil {
+		amount = ""
+	}
+	writePaymentPage(c, http.StatusBadRequest, "pay.html", payment.PageData{
+		Title:        "订阅付款",
+		Heading:      "请选择支付方式",
+		Message:      message,
+		Amount:       amount,
+		DurationDays: paymentDurationDays(durationSeconds),
+		StartURL:     "/pay/start",
+		StartToken:   strings.TrimSpace(shareToken),
+		Methods:      methods,
 	})
 }
 

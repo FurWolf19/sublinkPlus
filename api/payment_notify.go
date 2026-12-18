@@ -74,6 +74,11 @@ func EpayNotify(c *gin.Context) {
 		epayNotifyFail(c)
 		return
 	}
+	if notifyType := strings.TrimSpace(notification.Type); notifyType != "" && order.PaymentType != "" && notifyType != order.PaymentType {
+		// 网关回传的 type 与订单记录不一致时只记录，不拒绝真实到账。
+		utils.Warn("epay 通知：支付方式与订单不一致，按已签名到账继续 out_trade_no=%s order_type=%s notify_type=%s",
+			notification.OutTradeNo, order.PaymentType, notifyType)
+	}
 
 	alreadyPaid, err := order.ConfirmPaid(notification.TradeNo, time.Now())
 	if err != nil {

@@ -21,6 +21,66 @@ import (
 // 与“订单不存在”分开，调用方可以统一按不可区分的方式回应。
 var errOrderReturnTokenMismatch = errors.New("payment: 订单返回票据不匹配")
 
+// 收银台支付方式校验错误。调用方据此渲染 400 可重试页面，且不建单、不改单。
+var (
+	errPaymentMethodNotConfigured = errors.New("payment: 未配置支付方式")
+	errPaymentMethodUnsupported   = errors.New("payment: 支付方式不在白名单")
+	errPaymentMethodConflict      = errors.New("payment: 与订单已选支付方式冲突")
+	errPaymentMethodRequired      = errors.New("payment: 需要选择支付方式")
+)
+
+// resolveCheckoutPaymentType 计算本次收银台使用的支付方式。
+// selected 是请求里的 payment_method（已 trim），pending 是可复用的待支付订单（可为 nil）。
+// 返回空串表示不带 type，交给网关决定。所有拒绝都发生在建单/改单之前。
+func resolveCheckoutPaymentType(methods []payment.Method, selected string, pending *models.SubscriptionOrder) (string, error) {
+	selected = strings.TrimSpace(selected)
+	if selected != "" {
+		if len(methods) == 0 {
+			return "", errPaymentMethodNotConfigured
+		}
+		allowed := false
+		for _, method := range methods {
+			if method.Type == selected {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
+			return "", errPaymentMethodUnsupported
+		}
+	}
+
+	if pending != nil && pending.PaymentType != "" {
+		if selected != "" && selected != pending.PaymentType {
+			return "", errPaymentMethodConflict
+		}
+		return pending.PaymentType, nil
+	}
+
+	if selected != "" {
+		return selected, nil
+	}
+	switch len(methods) {
+	case 0:
+		return "", nil
+	case 1:
+		return methods[0].Type, nil
+	default:
+		return "", errPaymentMethodRequired
+	}
+}
+
+func paymentMethodErrorMessage(err error) string {
+	switch {
+	case errors.Is(err, errPaymentMethodRequired):
+		return "请选择支付方式后继续。"
+	case errors.Is(err, errPaymentMethodConflict):
+		return "该订单已使用其他支付方式，请重新打开订阅链接。"
+	default:
+		return "支付方式无效，请重新选择。"
+	}
+}
+
 // loadOrderWithReturnToken 按订单号取单并校验回跳票据哈希。
 // 同一待支付订单续付复用同一张回跳票据，新结账才生成新票据。
 func loadOrderWithReturnToken(outTradeNo, returnToken string) (*models.SubscriptionOrder, error) {
@@ -117,6 +177,28 @@ func payStartWithShareToken(c *gin.Context) {
 		}
 	}
 
+	methods, configErr := configuredPaymentMethods()
+	if configErr != nil {
+		utils.Warn("支付配置不可用，无法校验支付方式: %v", configErr)
+		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
+		return
+	}
+	selected := strings.TrimSpace(c.PostForm("payment_method"))
+	var pendingForResolve *models.SubscriptionOrder
+	if reusable {
+		pendingForResolve = order
+	}
+	effectiveType, methodErr := resolveCheckoutPaymentType(methods, selected, pendingForResolve)
+	if methodErr != nil {
+		amountCents, durationSeconds := share.PriceCents, share.DurationSeconds
+		if order != nil {
+			amountCents, durationSeconds = order.AmountCents, order.DurationSeconds
+		}
+		utils.Warn("收银台支付方式校验失败 share_id=%d: %v", share.ID, methodErr)
+		writePaymentMethodErrorPage(c, share.Token, amountCents, durationSeconds, paymentMethodErrorMessage(methodErr), methods)
+		return
+	}
+
 	if !reusable {
 		signer, _, signerErr := newEpaySigner()
 		if signerErr != nil {
@@ -129,13 +211,13 @@ func payStartWithShareToken(c *gin.Context) {
 				utils.Warn("关闭过期待支付订单失败: %v", closeErr)
 			}
 		}
-		created, returnToken, createErr := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
+		created, returnToken, createErr := models.CreateSubscriptionOrderWithPaymentType(share, models.OrderSourcePublic, 0, effectiveType)
 		switch {
 		case createErr == nil:
 			if markErr := created.MarkCheckoutAt(now); markErr != nil && !errors.Is(markErr, models.ErrOrderStateConflict) {
 				utils.Warn("记录收银台时间失败: %v", markErr)
 			}
-			writePayStartSubmit(c, signer, created, returnToken)
+			writePayStartSubmit(c, signer, created, returnToken, effectiveType)
 			return
 		case errors.Is(createErr, models.ErrPendingOrderExists):
 			pending, findErr := models.GetPendingSubscriptionOrderByShareID(share.ID)
@@ -143,6 +225,15 @@ func payStartWithShareToken(c *gin.Context) {
 				utils.Error("复用待支付订单失败: %v", findErr)
 				unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
 				return
+			}
+			// 建单与读取之间可能有并发请求落单：按落单后的方式重新校验，
+			// 冲突时拒绝而不是静默改道。
+			if racedType, resolveErr := resolveCheckoutPaymentType(methods, selected, pending); resolveErr != nil {
+				utils.Warn("并发待支付订单的支付方式冲突 share_id=%d: %v", share.ID, resolveErr)
+				writePaymentMethodErrorPage(c, share.Token, pending.AmountCents, pending.DurationSeconds, paymentMethodErrorMessage(resolveErr), methods)
+				return
+			} else {
+				effectiveType = racedType
 			}
 			order = pending
 		case errors.Is(createErr, models.ErrOrderBillingInvalid):
@@ -187,10 +278,23 @@ func payStartWithShareToken(c *gin.Context) {
 		unavailablePaymentPage(c, "订单状态暂不可用，请稍后重试。")
 		return
 	}
+	if order.PaymentType == "" && effectiveType != "" {
+		if backfillErr := order.SetPaymentTypeIfEmpty(effectiveType); backfillErr != nil {
+			if errors.Is(backfillErr, models.ErrOrderStateConflict) {
+				if fresh, findErr := models.GetSubscriptionOrderByID(order.ID); findErr == nil && fresh.PaymentType != "" && fresh.PaymentType != effectiveType {
+					utils.Warn("待支付订单已由其他方式占用，拒绝改道 out_trade_no=%s", order.OutTradeNo)
+					writePaymentMethodErrorPage(c, share.Token, order.AmountCents, order.DurationSeconds, paymentMethodErrorMessage(errPaymentMethodConflict), methods)
+					return
+				}
+			} else {
+				utils.Warn("补写订单支付方式失败 out_trade_no=%s: %v", order.OutTradeNo, backfillErr)
+			}
+		}
+	}
 	if markErr := order.MarkCheckoutAt(now); markErr != nil && !errors.Is(markErr, models.ErrOrderStateConflict) {
 		utils.Warn("记录收银台时间失败: %v", markErr)
 	}
-	writePayStartSubmit(c, signer, order, returnToken)
+	writePayStartSubmit(c, signer, order, returnToken, effectiveType)
 }
 
 func payStartWithReturnToken(c *gin.Context, outTradeNo, returnToken string) {
@@ -240,19 +344,43 @@ func payStartWithReturnToken(c *gin.Context, outTradeNo, returnToken string) {
 		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
 		return
 	}
+
+	methods, configErr := configuredPaymentMethods()
+	if configErr != nil {
+		utils.Warn("支付配置不可用，无法校验支付方式: %v", configErr)
+		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
+		return
+	}
+	// 旧票据路由没有选择字段：优先复用订单已存方式，即使它已不在当前白名单。
+	effectiveType, methodErr := resolveCheckoutPaymentType(methods, "", order)
+	if methodErr != nil {
+		token, shareErr := paidShareToken(order.ShareID)
+		if shareErr != nil {
+			writeOrderLoadError(c, shareErr)
+			return
+		}
+		writePaymentMethodErrorPage(c, token, order.AmountCents, order.DurationSeconds, paymentMethodErrorMessage(methodErr), methods)
+		return
+	}
+	if order.PaymentType == "" && effectiveType != "" {
+		if backfillErr := order.SetPaymentTypeIfEmpty(effectiveType); backfillErr != nil && !errors.Is(backfillErr, models.ErrOrderStateConflict) {
+			utils.Warn("补写订单支付方式失败 out_trade_no=%s: %v", order.OutTradeNo, backfillErr)
+		}
+	}
 	if err := order.MarkCheckoutAt(now); err != nil && !errors.Is(err, models.ErrOrderStateConflict) {
 		utils.Warn("记录收银台时间失败: %v", err)
 	}
-	writePayStartSubmit(c, signer, order, returnToken)
+	writePayStartSubmit(c, signer, order, returnToken, effectiveType)
 }
 
-func writePayStartSubmit(c *gin.Context, signer *epayv2.Signer, order *models.SubscriptionOrder, returnToken string) {
+func writePayStartSubmit(c *gin.Context, signer *epayv2.Signer, order *models.SubscriptionOrder, returnToken, paymentType string) {
 	params, err := signer.BuildSubmitParams(epayv2.SubmitRequest{
-		OutTradeNo: order.OutTradeNo,
-		Name:       fmt.Sprintf("订阅服务 %d 天", paymentDurationDays(order.DurationSeconds)),
-		MoneyCents: order.AmountCents,
-		NotifyPath: paymentNotifyPath,
-		ReturnPath: paymentReturnPath(order.OutTradeNo, returnToken),
+		OutTradeNo:  order.OutTradeNo,
+		Name:        fmt.Sprintf("订阅服务 %d 天", paymentDurationDays(order.DurationSeconds)),
+		MoneyCents:  order.AmountCents,
+		NotifyPath:  paymentNotifyPath,
+		ReturnPath:  paymentReturnPath(order.OutTradeNo, returnToken),
+		PaymentType: paymentType,
 	})
 	if err != nil {
 		utils.Error("构建支付表单失败: %v", err)

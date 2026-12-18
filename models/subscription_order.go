@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 	"time"
 
@@ -49,27 +50,35 @@ const (
 
 // 订单层可判别错误。
 var (
-	ErrPendingOrderExists  = errors.New("subscription order: 该分享已有待支付订单")
-	ErrOrderStateConflict  = errors.New("subscription order: 当前状态不允许该操作")
-	ErrOrderBillingInvalid = errors.New("subscription order: 分享计费配置无效")
-	ErrShareAlreadyPaid    = errors.New("subscription order: 分享仍在有效付费期内")
-	ErrInvalidOrderSource  = errors.New("subscription order: 订单来源无效")
-	ErrOrderNoteTooLong    = errors.New("subscription order: 备注最多 255 字")
+	ErrPendingOrderExists      = errors.New("subscription order: 该分享已有待支付订单")
+	ErrOrderStateConflict      = errors.New("subscription order: 当前状态不允许该操作")
+	ErrOrderBillingInvalid     = errors.New("subscription order: 分享计费配置无效")
+	ErrShareAlreadyPaid        = errors.New("subscription order: 分享仍在有效付费期内")
+	ErrInvalidOrderSource      = errors.New("subscription order: 订单来源无效")
+	ErrOrderNoteTooLong        = errors.New("subscription order: 备注最多 255 字")
+	ErrOrderPaymentTypeInvalid = errors.New("subscription order: 支付方式无效")
 )
+
+// orderPaymentTypePattern 与 payment.Method 的渠道代码规则保持一致：
+// 只允许字母、数字、下划线与连字符，长度 1–32。
+var orderPaymentTypePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
 
 // SubscriptionOrder 是订阅付费订单。
 //
 // 订单创建时把分享的价格与时长复制成快照，后续分享改价不影响已创建订单。
 // 金额单位为分，时长为秒。
 type SubscriptionOrder struct {
-	ID              int        `gorm:"primaryKey" json:"id"`
-	ShareID         int        `gorm:"not null;index;index:idx_subscription_orders_share_status,priority:1" json:"share_id"`
-	OutTradeNo      string     `gorm:"size:64;not null;uniqueIndex" json:"out_trade_no"`
-	Provider        string     `gorm:"size:32;not null;default:'epay'" json:"provider"`
-	Status          string     `gorm:"size:16;not null;default:'pending';index;index:idx_subscription_orders_share_status,priority:2" json:"status"`
-	AmountCents     int64      `gorm:"not null;default:0" json:"amount_cents"`
-	DurationSeconds int64      `gorm:"not null;default:0" json:"duration_seconds"`
-	TradeNo         string     `gorm:"size:128;not null;default:''" json:"trade_no"`
+	ID              int    `gorm:"primaryKey" json:"id"`
+	ShareID         int    `gorm:"not null;index;index:idx_subscription_orders_share_status,priority:1" json:"share_id"`
+	OutTradeNo      string `gorm:"size:64;not null;uniqueIndex" json:"out_trade_no"`
+	Provider        string `gorm:"size:32;not null;default:'epay'" json:"provider"`
+	Status          string `gorm:"size:16;not null;default:'pending';index;index:idx_subscription_orders_share_status,priority:2" json:"status"`
+	AmountCents     int64  `gorm:"not null;default:0" json:"amount_cents"`
+	DurationSeconds int64  `gorm:"not null;default:0" json:"duration_seconds"`
+	TradeNo         string `gorm:"size:128;not null;default:''" json:"trade_no"`
+	// PaymentType 是付款人在收银台选择的网关渠道代码；空字符串表示由网关决定。
+	// 由 AutoMigrate 添加，旧订单读出为空。
+	PaymentType     string     `gorm:"size:32;not null;default:''" json:"payment_type"`
 	PaidAt          *time.Time `json:"paid_at"`
 	ExpiresAt       *time.Time `json:"expires_at"`  // 本订单覆盖的会员到期时间（PaidAt + DurationSeconds）
 	CheckoutAt      *time.Time `json:"checkout_at"` // 发起收银台的时间，由调用方写入
@@ -239,18 +248,80 @@ func (o *SubscriptionOrder) MarkCheckoutAt(checkoutAt time.Time) error {
 	return nil
 }
 
+// SetPaymentTypeIfEmpty 为升级前的旧 pending 订单补写支付方式。
+//
+// 只允许在订单仍为 pending 且 payment_type 为空时写入。相同值视为已补齐；
+// 已有不同方式或订单已关闭返回 ErrOrderStateConflict，绝不覆盖已有选择。
+func (o *SubscriptionOrder) SetPaymentTypeIfEmpty(paymentType string) error {
+	if o == nil || o.ID <= 0 {
+		return gorm.ErrRecordNotFound
+	}
+	normalized, err := normalizeOrderPaymentType(paymentType)
+	if err != nil {
+		return err
+	}
+	if normalized == "" {
+		return nil
+	}
+
+	result := database.DB.Model(&SubscriptionOrder{}).
+		Where("id = ? AND status = ? AND payment_type = ?", o.ID, OrderStatusPending, "").
+		Update("payment_type", normalized)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 1 {
+		o.PaymentType = normalized
+		return nil
+	}
+
+	current, err := GetSubscriptionOrderByID(o.ID)
+	if err != nil {
+		return err
+	}
+	if current.Status == OrderStatusPending && current.PaymentType == normalized {
+		o.PaymentType = normalized
+		return nil
+	}
+	return ErrOrderStateConflict
+}
+
+// normalizeOrderPaymentType 校验并去除订单支付方式的首尾空白。
+// 空字符串合法，表示由网关决定；非空必须匹配渠道代码字符集。
+func normalizeOrderPaymentType(paymentType string) (string, error) {
+	trimmed := strings.TrimSpace(paymentType)
+	if trimmed == "" {
+		return "", nil
+	}
+	if !orderPaymentTypePattern.MatchString(trimmed) {
+		return "", fmt.Errorf("%w: %q", ErrOrderPaymentTypeInvalid, trimmed)
+	}
+	return trimmed, nil
+}
+
 // CreateSubscriptionOrder 为付费分享创建待支付订单，并返回回跳票据明文。
+// 保持旧签名兼容：不记录支付方式，等价于由网关决定。
+func CreateSubscriptionOrder(share *SubscriptionShare, source string, adminID int) (*SubscriptionOrder, string, error) {
+	return CreateSubscriptionOrderWithPaymentType(share, source, adminID, "")
+}
+
+// CreateSubscriptionOrderWithPaymentType 与 CreateSubscriptionOrder 相同，
+// 额外把付款人选择的支付方式写入订单。
 //
 // 同一分享只允许一个 pending 订单：事务内对分享行加锁后复查已支付状态与待支付订单，
 // 再插入订单。金额与时长在该事务里从锁定后的分享行读取，避免使用调用方的过期快照。
 // 分享已在有效付费期内时返回 ErrShareAlreadyPaid，不创建订单。
-func CreateSubscriptionOrder(share *SubscriptionShare, source string, adminID int) (*SubscriptionOrder, string, error) {
+func CreateSubscriptionOrderWithPaymentType(share *SubscriptionShare, source string, adminID int, paymentType string) (*SubscriptionOrder, string, error) {
 	if share == nil || share.ID <= 0 {
 		return nil, "", fmt.Errorf("subscription order: 分享不存在")
 	}
 	source = strings.TrimSpace(source)
 	if !isValidOrderSource(source) {
 		return nil, "", fmt.Errorf("%w: %q", ErrInvalidOrderSource, source)
+	}
+	paymentType, err := normalizeOrderPaymentType(paymentType)
+	if err != nil {
+		return nil, "", err
 	}
 
 	outTradeNo, err := epayv2.NewOutTradeNo()
@@ -271,6 +342,7 @@ func CreateSubscriptionOrder(share *SubscriptionShare, source string, adminID in
 		ReturnTokenHash: returnTokenHash,
 		Source:          source,
 		AdminID:         adminID,
+		PaymentType:     paymentType,
 	}
 
 	err = database.DB.Transaction(func(tx *gorm.DB) error {

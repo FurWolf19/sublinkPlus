@@ -34,6 +34,8 @@ type PageData struct {
 	SubscriptionURL string
 	FormAction      string
 	Fields          []FormField
+	// Methods 是付款页可选的支付方式；空表示由网关决定，不显示支付方式区块。
+	Methods []Method
 }
 
 var (
