@@ -16,6 +16,8 @@ import Tooltip from '@mui/material/Tooltip';
 
 import RefreshIcon from '@mui/icons-material/Refresh';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 
 import MainCard from 'ui-component/cards/MainCard';
 import { GITHUB_RELEASES_API, RELEASE_REQUEST_OPTIONS, fetchReleaseData, getStableChangelog } from 'api/githubReleases';
@@ -213,7 +215,11 @@ export const ReleaseLogPanel = () => {
               border: `1px solid ${alpha(theme.palette.secondary.main, isDark ? 0.32 : 0.18)}`
             }}
           >
-            <Typography sx={{ fontSize: '1.2rem' }}>📝</Typography>
+            <DescriptionOutlinedIcon
+              fontSize="small"
+              aria-hidden="true"
+              sx={{ color: isDark ? theme.palette.secondary.light : theme.palette.secondary.main }}
+            />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 600 }}>
             {t('dashboard.default.releases.title')}
@@ -266,7 +272,7 @@ export const ReleaseLogPanel = () => {
         releases.map((release) => <ReleaseCard key={release.id} release={release} />)
       ) : (
         <Box sx={{ textAlign: 'center', py: 8, px: 3 }}>
-          <Typography sx={{ fontSize: '3rem', mb: 2 }}>📭</Typography>
+          <InboxOutlinedIcon fontSize="large" aria-hidden="true" sx={{ mb: 2, color: theme.palette.text.secondary }} />
           <Typography variant="h6" color="text.secondary" sx={{ fontWeight: 500 }}>
             {t('dashboard.default.releases.noReleases')}
           </Typography>
