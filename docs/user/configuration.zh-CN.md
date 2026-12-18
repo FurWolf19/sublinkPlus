@@ -94,30 +94,36 @@ SublinkPlus 可以使用外部 Sub-Store 后端作为可选 sidecar，为订阅�
 
 ## 命令行参数
 
+程序的调用路径取决于安装方式：
+
+- 一键安装脚本：二进制安装到 `/usr/local/bin/sublink/sublink`，下文示例使用 `sublink`；若没有创建软链或别名，请直接调用该完整路径。
+- Docker 镜像：容器入口为 `/app/sublinkPro`，例如 `docker exec <容器名> /app/sublinkPro run --port 9000`。
+- 直接下载：发行资产名为 `sublinkPro-linux-amd64` 等，运行你保存的文件即可。
+
 ```bash
 # 查看帮助
-./sublinkpro help
+sublink help
 
 # 指定端口启动
-./sublinkpro run --port 9000
+sublink run --port 9000
 
 # 指定 SQLite 数据库
-./sublinkpro run --dsn "sqlite:///data/sublink.db"
+sublink run --dsn "sqlite:///data/sublink.db"
 
 # 指定 MySQL
-./sublinkpro run --dsn "mysql://user:pass@tcp(127.0.0.1:3306)/sublink?charset=utf8mb4&parseTime=True&loc=Local"
+sublink run --dsn "mysql://user:pass@tcp(127.0.0.1:3306)/sublink?charset=utf8mb4&parseTime=True&loc=Local"
 
 # 指定 PostgreSQL
-./sublinkpro run --dsn "postgres://user:pass@127.0.0.1:5432/sublink?sslmode=disable"
+sublink run --dsn "postgres://user:pass@127.0.0.1:5432/sublink?sslmode=disable"
 
 # 指定本地数据目录（配置文件 / GeoIP / 默认 SQLite）
-./sublinkpro run --db /data
+sublink run --db /data
 
 # 将本地备份保存到独立磁盘
-./sublinkpro run --backup /mnt/backup/sublinkpro
+sublink run --backup /mnt/backup/sublinkpro
 
 # 重置管理员密码
-./sublinkpro setting -username admin -password newpass
+sublink setting -username admin -password newpass
 ```
 
 ---
@@ -171,7 +177,7 @@ dsn: postgres://user:pass@postgres:5432/sublink?sslmode=disable
 
 - 环境变量：`SUBLINK_DSN`
 - 配置文件：`db/config.yaml` 中的 `dsn:`
-- 命令行参数：`./sublinkpro run --dsn "..."`
+- 命令行参数：`sublink run --dsn "..."`
 
 按数据库类型选择下方示例之一，在 `db/config.yaml` 中设置一条 `dsn`。
 

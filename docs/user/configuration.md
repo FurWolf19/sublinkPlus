@@ -94,30 +94,36 @@ Choose **GitHub fetch proxy** on the **Rule providers** page. Direct fetching is
 
 ## Command Line Flags
 
+The invocation path depends on how SublinkPlus was installed:
+
+- One-click install script: installs the binary at `/usr/local/bin/sublink/sublink`. The examples below use `sublink`; without a symlink or alias, call that full path instead.
+- Docker image: the container entry is `/app/sublinkPro`, for example `docker exec <container> /app/sublinkPro run --port 9000`.
+- Direct download: release assets are named `sublinkPro-linux-amd64` and so on; run the file you saved.
+
 ```bash
 # Show help
-./sublinkpro help
+sublink help
 
 # Start with a specific port
-./sublinkpro run --port 9000
+sublink run --port 9000
 
 # Use a specific SQLite database
-./sublinkpro run --dsn "sqlite:///data/sublink.db"
+sublink run --dsn "sqlite:///data/sublink.db"
 
 # Use MySQL
-./sublinkpro run --dsn "mysql://user:pass@tcp(127.0.0.1:3306)/sublink?charset=utf8mb4&parseTime=True&loc=Local"
+sublink run --dsn "mysql://user:pass@tcp(127.0.0.1:3306)/sublink?charset=utf8mb4&parseTime=True&loc=Local"
 
 # Use PostgreSQL
-./sublinkpro run --dsn "postgres://user:pass@127.0.0.1:5432/sublink?sslmode=disable"
+sublink run --dsn "postgres://user:pass@127.0.0.1:5432/sublink?sslmode=disable"
 
 # Set the local data directory, used for config file, GeoIP, and default SQLite
-./sublinkpro run --db /data
+sublink run --db /data
 
 # Store local backups on a separate disk
-./sublinkpro run --backup /mnt/backup/sublinkpro
+sublink run --backup /mnt/backup/sublinkpro
 
 # Reset admin password
-./sublinkpro setting -username admin -password newpass
+sublink setting -username admin -password newpass
 ```
 
 ---
@@ -171,7 +177,7 @@ You can configure the database for the new instance in any of these ways:
 
 - Environment variable: `SUBLINK_DSN`
 - Config file: `dsn:` in `db/config.yaml`
-- Command line flag: `./sublinkpro run --dsn "..."`
+- Command line flag: `sublink run --dsn "..."`
 
 Choose the example for your database engine and set one `dsn` in `db/config.yaml`.
 

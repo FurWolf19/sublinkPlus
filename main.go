@@ -344,10 +344,12 @@ func ensureDir(path string) {
 
 // printHelp 打印帮助信息
 func printHelp() {
-	fmt.Println(`SublinkPlus - 代理订阅管理与转换工具
+	// 帮助中的命令示例按实际调用的二进制名显示，发行名因安装方式而异
+	program := filepath.Base(os.Args[0])
+	helpText := `SublinkPlus - 代理订阅管理与转换工具
 
 使用方法:
-  sublinkpro [命令] [选项]
+  {bin} [命令] [选项]
 
 命令:
   run           启动服务
@@ -385,14 +387,15 @@ func printHelp() {
   命令行参数 > 环境变量 > 配置文件 > 数据库 > 默认值
 
 示例:
-  sublinkpro                           # 使用默认配置启动
-  sublinkpro run -p 9000               # 指定端口启动
-  sublinkpro run --log-level debug     # 开启调试日志
-  sublinkpro run --db /data            # 指定本地数据目录
-  sublinkpro run --dsn "sqlite:///data/sublink.db"
-  sublinkpro run --dsn "mysql://user:pass@tcp(127.0.0.1:3306)/sublink?charset=utf8mb4&parseTime=True&loc=Local"
-  sublinkpro run --dsn "postgres://user:pass@127.0.0.1:5432/sublink?sslmode=disable"
-  sublinkpro setting -username admin -password newpass  # 重置用户`)
+  {bin}                           # 使用默认配置启动
+  {bin} run -p 9000               # 指定端口启动
+  {bin} run --log-level debug     # 开启调试日志
+  {bin} run --db /data            # 指定本地数据目录
+  {bin} run --dsn "sqlite:///data/sublink.db"
+  {bin} run --dsn "mysql://user:pass@tcp(127.0.0.1:3306)/sublink?charset=utf8mb4&parseTime=True&loc=Local"
+  {bin} run --dsn "postgres://user:pass@127.0.0.1:5432/sublink?sslmode=disable"
+  {bin} setting -username admin -password newpass  # 重置用户`
+	fmt.Print(strings.ReplaceAll(helpText, "{bin}", program))
 }
 
 func Run() {
