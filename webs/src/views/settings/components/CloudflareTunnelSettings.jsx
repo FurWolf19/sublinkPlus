@@ -31,6 +31,19 @@ import VpnLockIcon from '@mui/icons-material/VpnLock';
 import { getCloudflaredStatus, removeCloudflaredToken, startCloudflared, stopCloudflared, updateCloudflaredConfig } from 'api/settings';
 import { GITHUB_BLOB_URL } from 'api/githubReleases';
 
+const statusChipSx = {
+  maxWidth: '100%',
+  height: 'auto',
+  overflow: 'visible',
+  '& .MuiChip-label': {
+    whiteSpace: 'normal',
+    overflow: 'visible',
+    textOverflow: 'clip',
+    overflowWrap: 'anywhere',
+    py: 0.25
+  }
+};
+
 const defaultStatus = {
   installed: false,
   path: '',
@@ -175,6 +188,14 @@ export default function CloudflareTunnelSettings({ showMessage }) {
   } else if (status.running) {
     processStatus = 'running';
   }
+  const installedLabel = status.installed
+    ? t('settings.cloudflareTunnel.status.installed')
+    : t('settings.cloudflareTunnel.status.notInstalled');
+  const processLabel = t(`settings.cloudflareTunnel.status.${processStatus}`);
+  const autoLabel = status.enabled ? t('settings.cloudflareTunnel.status.autoEnabled') : t('settings.cloudflareTunnel.status.autoDisabled');
+  const tokenLabel = status.hasToken
+    ? t('settings.cloudflareTunnel.status.tokenSaved', { token: status.maskedToken })
+    : t('settings.cloudflareTunnel.status.tokenMissing');
 
   return (
     <Card variant="outlined">
@@ -220,37 +241,33 @@ export default function CloudflareTunnelSettings({ showMessage }) {
                     size="small"
                     color={status.installed ? 'success' : 'default'}
                     variant="outlined"
-                    label={
-                      status.installed
-                        ? t('settings.cloudflareTunnel.status.installed')
-                        : t('settings.cloudflareTunnel.status.notInstalled')
-                    }
+                    label={installedLabel}
+                    title={installedLabel}
+                    sx={statusChipSx}
                   />
                   <Chip
                     size="small"
                     color={status.retrying ? 'warning' : status.running ? 'success' : 'default'}
                     variant={status.retrying ? 'filled' : 'outlined'}
-                    label={t(`settings.cloudflareTunnel.status.${processStatus}`)}
+                    label={processLabel}
+                    title={processLabel}
+                    sx={statusChipSx}
                   />
                   <Chip
                     size="small"
                     color={status.enabled ? 'info' : 'default'}
                     variant="outlined"
-                    label={
-                      status.enabled
-                        ? t('settings.cloudflareTunnel.status.autoEnabled')
-                        : t('settings.cloudflareTunnel.status.autoDisabled')
-                    }
+                    label={autoLabel}
+                    title={autoLabel}
+                    sx={statusChipSx}
                   />
                   <Chip
                     size="small"
                     color={status.hasToken ? 'success' : 'default'}
                     variant="outlined"
-                    label={
-                      status.hasToken
-                        ? t('settings.cloudflareTunnel.status.tokenSaved', { token: status.maskedToken })
-                        : t('settings.cloudflareTunnel.status.tokenMissing')
-                    }
+                    label={tokenLabel}
+                    title={tokenLabel}
+                    sx={statusChipSx}
                   />
                 </Stack>
                 <Typography variant="body2" color="text.secondary">

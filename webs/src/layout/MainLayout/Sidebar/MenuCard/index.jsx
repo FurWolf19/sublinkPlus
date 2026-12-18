@@ -243,7 +243,18 @@ function MenuCard() {
                 >
                   SublinkPlus
                 </Typography>
-                <Typography variant="caption" sx={{ display: 'block', color: mutedTextColor, mt: 0.15, lineHeight: 1.2 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: 'block',
+                    color: mutedTextColor,
+                    mt: 0.15,
+                    lineHeight: 1.2,
+                    minWidth: 0,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere'
+                  }}
+                >
                   {versionLabel}
                 </Typography>
               </Box>
@@ -312,101 +323,105 @@ function MenuCard() {
             boxShadow: isDark ? `inset 0 1px 0 ${alpha(theme.palette.common.white, 0.02)}` : 'none'
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.75, minWidth: 0 }}>
-            <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.65, minWidth: 0 }}>
-                <Box
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.65, minWidth: 0 }}>
+              <Box
+                sx={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  bgcolor: statusColor,
+                  boxShadow: `0 0 0 3px ${withAlpha(statusColor, isDark ? 0.14 : 0.1)}`,
+                  flexShrink: 0,
+                  mt: 0.6
+                }}
+              />
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography
+                  variant="body2"
                   sx={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    bgcolor: statusColor,
-                    boxShadow: `0 0 0 3px ${withAlpha(statusColor, isDark ? 0.14 : 0.1)}`,
-                    flexShrink: 0,
-                    mt: 0.6
+                    color: statusTextColor,
+                    fontWeight: 700,
+                    lineHeight: 1.2,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere'
                   }}
-                />
-                <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: statusTextColor,
-                      fontWeight: 700,
-                      lineHeight: 1.2,
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {versionStatus.label}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      display: 'block',
-                      mt: 0.2,
-                      color: statusHintColor,
-                      minWidth: 0,
-                      overflowWrap: 'anywhere'
-                    }}
-                  >
-                    {versionStatus.hint}
-                  </Typography>
-                </Box>
+                >
+                  {versionStatus.label}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: 'block',
+                    mt: 0.2,
+                    color: statusHintColor,
+                    minWidth: 0,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere'
+                  }}
+                >
+                  {versionStatus.hint}
+                </Typography>
               </Box>
             </Box>
 
-            {statusActionIsContained ? (
-              <Button
-                size="small"
-                variant="contained"
-                color="warning"
-                href={versionStatus.actionHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                sx={{
-                  minWidth: 'auto',
-                  px: 1.05,
-                  py: 0.35,
-                  fontSize: '0.72rem',
-                  lineHeight: 1,
-                  fontWeight: 700,
-                  color: ctaColor,
-                  bgcolor: ctaBackground,
-                  border: '1px solid',
-                  borderColor: ctaBorderColor,
-                  boxShadow: 'none',
-                  flexShrink: 0,
-                  '&:hover': {
-                    bgcolor: ctaHoverBackground,
-                    boxShadow: 'none'
-                  }
-                }}
-              >
-                {versionStatus.actionLabel}
-              </Button>
-            ) : (
-              <Button
-                size="small"
-                variant="text"
-                href={versionStatus.actionHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                sx={{
-                  minWidth: 'auto',
-                  px: 0.6,
-                  py: 0.25,
-                  fontSize: '0.72rem',
-                  fontWeight: 600,
-                  color: mutedTextColor,
-                  '&:hover': {
-                    bgcolor: withAlpha(theme.palette.primary.main, isDark ? 0.12 : 0.06),
-                    color: statusTextColor
-                  },
-                  flexShrink: 0
-                }}
-              >
-                {versionStatus.actionLabel}
-              </Button>
-            )}
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', minWidth: 0 }}>
+              {statusActionIsContained ? (
+                <Button
+                  size="small"
+                  variant="contained"
+                  color="warning"
+                  href={versionStatus.actionHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{
+                    minWidth: 'auto',
+                    px: 1.05,
+                    py: 0.35,
+                    fontSize: '0.72rem',
+                    lineHeight: 1,
+                    fontWeight: 700,
+                    color: ctaColor,
+                    bgcolor: ctaBackground,
+                    border: '1px solid',
+                    borderColor: ctaBorderColor,
+                    boxShadow: 'none',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                    '&:hover': {
+                      bgcolor: ctaHoverBackground,
+                      boxShadow: 'none'
+                    }
+                  }}
+                >
+                  {versionStatus.actionLabel}
+                </Button>
+              ) : (
+                <Button
+                  size="small"
+                  variant="text"
+                  href={versionStatus.actionHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{
+                    minWidth: 'auto',
+                    px: 0.6,
+                    py: 0.25,
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    color: mutedTextColor,
+                    '&:hover': {
+                      bgcolor: withAlpha(theme.palette.primary.main, isDark ? 0.12 : 0.06),
+                      color: statusTextColor
+                    },
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {versionStatus.actionLabel}
+                </Button>
+              )}
+            </Box>
           </Box>
         </Box>
       </Box>

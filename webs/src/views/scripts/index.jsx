@@ -277,9 +277,28 @@ export default function ScriptList() {
           {scripts.map((script) => (
             <MainCard key={script.id} content={false} border shadow={theme.shadows[1]}>
               <Box p={2}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
-                  <Chip label={script.name} color="success" variant="outlined" size="small" />
-                  <Typography variant="caption" color="textSecondary">
+                <Stack direction="row" alignItems="flex-start" spacing={1} mb={1} sx={{ minWidth: 0 }}>
+                  <Chip
+                    label={script.name}
+                    title={script.name}
+                    color="success"
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                      minWidth: 0,
+                      maxWidth: '100%',
+                      height: 'auto',
+                      overflow: 'visible',
+                      '& .MuiChip-label': {
+                        whiteSpace: 'normal',
+                        overflow: 'visible',
+                        textOverflow: 'clip',
+                        overflowWrap: 'anywhere',
+                        py: 0.25
+                      }
+                    }}
+                  />
+                  <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto', pt: 0.25 }}>
                     v{script.version}
                   </Typography>
                 </Stack>
@@ -318,7 +337,7 @@ export default function ScriptList() {
               {scripts.map((script) => (
                 <TableRow key={script.id} hover>
                   <TableCell>
-                    <Chip label={script.name} color="success" variant="outlined" size="small" />
+                    <Chip label={script.name} title={script.name} color="success" variant="outlined" size="small" />
                   </TableCell>
                   <TableCell>{script.version}</TableCell>
                   <TableCell>{formatDate(script.created_at)}</TableCell>
