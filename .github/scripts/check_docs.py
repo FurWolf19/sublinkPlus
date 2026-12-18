@@ -11,7 +11,9 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = "skills/sublinkpro/"
-REPOSITORY = "zerodeng01/sublinkpro"
+# Links to this repository are validated against the checkout; links to any other
+# repository (including the upstream project) are treated as external and skipped.
+REPOSITORY = "furwolf19/sublinkplus"
 BRANCHES = {"main", "dev", "master", "sublink-plus"}
 INLINE_LINK = re.compile(r"\[[^\]\n]+\]\(\s*(?:<([^>\n]+)>|([^\s)]+))")
 REFERENCE = re.compile(r"^\s{0,3}\[([^]]+)\]:\s*(?:<([^>]+)>|(\S+))")
@@ -185,8 +187,6 @@ def check():
         for number, line in enumerate(text.splitlines(), 1):
             if match := LEGACY.search(line):
                 errors.add((file, number, f"Retired document path: {match[0]}"))
-            if "github.com/ZeroDeng01/sublinkPro/blob/master/" in line:
-                errors.add((file, number, "Use the main branch in project links"))
             if file in sources:
                 for url in re.findall(r"""https://[^"' )\t]+""", line):
                     dest, fragment, _ = link_target(file, url)
