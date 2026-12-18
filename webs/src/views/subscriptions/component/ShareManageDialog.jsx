@@ -624,6 +624,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
   };
 
   const filteredShares = useMemo(() => shares, [shares]);
+  const hasSearchQuery = searchQuery.trim().length > 0;
 
   // 搜索处理（防抖后调用后端API）
   const searchTimeoutRef = useRef(null);
@@ -1121,7 +1122,7 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 4.25 }}>
               <CircularProgress />
             </Box>
-          ) : shares.length === 0 ? (
+          ) : searching && shares.length === 0 ? (
             <Alert
               variant="outlined"
               severity="info"
@@ -1131,7 +1132,19 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
                 borderColor: withAlpha(palette.info.main, isDark ? 0.3 : 0.18)
               }}
             >
-              {searching ? t('subscriptions.share.searching') : t('subscriptions.share.empty')}
+              {t('subscriptions.share.searching')}
+            </Alert>
+          ) : shares.length === 0 && !hasSearchQuery ? (
+            <Alert
+              variant="outlined"
+              severity="info"
+              sx={{
+                mt: 1.5,
+                bgcolor: withAlpha(palette.info.main, isDark ? 0.12 : 0.05),
+                borderColor: withAlpha(palette.info.main, isDark ? 0.3 : 0.18)
+              }}
+            >
+              {t('subscriptions.share.empty')}
             </Alert>
           ) : filteredShares.length === 0 ? (
             <Alert

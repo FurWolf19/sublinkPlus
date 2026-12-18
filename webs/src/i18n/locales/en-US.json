@@ -3451,7 +3451,8 @@
         "nameAsc": "Name ↑",
         "nameDesc": "Name ↓"
       },
-      "cardVisits": "{{count}} visits"
+      "cardVisits": "{{count}} visits",
+      "searching": "Searching..."
     },
     "form": {
       "title": {

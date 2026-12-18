@@ -3451,7 +3451,8 @@
         "nameAsc": "名称 ↑",
         "nameDesc": "名称 ↓"
       },
-      "cardVisits": "访问 {{count}} 次"
+      "cardVisits": "访问 {{count}} 次",
+      "searching": "正在搜索…"
     },
     "form": {
       "title": {
