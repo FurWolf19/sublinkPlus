@@ -2142,12 +2142,6 @@
         "noReleases": "暂无更新日志",
         "networkError": "请检查网络连接或稍后重试"
       },
-      "star": {
-        "like": "喜欢这个项目吗？",
-        "desc": "如果觉得不错，请给我们一个 Star 支持一下！如果你是L站佬友，也可以使用LDC支持本项目！你的支持是我们前进的动力。",
-        "feedback": "问题反馈",
-        "starCount": "Star {{count}}"
-      },
       "qualityStatus": {
         "success": "完整结果",
         "partial": "信息不全",
@@ -4128,15 +4122,6 @@
     "downloadDialogMessage": "确认要下载 SublinkPlus AI 技能包（Skill）吗？该文件包含 Claude Code 的自定义技能配置。",
     "downloading": "下载中..."
   },
-  "donation": {
-    "title": "支持项目",
-    "tooltip": "支持项目",
-    "links": {
-      "small": "小额支持",
-      "generous": "慷慨支持",
-      "support": "特别支持"
-    }
-  },
   "footer": {
     "feedback": "问题反馈",
     "license": "开源协议"
@@ -4795,19 +4780,6 @@
       "ungrouped": "未分组",
       "limitHint": "显示前 {{limit}} / {{total}} 个节点",
       "hiddenHint": "还有 {{count}} 项未显示"
-    },
-    "starGuide": {
-      "title": "支持 SublinkPlus",
-      "descriptionPrefix": "如果这个项目对你有帮助，欢迎在 GitHub 点一个 Star。",
-      "descriptionSuffix": "你的支持会帮助项目持续改进。",
-      "dontShowAgain": "不再提示",
-      "actions": {
-        "star": "前往 GitHub Star"
-      },
-      "feedback": {
-        "title": "问题反馈",
-        "description": "可在 GitHub 提交问题或建议。"
-      }
     }
   },
   "pagination": {

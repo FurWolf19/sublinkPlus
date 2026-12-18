@@ -2142,12 +2142,6 @@
         "noReleases": "No changelog available",
         "networkError": "Please check your network or try again later"
       },
-      "star": {
-        "like": "Like this project?",
-        "desc": "If you find it useful, please give us a Star! It's the motivation that keeps us moving forward.",
-        "feedback": "Feedback",
-        "starCount": "Star {{count}}"
-      },
       "qualityStatus": {
         "success": "Success",
         "partial": "Partial",
@@ -4128,15 +4122,6 @@
     "downloadDialogMessage": "Do you want to download the SublinkPlus AI skill package? This file contains custom skill configurations for Claude Code.",
     "downloading": "Downloading..."
   },
-  "donation": {
-    "title": "Support the project",
-    "tooltip": "Support the project",
-    "links": {
-      "small": "Small support",
-      "generous": "Generous support",
-      "support": "Special support"
-    }
-  },
   "footer": {
     "feedback": "Feedback",
     "license": "Open-source license"
@@ -4795,19 +4780,6 @@
       "ungrouped": "Ungrouped",
       "limitHint": "Showing first {{limit}} of {{total}} nodes",
       "hiddenHint": "{{count}} more hidden"
-    },
-    "starGuide": {
-      "title": "Support SublinkPlus",
-      "descriptionPrefix": "If this project helps you, please consider giving it a Star on GitHub.",
-      "descriptionSuffix": "Your support helps the project keep improving.",
-      "dontShowAgain": "Do not show again",
-      "actions": {
-        "star": "Star on GitHub"
-      },
-      "feedback": {
-        "title": "Feedback",
-        "description": "Report issues or share suggestions on GitHub."
-      }
     }
   },
   "pagination": {
