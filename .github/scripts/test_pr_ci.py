@@ -65,6 +65,14 @@ class RecheckTests(unittest.TestCase):
 
     @patch.object(pr_ci, "write_check_target")
     @patch.object(pr_ci, "api")
+    def test_sublink_plus_target_starts_checks(self, api, write_target):
+        pr = pull_request(base={"ref": "sublink-plus"})
+        api.side_effect = [pr, {"permission": "admin"}]
+        pr_ci.prepare_recheck(recheck_event(ADMIN))
+        write_target.assert_called_once_with(pr)
+
+    @patch.object(pr_ci, "write_check_target")
+    @patch.object(pr_ci, "api")
     def test_only_repository_admins_can_run_another_authors_pr(self, api, write_target):
         pr = pull_request()
         api.side_effect = [pr, {"permission": "write"}, pr, {"permission": "admin"}]
@@ -111,9 +119,19 @@ class RunAssociationTests(unittest.TestCase):
     def test_fork_run_uses_repository_id_and_sha_when_association_is_missing(self, api):
         pr = pull_request()
         other_fork = pull_request(number=43, head={**pr["head"], "repo": {"id": 9}})
-        api.return_value = [[other_fork, pr]]
+        api.side_effect = [[[other_fork, pr]], [[]]]
         self.assertEqual(pr_ci.find_run_pr(FIRST_CHECK), pr)
-        api.assert_called_once_with("pulls", paginate=True, head="contributor:fix/feature", base="dev", state="all", per_page=100)
+        api.assert_has_calls([
+            call("pulls", paginate=True, head="contributor:fix/feature", base="dev", state="all", per_page=100),
+            call("pulls", paginate=True, head="contributor:fix/feature", base="sublink-plus", state="all", per_page=100),
+        ])
+        self.assertEqual(api.call_count, 2)
+
+    @patch.object(pr_ci, "api")
+    def test_sublink_plus_fork_run_is_associated(self, api):
+        pr = pull_request(base={"ref": "sublink-plus"})
+        api.side_effect = [[[]], [[pr]]]
+        self.assertEqual(pr_ci.find_run_pr(FIRST_CHECK), pr)
 
     @patch.object(pr_ci, "api")
     def test_missing_or_ambiguous_match_is_not_reported(self, api):
@@ -160,6 +178,22 @@ class ReportTests(unittest.TestCase):
         self.assertIn("复查 / PR recheck · ❌", body)
         self.assertIn("Documentation | ❌", body)
 
+    @patch.dict(os.environ, GITHUB_REPOSITORY="example/project", GITHUB_SERVER_URL="https://github.com",
+                GITHUB_RUN_ID="12", GITHUB_RUN_ATTEMPT="1", AWAITING_APPROVAL="false", CHECKED_SHA=INITIAL_SHA,
+                BACKEND_RESULT="success", GO_BUILD="success", GO_LINT="success", GO_TEST="success",
+                FRONTEND_RESULT="success", FRONTEND_LINT="success", FRONTEND_BUILD="success",
+                DOCS_RESULT="success", DOCS_CHECK="success")
+    @patch.object(pr_ci, "publish_comment")
+    @patch.object(pr_ci, "api")
+    def test_recheck_accepts_sublink_plus_and_rejects_other_targets(self, api, publish):
+        api.return_value = pull_request(base={"ref": "sublink-plus"})
+        pr_ci.report_recheck(recheck_event())
+        self.assertEqual(publish.call_count, 1)
+        publish.reset_mock()
+        api.return_value = pull_request(base={"ref": "main"})
+        pr_ci.report_recheck(recheck_event())
+        publish.assert_not_called()
+
     @patch.object(pr_ci, "api")
     def test_retry_updates_the_bot_comment_and_preserves_newer_attempts(self, api):
         previous = {"id": 777, "user": {"login": "github-actions[bot]"}, "body": "<!-- pr-check-report:12:1 -->\nOld"}
@@ -188,7 +222,7 @@ class ReportTests(unittest.TestCase):
         backend = {"name": "Backend Checks", "steps": [{"name": "Run Go tests", "conclusion": "failure"}]}
         docs = {"name": "Documentation Checks", "steps": [{"name": "Validate documentation", "conclusion": "success"}]}
         prepare = {"name": pr_ci.PREPARE_JOB, "conclusion": "success"}
-        api.side_effect = [FIRST_CHECK, [{"jobs": [prepare, backend, docs]}], [[pr]]]
+        api.side_effect = [FIRST_CHECK, [{"jobs": [prepare, backend, docs]}], [[]], [[pr]]]
         pr_ci.report_automatic({"workflow_run": FIRST_CHECK, "repository": BASE})
         number, run_id, attempt, body = publish.call_args.args
         self.assertEqual((number, run_id, attempt), (42, 12, 1))

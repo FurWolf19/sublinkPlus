@@ -10,6 +10,7 @@ import sys
 WORKFLOW = "pr-checks.yml"
 PREPARE_JOB = "Prepare PR Check"
 BOT = "github-actions[bot]"
+TARGET_BRANCHES = ("dev", "sublink-plus")
 CHECKS = {
     "Backend Checks": {
         "Compile Go packages": ("Go 编译 / `go build ./...`", "GO_BUILD"),
@@ -62,7 +63,7 @@ def has_run_head(run, pr):
 
 
 def run_matches_pr(run, pr):
-    if pr["base"]["ref"] != "dev" or not has_run_head(run, pr):
+    if pr["base"]["ref"] not in TARGET_BRANCHES or not has_run_head(run, pr):
         return False
     if run["pull_requests"]:
         return any(link["number"] == pr["number"] for link in run["pull_requests"])
@@ -81,8 +82,10 @@ def find_run_pr(run):
         owner = run["head_repository"]["owner"]["login"]
         # GitHub can omit the PR association for forks. Verify the repository ID
         # and commit separately because different forks can share a branch name.
-        pages = api("pulls", paginate=True, head=f"{owner}:{run['head_branch']}",
-                    base="dev", state="all", per_page=100)
+        pages = []
+        for base in TARGET_BRANCHES:
+            pages.extend(api("pulls", paginate=True, head=f"{owner}:{run['head_branch']}",
+                             base=base, state="all", per_page=100))
         candidates = [pr for page in pages for pr in page]
     matched = [pr for pr in candidates if run_matches_pr(run, pr)]
     return matched[0] if len(matched) == 1 else None
@@ -147,7 +150,7 @@ def prepare_recheck(event):
     if comment["body"].partition("\n")[0].removesuffix("\r") != "/recheck":
         return
     pr = api(f"pulls/{event['issue']['number']}")
-    if pr["state"] != "open" or pr["base"]["ref"] != "dev" or not pr["head"]["repo"]:
+    if pr["state"] != "open" or pr["base"]["ref"] not in TARGET_BRANCHES or not pr["head"]["repo"]:
         return
 
     author = comment["user"]
@@ -217,7 +220,7 @@ def report_automatic(event):
         return
     pr = find_run_pr(run)
     if pr is None:
-        print(f"::warning::Could not verify a single dev pull request for check run {run['id']}.")
+        print(f"::warning::Could not verify a single pull request for check run {run['id']}.")
         return
 
     results = {}
@@ -235,7 +238,7 @@ def report_automatic(event):
 
 def report_recheck(event):
     pr = api(f"pulls/{event['issue']['number']}")
-    if pr["base"]["ref"] != "dev":
+    if pr["base"]["ref"] not in TARGET_BRANCHES:
         return
     run_id = int(os.environ["GITHUB_RUN_ID"])
     attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
