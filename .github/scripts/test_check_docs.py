@@ -19,6 +19,38 @@ class DocumentationChecks(unittest.TestCase):
         self.assertEqual(check_docs.link_target("README.md", url), ("docs/README.md", "", True))
         self.assertEqual(check_docs.link_target("README.md", "https://example.com/docs/README.md"), (None, "", False))
 
+    def test_branch_links_accept_sublink_plus_and_reject_unknown_branches(self):
+        for branch in ("main", "dev", "master", "sublink-plus"):
+            with self.subTest(branch=branch):
+                self.assertEqual(
+                    check_docs.link_target(
+                        "README.md",
+                        f"https://github.com/ZeroDeng01/sublinkPro/blob/{branch}/docs/README.md",
+                    ),
+                    ("docs/README.md", "", True),
+                )
+                self.assertEqual(
+                    check_docs.link_target(
+                        "README.md",
+                        f"https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/{branch}/docs/README.md",
+                    ),
+                    ("docs/README.md", "", True),
+                )
+                self.assertEqual(
+                    check_docs.link_target(
+                        "README.md",
+                        f"https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/{branch}/docs/README.md",
+                    ),
+                    ("docs/README.md", "", True),
+                )
+        for url in (
+            "https://github.com/ZeroDeng01/sublinkPro/blob/feature/docs/README.md",
+            "https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/refs/heads/feature/docs/README.md",
+            "https://raw.githubusercontent.com/ZeroDeng01/sublinkPro/feature/docs/README.md",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(check_docs.link_target("README.md", url), (None, "", False))
+
     def test_language_pair_is_required_for_public_docs(self):
         self.assertEqual(check_docs.language_peer("docs/user/README.zh-CN.md"), "docs/user/README.md")
         self.assertIsNone(check_docs.language_peer("skills/sublinkpro/reference/api.md"))

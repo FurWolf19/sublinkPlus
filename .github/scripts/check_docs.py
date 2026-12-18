@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = "skills/sublinkpro/"
 REPOSITORY = "zerodeng01/sublinkpro"
+BRANCHES = {"main", "dev", "master", "sublink-plus"}
 INLINE_LINK = re.compile(r"\[[^\]\n]+\]\(\s*(?:<([^>\n]+)>|([^\s)]+))")
 REFERENCE = re.compile(r"^\s{0,3}\[([^]]+)\]:\s*(?:<([^>]+)>|(\S+))")
 REFERENCE_USE = re.compile(r"\[([^]\n]+)\]\[([^]\n]*)\]")
@@ -107,11 +108,11 @@ def link_target(source, url):
     if "/".join(parts[:2]).lower() != REPOSITORY:
         return None, "", False
     if link.hostname == "github.com" and len(parts) >= 4 and parts[2] in {"blob", "tree", "raw"}:
-        if parts[3] in {"main", "dev", "master"}:
+        if parts[3] in BRANCHES:
             return "/".join(parts[4:]), unquote(link.fragment), True
     if link.hostname == "raw.githubusercontent.com":
         branch = parts[4] if parts[2:4] == ["refs", "heads"] and len(parts) > 4 else parts[2] if len(parts) > 2 else ""
-        if branch in {"main", "dev", "master"}:
+        if branch in BRANCHES:
             start = 5 if parts[2:4] == ["refs", "heads"] else 3
             return "/".join(parts[start:]), unquote(link.fragment), True
     return None, "", False
