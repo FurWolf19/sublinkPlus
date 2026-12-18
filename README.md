@@ -1,96 +1,31 @@
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="webs/src/assets/images/logo-dark.svg" />
-    <img src="webs/src/assets/images/logo.svg" alt="SublinkPlus" width="280" />
-  </picture>
-  
-  **✨ Powerful proxy subscription management and conversion ✨**
-
-  <p>
-    <img src="https://img.shields.io/github/go-mod/go-version/FurWolf19/sublinkPlus?style=flat-square&logo=go&logoColor=white" alt="Go Version"/>
-    <img src="https://img.shields.io/github/package-json/dependency-version/FurWolf19/sublinkPlus/react?filename=webs%2Fpackage.json&style=flat-square&logo=react&logoColor=white&color=61DAFB" alt="React Version"/>
-    <img src="https://img.shields.io/github/package-json/dependency-version/FurWolf19/sublinkPlus/@mui/material?filename=webs%2Fpackage.json&style=flat-square&logo=mui&logoColor=white&label=MUI&color=007FFF" alt="MUI Version"/>
-    <img src="https://img.shields.io/github/package-json/dependency-version/FurWolf19/sublinkPlus/vite?filename=webs%2Fpackage.json&style=flat-square&logo=vite&logoColor=white&color=646CFF" alt="Vite Version"/>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/v/release/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Latest" alt="Latest Release"/>
-    <img src="https://img.shields.io/github/release-date/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Release%20Date" alt="Release Date"/>
-  </p>
-  <p>
-    <img src="https://img.shields.io/docker/v/njmlp/sublink-plus/latest?style=flat-square&logo=docker&logoColor=white&label=Docker%20Stable" alt="Docker Stable Version"/>
-    <img src="https://img.shields.io/docker/pulls/njmlp/sublink-plus?style=flat-square&logo=docker&logoColor=white&label=Docker%20Pulls" alt="Docker Pulls"/>
-    <img src="https://img.shields.io/docker/image-size/njmlp/sublink-plus/latest?style=flat-square&logo=docker&logoColor=white&label=Image%20Size" alt="Docker Image Size"/>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/stars/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Stars" alt="GitHub Stars"/>
-    <img src="https://img.shields.io/github/forks/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Forks" alt="GitHub Forks"/>
-    <img src="https://img.shields.io/github/issues/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Issues" alt="GitHub Issues"/>
-    <img src="https://img.shields.io/github/license/FurWolf19/sublinkPlus?style=flat-square&label=License" alt="License"/>
-  </p>
-  <p>
-    <a href="https://github.com/FurWolf19/sublinkPlus/issues">
-      <img src="https://img.shields.io/badge/Feedback-Issues-blue?style=flat-square&logo=github" alt="Issues"/>
-    </a>
-    <a href="https://github.com/FurWolf19/sublinkPlus/releases">
-      <img src="https://img.shields.io/badge/Download-Releases-green?style=flat-square&logo=github" alt="Releases"/>
-    </a>
-  </p>
-</div>
-
 English | [简体中文](README.zh-CN.md)
 
----
+# SublinkPlus
 
-## 📖 Project Overview
+SublinkPlus keeps proxy nodes, converts them into client subscriptions, and runs checks against them. It is a fork of [ZeroDeng01/sublinkPro](https://github.com/ZeroDeng01/sublinkPro), which builds on [sublinkX](https://github.com/gooaclok819/sublinkX) and [sublinkE](https://github.com/eun1e/sublinkE).
 
-`SublinkPlus` is a deeply refactored and enhanced project based on the excellent open source projects [sublinkX](https://github.com/gooaclok819/sublinkX) and [sublinkE](https://github.com/eun1e/sublinkE). Thanks to the original authors for their work and contributions.
+The backend is Go with Gin and Gorm. The admin UI is React with MUI, based on the Berry Free React admin template. The frontend is compiled into the Go binary.
 
-- 🎨 **Frontend framework**: Based on [Berry Free React Material UI Admin Template](https://github.com/codedthemes/berry-free-react-admin-template)
-- ⚡ **Backend stack**: Go + Gin + Gorm
-- 🔐 **Default account**: `admin` / `123456`, change it immediately after installation
+## What it does
 
-> [!WARNING]
-> ⚠️ This project is not database compatible with the original projects. Don't mix their databases.
->
-> ⚠️ Don't use this project, or any derivative of it, for activities that violate the laws and regulations of your location or the location of the users you serve. This project is for personal development, learning, and exchange only.
+- Imports airport subscriptions from Clash/mihomo YAML, proxy link lists, and a Sub-Store sidecar. Updates run on an interval or Cron schedule; traffic usage is read from the `Subscription-Userinfo` response header.
+- Tags nodes with rules over latency, speed, country, protocol, source, node name, and IP quality. Subscriptions filter by tag, country, protocol, latency, speed, fraud score, IP type, and residential attribute.
+- Tests nodes in separate latency and download stages, checks IP quality, and probes unlock status for Netflix, Disney+, YouTube Premium, OpenAI, Gemini, and Claude. Detection plans can run on a schedule or after an airport update.
+- Builds chain proxies with Clash `dialer-proxy`, selecting entry and landing nodes by condition.
+- Shares subscriptions with expiration policies, access statistics, device limits, and QR codes. Paid sharing uses epay v2.
+- Runs a SOCKS5/HTTP/Mixed proxy gateway with per-account routing policies, sticky sessions, and health-aware node selection.
+- Exposes the admin UI through Cloudflare Tunnel without a public IP.
+- Edits templates by hand or with AI: describe a change, review the server-built diff, accept it into the editor, then save.
+- Backs up to local ZIP files, WebDAV, or S3-compatible storage, sends webhook notifications, and runs a Telegram bot.
 
----
+Each feature has a guide under [docs/user/features](docs/user/features).
 
-## ✨ Highlights
+## Quick start
 
-| Feature | Description | Details |
-|:---|:---|:---:|
-| 🧭 **Detection center** | Reusable detection plans and automatic jobs with schedules, airport-update triggers and selected node scopes | [📖](docs/user/features/unlock-check.md#detection-center) |
-| 🏷️ **Smart tag system** | Automatic rule based tagging, no code filtering, IP quality conditions | [📖](docs/user/features/tags.md) |
-| ⚡ **Professional speed test system** | Two stage tests, smart latency measurement, IP quality and unlock checks | [📖](docs/user/features/speedtest.md) |
-| 🔗 **Chain proxy** | Native Dialer-Proxy support, visual configuration, IP quality based node selection | [📖](docs/user/features/chain-proxy.md) |
-| 🤖 **AI template editing** | Generate operation based previews from natural language, review read-only diffs, accept into the editor, then save normally | [📖](docs/user/features/template-ai.md) |
-| ✈️ **Airport management** | Multi format import, scheduled updates, traffic monitoring, node test summaries, one click full refresh | [📖](docs/user/features/airport.md) |
-| 🗂️ **Group ordering** | Drag airport priority within a group to control node order in subscription output | [📖](docs/user/features/subscription-share.md#order-airports-within-a-group) |
-| 📋 **Subscription sharing** | Multiple links, expiration policies, access statistics, share link device limits | [📖](docs/user/features/subscription-share.md) |
-| 🌐 **Host management** | Domain mappings, DNS configuration, CDN preferred IPs | [📖](docs/user/features/host.md) |
-| ☁️ **Cloudflare Tunnel** | Expose the admin UI without a public IP, with cloudflared managed from the page | [📖](docs/user/features/cloudflare-tunnel.md) |
-| 💾 **System backup** | Download current backups, retain local ZIPs, and schedule WebDAV or S3-compatible storage backups | [📖](docs/user/features/backup.md) |
-| 🔌 **Proxy gateway** | SOCKS5/HTTP/Mixed listeners with independent accounts, username-selected routing policies, sticky sessions, health-aware node selection, and live statistics | [📖](docs/user/features/proxy-gateway.md) |
-| 🤖 **Telegram Bot** | Remote speed tests, subscription management, system monitoring | [📖](docs/user/features/telegram-bot.md) |
-| 📜 **Script system** | Node filtering, content post processing, chained scripts | [📖](docs/user/features/script-support.md) |
-| 🔔 **Webhooks** | Supports PushDeer, Bark, DingTalk, ServerChan, and other notification platforms | [📖](docs/user/configuration.md) |
-| 🔐 **Security features** | Token authorization, API Key, IP allow and block lists, access logs | [📖](docs/user/configuration.md) |
-| 🦾 **AI agent skill** | Drive the whole system in natural language via the REST API — add nodes, build and share subscriptions, manage airports and templates. Portable `SKILL.md` format, works with any compatible AI agent | [📖](skills/sublinkpro/README.md) |
-
----
-
-## 🚀 Quick Start
-
-### Docker Compose, recommended
+Docker Compose is the shortest path. The image is published as `njmlp/sublink-plus`, with `:latest` for stable and `:v1.0` for a fixed version.
 
 > [!IMPORTANT]
-> Runtime data is stored in these directories by default. Keep them during upgrades and migrations:
->
-> - `./db`: database, configuration files, GeoIP, and other local data
-> - `./template`: template files
-> - `./logs`: runtime logs
-> - `./backups`: server-local system backup ZIPs
+> Runtime data lives in `./db`, `./template`, `./logs`, and `./backups`. Keep these directories when you upgrade or migrate.
 
 Create `docker-compose.yml`:
 
@@ -115,57 +50,37 @@ Start the service:
 docker compose up -d
 ```
 
-Open `http://localhost:8000` and sign in with `admin` / `123456`.
+Open `http://localhost:8000` and sign in with `admin` / `123456`. Change this password immediately.
 
-SQLite is used by default. To switch to MySQL or PostgreSQL, set the database connection through `SUBLINK_DSN`, `dsn:` in the config file, or the `--dsn` command line flag. See [⚙️ Configuration](docs/user/configuration.md) for examples.
+SQLite is the default database. To use MySQL or PostgreSQL, set the connection through `SUBLINK_DSN`, `dsn:` in the config file, or the `--dsn` flag. Examples are in [Configuration](docs/user/configuration.md).
 
-> [!NOTE]
-> Even when `SUBLINK_WEB_BASE_PATH` is configured to hide the admin UI entry, API paths (`/api/*`) and subscription or share paths (`/c/*`) stay at the root path. This is a project specific frontend and backend integration rule.
+Two paths stay at the root even when `SUBLINK_WEB_BASE_PATH` hides the admin UI: API paths (`/api/*`) and subscription or share paths (`/c/*`). A reverse proxy must forward both.
 
-> [!TIP]
-> Set the image to `njmlp/sublink-plus:preview` to follow published Preview builds. For fixed tags, one-line installation, and upgrades, see the [📦 Installation Guide](docs/user/installation.md).
+The Docker image includes `cloudflared`. After signing in, open `User Center -> Cloudflare Tunnel`, enter the token, and start it. With auto-connect enabled, SublinkPlus starts the tunnel with the service and retries if the connector exits.
 
-> [!TIP]
-> The Docker image includes `cloudflared`. After signing in, open `User Center -> Cloudflare Tunnel`, enter the token, and start it. With auto-connect enabled, SublinkPlus starts the tunnel with the service and retries if the connector exits unexpectedly.
+For fixed tags, the one-line installer, and upgrade steps, see the [installation guide](docs/user/installation.md).
 
-### Migrate from SQLite to MySQL / PostgreSQL
+## Migrate from SQLite to MySQL / PostgreSQL
 
-If your earlier instance used SQLite and you now want to migrate to MySQL or PostgreSQL, use this flow:
-
-1. Sign in to the old SQLite instance, open **System Backup** from the avatar menu in the upper right, and export `backup.zip`.
-2. Configure the `DSN` for MySQL or PostgreSQL in the new instance, and make sure the target database is a fresh empty database.
+1. Sign in to the old SQLite instance, open **System Backup** from the avatar menu, and export `backup.zip`.
+2. Configure the `DSN` for MySQL or PostgreSQL in the new instance. The target database must be empty.
 3. Start the new instance and open `Settings -> Data Migration`.
-4. Upload the `backup.zip` exported from the old instance.
+4. Upload the `backup.zip` from the old instance.
 5. Choose whether to migrate `AccessKey` and subscription access logs, then start the migration.
-6. After migration completes, **manually restart the project instance**, then sign in again and check the data.
+6. Restart the instance manually, sign in again, and check the data.
 
 > [!IMPORTANT]
-> Using `backup.zip` is recommended. Uploading a `.db` file directly migrates database records only and won't restore the template directory.
+> Use `backup.zip`. Uploading a `.db` file migrates database records only and does not restore the template directory.
 
 > [!NOTE]
-> If you migrate `AccessKey`, make sure both old and new instances use the same `API encryption key`; otherwise old API Keys may no longer work.
+> If you migrate `AccessKey`, both instances must use the same API encryption key. Otherwise old API keys stop working.
 
 > [!TIP]
-> If migration finishes with “N warnings”, open the corresponding “Database Migration” task in `Task Center` to view details.
+> If the migration reports “N warnings”, open the “Database Migration” task in `Task Center` for details.
 
----
+## Protocol support
 
-## 📖 Documentation
-
-[Full documentation index](docs/README.md)
-
-- [User guide](docs/user/README.md) · Install, configure, and use SublinkPlus
-- [Developer guide](docs/development/README.md) · Run locally, test changes, and contribute
-- [Coding agent guide](docs/agents/README.md) · Find implementation boundaries, rules, and skills
-
----
-
-## 📡 Multi Protocol Support
-
-Hysteria2 links support both `hy2://` and `hysteria2://`. For userpass authentication,
-`hy2://user:pass@example.invalid:443` and `hy2://user%3Apass@example.invalid:443`
-both preserve the complete `user:pass` credential. Percent-encode reserved characters
-in credentials; URI components are decoded once, including when links are re-exported.
+Hysteria2 links accept both `hy2://` and `hysteria2://`. For userpass authentication, `hy2://user:pass@example.invalid:443` and `hy2://user%3Apass@example.invalid:443` both keep the full `user:pass` credential. Percent-encode reserved characters; URI components are decoded once, including on re-export.
 
 | Client | Supported protocols |
 |:---|:---|
@@ -174,65 +89,35 @@ in credentials; URI components are decoded once, including when links are re-exp
 | **clash / mihomo** | ss, ssr, trojan, vmess, vless, hy, hy2, tuic, AnyTLS, Socks5, HTTP, HTTPS, Mieru, Snell, OpenVPN, Sudoku, [MASQUE](docs/user/features/subscription-share.md#masque-support) |
 | **surge** | ss, trojan, vmess, VLESS, hy2, tuic, AnyTLS, Snell |
 
-> VLESS and Trojan REALITY `spx` / `pqv` parameters are preserved through share links, field editing and Clash YAML import/export (`spider-x` / `mldsa65-verify`). Xray clients use the existing `v2ray` output. Execution requires a compatible core; Surge skips settings it cannot represent. See [REALITY compatibility](docs/user/features/subscription-share.md#vless-reality-compatibility).
+VLESS and Trojan REALITY `spx` / `pqv` parameters survive share links, field editing, and Clash YAML import/export (`spider-x` / `mldsa65-verify`). Xray clients use the existing `v2ray` output. Execution needs a compatible core; Surge skips settings it cannot represent. See [REALITY compatibility](docs/user/features/subscription-share.md#vless-reality-compatibility).
 
-> [!NOTE]
-> Mieru nodes can be imported from official standard (`mieru://`) and simple (`mierus://`) share links or Clash/mihomo YAML. Clash/mihomo subscriptions include Mieru nodes. See [Mieru compatibility](docs/user/features/subscription-share.md#mieru-output-notes).
+Mieru nodes can be imported from official standard (`mieru://`) and simple (`mierus://`) share links, or from Clash/mihomo YAML. Clash/mihomo subscriptions include Mieru nodes. See [Mieru compatibility](docs/user/features/subscription-share.md#mieru-output-notes).
 
-> Sudoku nodes can be imported from official `sudoku://` short links and Clash/mihomo YAML. Use a Mihomo-based client for exported Sudoku nodes. See [Sudoku support](docs/user/features/subscription-share.md#sudoku-support).
+Sudoku nodes can be imported from official `sudoku://` short links and Clash/mihomo YAML. Exported Sudoku nodes need a Mihomo-based client. See [Sudoku support](docs/user/features/subscription-share.md#sudoku-support).
 
-> [!NOTE]
-> Snell has native Clash/mihomo and Surge configuration output. SublinkPlus uses its own editable link form for Snell, `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`, which appears in the URI output. The v2ray output skips Snell.
+Snell has native Clash/mihomo and Surge output. SublinkPlus stores Snell in its own editable form, `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`, which appears in the URI output. The v2ray output skips Snell.
 
-> [!NOTE]
-> OpenVPN supports importing and exporting Mihomo/Clash `proxies:` YAML entries. SublinkPlus stores them in an internal round-trip form, `openvpn://server:port?...#name`; this is not an official OpenVPN share-link standard and does not add direct `.ovpn` file import. Certificate and private-key material is URL-encoded, not encrypted, in the stored node link, so protect database access and do not share the internal link.
+OpenVPN imports and exports Mihomo/Clash `proxies:` YAML entries and stores them in an internal round-trip form, `openvpn://server:port?...#name`. This is not an official OpenVPN share-link format, and direct `.ovpn` file import is not supported. Certificate and private-key material is URL-encoded, not encrypted, so protect database access and do not share the internal link.
 
----
+## Documentation
 
-## 🖼️ Preview
+[Documentation index](docs/README.md)
 
-<details open>
-<summary><b>Show or hide screenshots</b></summary>
+- [User guide](docs/user/README.md): install, configure, and operate SublinkPlus
+- [Developer guide](docs/development/README.md): run locally, test changes, contribute
+- [Coding agent guide](docs/agents/README.md): implementation boundaries, rules, and skills
 
-| | |
-|:---:|:---:|
-| ![Preview 1](docs/images/1.jpg) | ![Preview 2](docs/images/2.jpg) |
-| ![Preview 3](docs/images/3.jpg) | ![Preview 4](docs/images/4.jpg) |
-| ![Preview 5](docs/images/5.jpg) | ![Preview 6](docs/images/6.jpg) |
-| ![Preview 7](docs/images/7.jpg) | ![Preview 8](docs/images/8.jpg) |
-| ![Preview 9](docs/images/9.jpg) | ![Preview 10](docs/images/10.jpg) |
-| ![Preview 11](docs/images/11.jpg) | ![Preview 12](docs/images/12.jpg) |
+## Security and scope
 
-</details>
+- The default account is `admin` / `123456`. Change it after installation and enable MFA for remote access.
+- SublinkPlus databases are not compatible with the upstream projects. Do not mix them.
+- Backups can contain account data, access keys, node credentials, and private keys. Store remote backups on a trusted HTTPS endpoint.
+- Do not use this project, or any derivative, for activity that breaks the laws of your location or the location of the users you serve. It is intended for personal development, learning, and exchange.
 
----
+More detail is in the [security guidelines](docs/user/security-guidelines.md) and the [security policy](SECURITY.md).
 
-## 📊 Project Stats
+## Contributing and license
 
-<div align="center">
-
-  ![Star History Chart](https://star-history.dera.page/svg?repos=FurWolf19/sublinkPlus&type=Date)
-</div>
-
----
-
-## 🤝 Contributing and Support
-
-If this project helps you, you are welcome to:
-
-- ⭐ Star the project
-- 🐛 Open an [Issue](https://github.com/FurWolf19/sublinkPlus/issues) for bugs or suggestions
-- 🔧 Submit a Pull Request
-- 📖 Improve the docs and tutorials
-
-See the [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE).
-
-### 🙏 Acknowledgements
-
-Thanks to these open source projects:
-
-- [sublinkX](https://github.com/gooaclok819/sublinkX) / [sublinkE](https://github.com/eun1e/sublinkE), original projects
-- [Berry Free React Admin Template](https://github.com/codedthemes/berry-free-react-admin-template), frontend template
-- [Mihomo](https://github.com/MetaCubeX/mihomo), proxy core
+Bug reports and pull requests go to [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues). Read the [contribution guide](CONTRIBUTING.md) before opening a pull request.
 
 SublinkPlus is maintained as a fork of [ZeroDeng01/sublinkPro](https://github.com/ZeroDeng01/sublinkPro) under the [MIT license](LICENSE).

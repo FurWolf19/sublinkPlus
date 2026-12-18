@@ -1,96 +1,31 @@
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="webs/src/assets/images/logo-dark.svg" />
-    <img src="webs/src/assets/images/logo.svg" alt="SublinkPlus" width="280" />
-  </picture>
-  
-  **✨ 强大的代理订阅管理与转换工具 ✨**
-
-  <p>
-    <img src="https://img.shields.io/github/go-mod/go-version/FurWolf19/sublinkPlus?style=flat-square&logo=go&logoColor=white" alt="Go Version"/>
-    <img src="https://img.shields.io/github/package-json/dependency-version/FurWolf19/sublinkPlus/react?filename=webs%2Fpackage.json&style=flat-square&logo=react&logoColor=white&color=61DAFB" alt="React Version"/>
-    <img src="https://img.shields.io/github/package-json/dependency-version/FurWolf19/sublinkPlus/@mui/material?filename=webs%2Fpackage.json&style=flat-square&logo=mui&logoColor=white&label=MUI&color=007FFF" alt="MUI Version"/>
-    <img src="https://img.shields.io/github/package-json/dependency-version/FurWolf19/sublinkPlus/vite?filename=webs%2Fpackage.json&style=flat-square&logo=vite&logoColor=white&color=646CFF" alt="Vite Version"/>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/v/release/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Latest" alt="Latest Release"/>
-    <img src="https://img.shields.io/github/release-date/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Release%20Date" alt="Release Date"/>
-  </p>
-  <p>
-    <img src="https://img.shields.io/docker/v/njmlp/sublink-plus/latest?style=flat-square&logo=docker&logoColor=white&label=Docker%20Stable" alt="Docker Stable Version"/>
-    <img src="https://img.shields.io/docker/pulls/njmlp/sublink-plus?style=flat-square&logo=docker&logoColor=white&label=Docker%20Pulls" alt="Docker Pulls"/>
-    <img src="https://img.shields.io/docker/image-size/njmlp/sublink-plus/latest?style=flat-square&logo=docker&logoColor=white&label=Image%20Size" alt="Docker Image Size"/>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/stars/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Stars" alt="GitHub Stars"/>
-    <img src="https://img.shields.io/github/forks/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Forks" alt="GitHub Forks"/>
-    <img src="https://img.shields.io/github/issues/FurWolf19/sublinkPlus?style=flat-square&logo=github&label=Issues" alt="GitHub Issues"/>
-    <img src="https://img.shields.io/github/license/FurWolf19/sublinkPlus?style=flat-square&label=License" alt="License"/>
-  </p>
-  <p>
-    <a href="https://github.com/FurWolf19/sublinkPlus/issues">
-      <img src="https://img.shields.io/badge/问题反馈-Issues-blue?style=flat-square&logo=github" alt="Issues"/>
-    </a>
-    <a href="https://github.com/FurWolf19/sublinkPlus/releases">
-      <img src="https://img.shields.io/badge/版本下载-Releases-green?style=flat-square&logo=github" alt="Releases"/>
-    </a>
-  </p>
-</div>
-
 [English](README.md) | 简体中文
 
----
+# SublinkPlus
 
-## 📖 项目简介
+SublinkPlus 保存代理节点，把节点转换成客户端订阅，并对节点执行检测。它是 [ZeroDeng01/sublinkPro](https://github.com/ZeroDeng01/sublinkPro) 的 fork，上游则基于 [sublinkX](https://github.com/gooaclok819/sublinkX) 和 [sublinkE](https://github.com/eun1e/sublinkE)。
 
-`SublinkPlus` 是基于优秀的开源项目 [sublinkX](https://github.com/gooaclok819/sublinkX) / [sublinkE](https://github.com/eun1e/sublinkE) 进行二次开发，在原项目基础上做了彻底的重构与优化，并添加了更多功能。感谢原作者的付出与贡献。
+后端使用 Go、Gin 和 Gorm，管理界面使用 React 和 MUI，基于 Berry Free React 后台模板。前端编译后嵌入 Go 二进制。
 
-- 🎨 **前端框架**：基于 [Berry Free React Material UI Admin Template](https://github.com/codedthemes/berry-free-react-admin-template)
-- ⚡ **后端技术**：Go + Gin + Gorm
-- 🔐 **默认账号**：`admin` / `123456`（请安装后务必修改）
+## 功能
 
-> [!WARNING]
-> ⚠️ 本项目和原项目数据库不兼容，请不要混用。
->
-> ⚠️ 请不要使用本项目以及任何本项目的衍生项目进行违反您以及您所服务用户的所在地法律法规的活动。本项目仅供个人开发和学习交流使用。
+- 导入机场订阅：Clash/mihomo YAML、节点链接列表，或 Sub-Store sidecar。更新支持固定间隔或 Cron 表达式，流量用量读取 `Subscription-Userinfo` 响应头。
+- 按延迟、速度、国家、协议、来源、节点名和 IP 质量给节点打标签。订阅可按标签、国家、协议、延迟、速度、欺诈评分、IP 类型和住宅属性筛选。
+- 节点检测：延迟与下载速度分阶段测试，检测 IP 质量，探测 Netflix、Disney+、YouTube Premium、OpenAI、Gemini、Claude 的解锁状态。检测计划可按定时执行，或在机场更新后触发。
+- 用 Clash `dialer-proxy` 构建链式代理，入口节点和落地节点都可按条件筛选。
+- 订阅分享支持过期策略、访问统计、设备限额和二维码；付费分享通过易支付 v2 完成。
+- 代理网关提供 SOCKS5/HTTP/Mixed 入口、按账号的选路策略、粘性会话和健康感知选路。
+- 通过 Cloudflare Tunnel 暴露管理界面，服务器不需要公网 IP。
+- 模板可手工编辑，也可用 AI：描述改动，审阅服务端生成的对比，接受进编辑器后再保存。
+- 系统备份支持本地 ZIP、WebDAV 和 S3 兼容存储；另外提供 Webhook 通知和 Telegram 机器人。
 
----
+每项功能都有对应文档，入口见 [docs/user/features](docs/user/features)。
 
-## ✨ 功能亮点
+## 快速开始
 
-| 功能 | 说明 | 详情 |
-|:---|:---|:---:|
-| 🧭 **检测中心** | 管理检测方案与自动任务，支持指定节点范围、定时检测及机场更新后检测 | [📖](docs/user/features/unlock-check.zh-CN.md#检测中心) |
-| 🏷️ **智能标签系统** | 自动规则打标签、零代码筛选、支持 IP 质量条件 | [📖](docs/user/features/tags.zh-CN.md) |
-| ⚡ **专业测速系统** | 双阶段测试、智能延迟测量、支持 IP 质量检测与解锁检测 | [📖](docs/user/features/speedtest.zh-CN.md) |
-| 🔗 **链式代理** | Dialer-Proxy 原生支持、可视化配置、支持按 IP 质量选节点 | [📖](docs/user/features/chain-proxy.zh-CN.md) |
-| 🤖 **AI 模板编辑** | 用自然语言生成操作式预览，审阅只读对比，接受到编辑器后再正常保存 | [📖](docs/user/features/template-ai.zh-CN.md) |
-| ✈️ **机场管理** | 多格式导入、定时更新、流量监控、节点测试概览、一键全量拉取 | [📖](docs/user/features/airport.zh-CN.md) |
-| 🗂️ **分组排序** | 分组内机场优先级拖拽排序，控制订阅输出中的节点顺序 | [📖](docs/user/features/subscription-share.zh-CN.md#调整分组内机场顺序) |
-| 📋 **订阅分享** | 多链接管理、过期策略、访问统计、分享链接设备限额 | [📖](docs/user/features/subscription-share.zh-CN.md) |
-| 🌐 **Host 管理** | 域名映射、DNS 配置、CDN 优选 | [📖](docs/user/features/host.zh-CN.md) |
-| ☁️ **Cloudflare Tunnel** | 无公网 IP 暴露管理界面、页面托管 cloudflared | [📖](docs/user/features/cloudflare-tunnel.zh-CN.md) |
-| 💾 **系统备份** | 即时下载、本地定时保留、WebDAV / S3 定时备份与恢复、S3 文件下载 | [📖](docs/user/features/backup.zh-CN.md) |
-| 🔌 **代理网关** | 支持 SOCKS5/HTTP/Mixed 监听入口、独立账号、按用户名选策略、粘性会话、健康感知选路和实时统计 | [📖](docs/user/features/proxy-gateway.zh-CN.md) |
-| 🤖 **Telegram Bot** | 远程测速、订阅管理、系统监控 | [📖](docs/user/features/telegram-bot.zh-CN.md) |
-| 📜 **脚本系统** | 节点过滤、内容后处理、多脚本链式执行 | [📖](docs/user/features/script-support.zh-CN.md) |
-| 🔔 **Webhooks** | 支持 PushDeer、Bark、钉钉、方糖等多平台通知 | [📖](docs/user/configuration.zh-CN.md) |
-| 🔐 **安全特性** | Token 授权、API Key、IP 黑/白名单、访问日志 | [📖](docs/user/configuration.zh-CN.md) |
-| 🦾 **AI agent 技能** | 通过 REST API 用自然语言驱动整个系统——添加节点、创建与分享订阅、管理机场与模板。采用可移植的 `SKILL.md` 格式，任何兼容的 AI agent 均可使用 | [📖](skills/sublinkpro/README.zh-CN.md) |
-
----
-
-## 🚀 快速开始
-
-### Docker Compose（推荐）
+最短路径是 Docker Compose。镜像为 `njmlp/sublink-plus`，`:latest` 跟随稳定版，`:v1.0` 固定版本。
 
 > [!IMPORTANT]
-> 运行时数据默认保存在以下目录中，请在升级和迁移时保留：
->
-> - `./db`：数据库、配置文件、GeoIP 等本地数据
-> - `./template`：模板文件
-> - `./logs`：运行日志
-> - `./backups`：服务器本地系统备份 ZIP
+> 运行时数据保存在 `./db`、`./template`、`./logs` 和 `./backups` 中。升级或迁移时请保留这些目录。
 
 创建 `docker-compose.yml`：
 
@@ -115,124 +50,74 @@ services:
 docker compose up -d
 ```
 
-访问 `http://localhost:8000`，使用默认账号 `admin` / `123456` 登录。
+打开 `http://localhost:8000`，使用 `admin` / `123456` 登录，并立即修改这个密码。
 
-默认使用 SQLite；如需切换到 MySQL 或 PostgreSQL，可通过 `SUBLINK_DSN`、配置文件 `dsn:` 或命令行 `--dsn` 指定数据库连接，示例见 [⚙️ 配置说明](docs/user/configuration.zh-CN.md)。
+数据库默认使用 SQLite。切换到 MySQL 或 PostgreSQL 时，通过 `SUBLINK_DSN`、配置文件中的 `dsn:` 或 `--dsn` 参数指定连接，示例见[配置说明](docs/user/configuration.zh-CN.md)。
 
-> [!NOTE]
-> 即使配置了 `SUBLINK_WEB_BASE_PATH` 隐藏管理界面入口，API (`/api/*`) 与订阅/分享访问路径 (`/c/*`) 仍保持在根路径下，这是本项目特有的前后端集成行为。
+即使配置了 `SUBLINK_WEB_BASE_PATH` 隐藏管理界面入口，API 路径（`/api/*`）和订阅/分享路径（`/c/*`）仍位于根路径下。反向代理需要同时转发这两类路径。
 
-> [!TIP]
-> 将镜像改为 `njmlp/sublink-plus:preview` 可跟随已发布的预发布版本。固定版本、一键脚本和升级方式见 [📦 安装部署指南](docs/user/installation.zh-CN.md)。
+Docker 镜像内置 `cloudflared`。登录后进入 `用户中心 -> Cloudflare Tunnel` 填写 token 并启动。启用自动连接后，SublinkPlus 随服务启动 Tunnel，连接器意外退出时会重试。
 
-> [!TIP]
-> Docker 镜像已内置 `cloudflared`。登录后可在 `用户中心 -> Cloudflare Tunnel` 填写 token 并启动；启用自动连接后，SublinkPlus 会随服务启动连接 Tunnel，并在连接器意外退出后重试。
+固定版本、一键脚本和升级步骤见[安装部署指南](docs/user/installation.zh-CN.md)。
 
-### 从 SQLite 迁移到 MySQL / PostgreSQL
+## 从 SQLite 迁移到 MySQL / PostgreSQL
 
-如果您早期使用的是 SQLite，现在希望迁移到 MySQL 或 PostgreSQL，建议按以下流程操作：
-
-1. 在旧的 SQLite 实例中登录后台，点击右上角头像菜单中的 **系统备份**，导出 `backup.zip`
-2. 在新实例中配置好 MySQL 或 PostgreSQL 的 `DSN`，并确保目标库是一个全新的空库
-3. 启动新实例后，进入 `设置 -> 数据迁移`
-4. 上传旧实例导出的 `backup.zip`
-5. 根据需要选择是否迁移 `AccessKey`、订阅访问日志，然后开始迁移
-6. 迁移完成后，**请手动重启项目实例**，再重新登录检查数据
+1. 在旧的 SQLite 实例中登录后台，点击头像菜单中的**系统备份**，导出 `backup.zip`。
+2. 在新实例中配置 MySQL 或 PostgreSQL 的 `DSN`，目标库必须是空库。
+3. 启动新实例，进入 `设置 -> 数据迁移`。
+4. 上传旧实例导出的 `backup.zip`。
+5. 选择是否迁移 `AccessKey` 和订阅访问日志，然后开始迁移。
+6. 手动重启实例，重新登录并检查数据。
 
 > [!IMPORTANT]
-> 推荐使用 `backup.zip` 迁移。直接上传 `.db` 只会迁移数据库记录，不会恢复模板目录。
+> 请使用 `backup.zip`。直接上传 `.db` 文件只迁移数据库记录，不会恢复模板目录。
 
 > [!NOTE]
-> 如果迁移了 `AccessKey`，请确保新旧实例使用相同的 `API 加密密钥`；否则旧 API Key 可能无法继续使用。
+> 如果迁移了 `AccessKey`，新旧实例必须使用相同的 API 加密密钥，否则旧 API Key 会失效。
 
 > [!TIP]
-> 如果迁移完成后提示“有 N 条警告”，可以到 `任务中心` 打开对应的“数据库迁移”任务查看详细警告内容。
+> 迁移结束时如果提示“有 N 条警告”，到 `任务中心` 打开“数据库迁移”任务查看详情。
 
----
+## 协议支持
 
-## 📖 文档导航
+Hysteria2 链接同时接受 `hy2://` 和 `hysteria2://`。使用 userpass 认证时，`hy2://user:pass@example.invalid:443` 和 `hy2://user%3Apass@example.invalid:443` 都会保留完整的 `user:pass`。保留字符需要百分号编码；URI 各部分只解码一次，重新导出时同样保留。
 
-[完整文档目录](docs/README.zh-CN.md)
-
-- [用户指南](docs/user/README.zh-CN.md) · 安装、配置和使用 SublinkPlus
-- [开发指南](docs/development/README.zh-CN.md) · 本地开发、验证和贡献
-- [编码 Agent 指南](docs/agents/README.zh-CN.md) · 定位代码、项目规则和专项技能
-
----
-
-## 📡 多协议支持
-
-Hysteria2 链接支持 `hy2://` 和 `hysteria2://`。使用 userpass 认证时，
-`hy2://user:pass@example.invalid:443` 与 `hy2://user%3Apass@example.invalid:443`
-都会保留完整的 `user:pass` 认证信息。认证信息中的保留字符应进行百分号编码；
-URI 各部分只解码一次，重新导出链接时也会保留其原始含义。
-
-| 客户端 | 支持协议 |
+| 客户端 | 支持的协议 |
 |:---|:---|
-| **v2ray** | base64 通用格式（不输出 Clash/mihomo 专属协议，如 Mieru、Snell、OpenVPN、Sudoku） |
-| **URI** | SublinkPlus 内置的纯文本格式，逐行输出保存的节点链接 |
-| **clash / mihomo** | ss, ssr, trojan, vmess, vless, hy, hy2, tuic, AnyTLS, Socks5, HTTP, HTTPS, Mieru, Snell, OpenVPN, Sudoku, [MASQUE](docs/user/features/subscription-share.zh-CN.md#masque-支持) |
-| **surge** | ss, trojan, vmess, VLESS, hy2, tuic, AnyTLS, Snell |
+| **v2ray** | base64 通用格式，不输出 Mieru、Snell、OpenVPN、Sudoku 等 Clash/mihomo 专属协议 |
+| **URI** | SublinkPlus 内置的纯文本列表，每行一个已保存的节点链接 |
+| **clash / mihomo** | ss、ssr、trojan、vmess、vless、hy、hy2、tuic、AnyTLS、Socks5、HTTP、HTTPS、Mieru、Snell、OpenVPN、Sudoku、[MASQUE](docs/user/features/subscription-share.zh-CN.md#masque-支持) |
+| **surge** | ss、trojan、vmess、VLESS、hy2、tuic、AnyTLS、Snell |
 
-> VLESS、Trojan REALITY 的 `spx` / `pqv` 支持分享链接、字段编辑及 Clash YAML 导入导出（对应 `spider-x` / `mldsa65-verify`）；Xray 客户端使用现有 `v2ray` 输出。实际执行需要兼容内核；Surge 会跳过无法表达的配置。参见 [REALITY 兼容说明](docs/user/features/subscription-share.zh-CN.md#vless-reality-兼容说明)。
+VLESS 和 Trojan REALITY 的 `spx` / `pqv` 参数可在分享链接、字段编辑和 Clash YAML 导入导出（`spider-x` / `mldsa65-verify`）中保留。Xray 客户端使用现有 `v2ray` 输出。实际执行需要兼容内核；Surge 会跳过无法表达的配置。参见 [REALITY 兼容说明](docs/user/features/subscription-share.zh-CN.md#vless-reality-兼容说明)。
 
-> [!NOTE]
-> Mieru 节点支持从官方标准分享链接（`mieru://`）、简单分享链接（`mierus://`）及 Clash/mihomo YAML 导入。Clash/mihomo 订阅可输出 Mieru 节点。参见 [Mieru 兼容说明](docs/user/features/subscription-share.zh-CN.md#mieru-输出说明)。
+Mieru 节点可以从官方标准链接（`mieru://`）、简单链接（`mierus://`）或 Clash/mihomo YAML 导入。Clash/mihomo 订阅会输出 Mieru 节点。参见 [Mieru 输出说明](docs/user/features/subscription-share.zh-CN.md#mieru-输出说明)。
 
-> Sudoku 节点支持从官方 `sudoku://` 短链和 Clash/mihomo YAML 导入。请使用基于 Mihomo 的客户端加载导出的 Sudoku 节点。参见 [Sudoku 支持](docs/user/features/subscription-share.zh-CN.md#sudoku-支持)。
+Sudoku 节点可以从官方 `sudoku://` 短链和 Clash/mihomo YAML 导入。导出的 Sudoku 节点需要使用基于 Mihomo 的客户端。参见 [Sudoku 支持](docs/user/features/subscription-share.zh-CN.md#sudoku-支持)。
 
-> [!NOTE]
-> Snell 支持原生 Clash/mihomo 与 Surge 配置输出。SublinkPlus 使用自有的可编辑链接格式 `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`，URI 输出会包含这种链接。v2ray 输出会跳过 Snell。
+Snell 支持原生 Clash/mihomo 和 Surge 输出。SublinkPlus 使用自有的可编辑格式 `snell://server:port?psk=xxx&version=3&obfs=http&obfs-host=xxx#name`，该格式会出现在 URI 输出中；v2ray 输出会跳过 Snell。
 
-> [!NOTE]
-> OpenVPN 支持导入和导出 Mihomo/Clash `proxies:` YAML 节点。SublinkPlus 会将其保存为内部往返格式 `openvpn://server:port?...#name`；这不是 OpenVPN 官方分享链接规范，也不代表已支持直接导入 `.ovpn` 文件。证书与私钥会经过 URL 编码（并非加密）后保存在节点链接中，请保护数据库访问权限且不要分享该内部链接。
+OpenVPN 支持导入和导出 Mihomo/Clash `proxies:` YAML 节点，保存为内部往返格式 `openvpn://server:port?...#name`。这不是 OpenVPN 官方分享链接规范，也不支持直接导入 `.ovpn` 文件。证书与私钥只做 URL 编码，并未加密，请保护数据库访问权限，不要分享该内部链接。
 
----
+## 文档
 
-## 🖼️ 项目预览
+[文档目录](docs/README.zh-CN.md)
 
-<details open>
-<summary><b>点击展开/收起预览图</b></summary>
+- [用户指南](docs/user/README.zh-CN.md)：安装、配置和使用
+- [开发指南](docs/development/README.zh-CN.md)：本地开发、验证和贡献
+- [编码 Agent 指南](docs/agents/README.zh-CN.md)：代码边界、规则和技能
 
-| | |
-|:---:|:---:|
-| ![预览1](docs/images/1.jpg) | ![预览2](docs/images/2.jpg) |
-| ![预览3](docs/images/3.jpg) | ![预览4](docs/images/4.jpg) |
-| ![预览5](docs/images/5.jpg) | ![预览6](docs/images/6.jpg) |
-| ![预览7](docs/images/7.jpg) | ![预览8](docs/images/8.jpg) |
-| ![预览9](docs/images/9.jpg) | ![预览10](docs/images/10.jpg) |
-| ![预览11](docs/images/11.jpg) | ![预览12](docs/images/12.jpg) |
+## 安全与使用范围
 
-</details>
+- 默认账号为 `admin` / `123456`。安装后立即修改；需要远程访问时同时启用 MFA。
+- SublinkPlus 的数据库与上游项目不兼容，不要混用。
+- 备份可能包含账号数据、访问密钥、节点凭据和私钥。远程备份请存放在可信的 HTTPS 服务上。
+- 不要使用本项目或任何衍生项目从事违反所在地或服务对象所在地法律的活动。本项目仅供个人开发和学习交流使用。
 
----
+更多说明见[安全指南](docs/user/security-guidelines.zh-CN.md)和[安全政策](SECURITY.zh-CN.md)。
 
-## 📊 项目统计
+## 贡献与许可
 
-<div align="center">
+问题反馈和 Pull Request 提交到 [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues)。提交前请阅读[贡献指南](CONTRIBUTING.zh-CN.md)。
 
-  ![Star History Chart](https://star-history.dera.page/svg?repos=FurWolf19/sublinkPlus&type=Date)
-</div>
-
----
-
-## 🤝 贡献与支持
-
-如果这个项目对您有帮助，欢迎：
-
-- ⭐ **Star** 这个项目表示支持
-- 🐛 提交 [Issue](https://github.com/FurWolf19/sublinkPlus/issues) 反馈问题或建议
-- 🔧 提交 Pull Request 贡献代码
-- 📖 完善文档和使用教程
-
-参阅[贡献指南](CONTRIBUTING.zh-CN.md)、[安全政策](SECURITY.zh-CN.md)和 [MIT 许可](LICENSE)。
-
-### 🙏 致谢
-
-感谢以下项目的开源贡献：
-
-- [sublinkX](https://github.com/gooaclok819/sublinkX) / [sublinkE](https://github.com/eun1e/sublinkE) - 原始项目
-- [Berry Free React Admin Template](https://github.com/codedthemes/berry-free-react-admin-template) - 前端模板
-- [Mihomo](https://github.com/MetaCubeX/mihomo) - 代理核心
-
-SublinkPlus 基于 [ZeroDeng01/sublinkPro](https://github.com/ZeroDeng01/sublinkPro) 维护，采用 [MIT 许可](LICENSE)。
+SublinkPlus 作为 [ZeroDeng01/sublinkPro](https://github.com/ZeroDeng01/sublinkPro) 的 fork 维护，采用 [MIT 许可](LICENSE)。
