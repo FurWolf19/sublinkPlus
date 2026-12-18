@@ -8,7 +8,7 @@ SublinkPlus 中常见开发模式和频繁任务的分步指南。
 
 ---
 
-## 📋 快速参考
+## 快速参考
 
 | 任务 | 检查文件 | 文档 |
 |---|---|---|
@@ -21,7 +21,7 @@ SublinkPlus 中常见开发模式和频繁任务的分步指南。
 
 ---
 
-## 🔧 模式 1：添加后端功能
+## 模式 1：添加后端功能
 
 ### 典型流程
 
@@ -197,10 +197,10 @@ export default function TagsView() {
 
 当添加带前端的后端功能时：
 
-1. ✅ 将 API 端点文档添加到 `skills/sublinkpro/reference/api.md`
-2. ✅ 如果添加了用户可见文本，更新 i18n
-3. ✅ 为业务逻辑添加测试
-4. ✅ 如果重要，在 `docs/user/features/` 中记录
+1. 将 API 端点文档添加到 `skills/sublinkpro/reference/api.md`
+2. 如果添加了用户可见文本，更新 i18n
+3. 为业务逻辑添加测试
+4. 如果重要，在 `docs/user/features/` 中记录
 
 ### 验证
 
@@ -356,7 +356,7 @@ go test ./services/scheduler/ -v
 
 ---
 
-## 🌐 模式 3：修改 mihomo 相关行为
+## 模式 3：修改 mihomo 相关行为
 
 ### 理解 mihomo 集成
 
@@ -431,12 +431,12 @@ func NewProxyClient(proxyURL string) (*http.Client, error) {
 
 对于 mihomo 更改，始终验证：
 
-1. ✅ 核心逻辑 (`services/mihomo/`)
-2. ✅ 定时任务 (`services/scheduler/speedtest_task.go`)
-3. ✅ HTTP 客户端 (`utils/proxy_client.go`)
-4. ✅ 相关 API 端点 (`api/host.go`, `api/node.go`)
-5. ✅ 相关模型 (`models/host.go`, `models/node.go`)
-6. ✅ 功能文档 (`docs/user/features/speedtest.md` 等)
+1. 核心逻辑 (`services/mihomo/`)
+2. 定时任务 (`services/scheduler/speedtest_task.go`)
+3. HTTP 客户端 (`utils/proxy_client.go`)
+4. 相关 API 端点 (`api/host.go`, `api/node.go`)
+5. 相关模型 (`models/host.go`, `models/node.go`)
+6. 功能文档 (`docs/user/features/speedtest.md` 等)
 
 ### 验证
 
@@ -454,7 +454,7 @@ go run .
 
 ---
 
-## 🚀 模式 4：修改部署或构建行为
+## 模式 4：修改部署或构建行为
 
 ### 何时使用此模式
 
@@ -556,7 +556,7 @@ docker run -p 8000:8000 sublinkpro:test
 
 ---
 
-## 🎨 模式 5：添加带主题支持的前端功能
+## 模式 5：添加带主题支持的前端功能
 
 ### 何时主题很重要
 
@@ -690,7 +690,7 @@ yarn run start
 
 ---
 
-## 📚 相关文档
+## 相关文档
 
 - **后端开发**：`development.md`
 - **构建流程**：`build-and-deployment.md`
@@ -702,7 +702,7 @@ yarn run start
 
 ---
 
-## 💡 提示
+## 提示
 
 ### 找到正确的文件
 
@@ -713,12 +713,12 @@ yarn run start
 
 ### 要避免的常见错误
 
-- ❌ 当多个层受影响时只更改一层
-- ❌ 忘记更新文档
-- ❌ 不在浅色和深色模式下都测试
-- ❌ 硬编码字符串而不是使用 i18n
-- ❌ 不遵循现有代码模式
-- ❌ 跳过验证命令
+- 当多个层受影响时只更改一层
+- 忘记更新文档
+- 不在浅色和深色模式下都测试
+- 硬编码字符串而不是使用 i18n
+- 不遵循现有代码模式
+- 跳过验证命令
 
 ### 开发工作流程
 
@@ -733,7 +733,7 @@ yarn run start
 
 ---
 
-## 🎯 总结
+## 总结
 
 大多数开发任务遵循这些模式：
 

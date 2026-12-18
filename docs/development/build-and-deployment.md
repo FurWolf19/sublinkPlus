@@ -8,7 +8,7 @@ This guide covers the build process, production deployment, and CI/CD workflows 
 
 ---
 
-## 🏗️ Build Architecture
+## Build Architecture
 
 SublinkPlus uses a **two-stage build process**:
 
@@ -19,7 +19,7 @@ This architecture allows the Go binary to serve both API and frontend from a sin
 
 ---
 
-## 💻 Local Development Build
+## Local Development Build
 
 ### Backend Build
 
@@ -46,7 +46,7 @@ Build output goes to `webs/dist/`.
 
 ---
 
-## 🚀 Production Build
+## Production Build
 
 ### Prerequisites
 
@@ -108,7 +108,7 @@ The binary should start and serve both API and frontend.
 
 ---
 
-## 🐳 Docker Build
+## Docker Build
 
 ### Standard Docker Build
 
@@ -157,7 +157,7 @@ docker compose up -d
 
 ---
 
-## 🔄 CI/CD Pipeline
+## CI/CD Pipeline
 
 ### GitHub Actions Workflow
 
@@ -232,7 +232,7 @@ Automatic checks and `/recheck` both publish a detailed report in the PR convers
 
 ---
 
-## 📦 Build Artifacts
+## Build Artifacts
 
 ### Binary Artifacts
 
@@ -258,7 +258,7 @@ The [MIT license](../../LICENSE) notice needs to accompany standalone binaries a
 
 ---
 
-## 🔧 Build Modes
+## Build Modes
 
 ### Development Mode
 
@@ -291,7 +291,7 @@ cd webs && yarn run start
 
 ---
 
-## 🎯 Build Tag System
+## Build Tag System
 
 ### `prod` Tag
 
@@ -314,7 +314,7 @@ http.FS(staticFS)
 
 ---
 
-## 🔍 Build Troubleshooting
+## Build Troubleshooting
 
 ### Frontend Build Fails
 
@@ -400,7 +400,7 @@ go version -m sublinkPro
 
 ---
 
-## 🌐 Base Path Handling
+## Base Path Handling
 
 ### SUBLINK_WEB_BASE_PATH
 
@@ -428,7 +428,7 @@ When changing base path behavior:
 
 ---
 
-## 🔄 Incremental Build
+## Incremental Build
 
 ### When Frontend Changes
 
@@ -450,7 +450,7 @@ go build -tags=prod -o sublinkPro
 
 ---
 
-## 📊 Build Performance
+## Build Performance
 
 ### Typical Build Times
 
@@ -488,7 +488,7 @@ go build -tags=prod -o sublinkPro
 
 ---
 
-## 🎓 Related Documentation
+## Related Documentation
 
 - **Local development**: See `development.md`
 - **Configuration**: See `configuration.md`
@@ -497,7 +497,7 @@ go build -tags=prod -o sublinkPro
 
 ---
 
-## 📝 Notes
+## Notes
 
 - Always build frontend before backend in production
 - Use `-tags=prod` for production builds

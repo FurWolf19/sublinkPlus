@@ -8,7 +8,7 @@
 
 ---
 
-## 🏗️ 构建架构
+## 构建架构
 
 SublinkPlus 使用**两阶段构建流程**：
 
@@ -19,7 +19,7 @@ SublinkPlus 使用**两阶段构建流程**：
 
 ---
 
-## 💻 本地开发构建
+## 本地开发构建
 
 ### 后端构建
 
@@ -46,7 +46,7 @@ yarn run build
 
 ---
 
-## 🚀 生产构建
+## 生产构建
 
 ### 前置条件
 
@@ -108,7 +108,7 @@ CGO_ENABLED=0 go build -tags=prod -ldflags="-s -w" -o sublinkPro
 
 ---
 
-## 🐳 Docker 构建
+## Docker 构建
 
 ### 标准 Docker 构建
 
@@ -157,7 +157,7 @@ docker compose up -d
 
 ---
 
-## 🔄 CI/CD 流水线
+## CI/CD 流水线
 
 ### GitHub Actions 工作流
 
@@ -232,7 +232,7 @@ docker compose up -d
 
 ---
 
-## 📦 构建产物
+## 构建产物
 
 ### 二进制产物
 
@@ -258,7 +258,7 @@ docker compose up -d
 
 ---
 
-## 🔧 构建模式
+## 构建模式
 
 ### 开发模式
 
@@ -291,7 +291,7 @@ cd webs && yarn run start
 
 ---
 
-## 🎯 构建标签系统
+## 构建标签系统
 
 ### `prod` 标签
 
@@ -314,7 +314,7 @@ http.FS(staticFS)
 
 ---
 
-## 🔍 构建故障排查
+## 构建故障排查
 
 ### 前端构建失败
 
@@ -400,7 +400,7 @@ go version -m sublinkPro
 
 ---
 
-## 🌐 Base Path 处理
+## Base Path 处理
 
 ### SUBLINK_WEB_BASE_PATH
 
@@ -428,7 +428,7 @@ SUBLINK_WEB_BASE_PATH=/sublink ./sublinkPro
 
 ---
 
-## 🔄 增量构建
+## 增量构建
 
 ### 前端更改时
 
@@ -450,7 +450,7 @@ go build -tags=prod -o sublinkPro
 
 ---
 
-## 📊 构建性能
+## 构建性能
 
 ### 典型构建时间
 
@@ -488,7 +488,7 @@ go build -tags=prod -o sublinkPro
 
 ---
 
-## 🎓 相关文档
+## 相关文档
 
 - **本地开发**：参见 `development.md`
 - **配置**：参见 `configuration.md`
@@ -497,7 +497,7 @@ go build -tags=prod -o sublinkPro
 
 ---
 
-## 📝 注意事项
+## 注意事项
 
 - 生产环境中始终先构建前端再构建后端
 - 生产构建使用 `-tags=prod`

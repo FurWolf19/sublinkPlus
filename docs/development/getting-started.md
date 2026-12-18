@@ -13,7 +13,7 @@ Welcome to SublinkPlus development. This guide focuses on:
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```text
 sublinkPlus/
@@ -48,7 +48,7 @@ sublinkPlus/
 
 ---
 
-## 🧩 Frontend Component Placement
+## Frontend Component Placement
 
 Frontend components must live where their ownership is clear. Do not place components randomly just because an import path is convenient.
 
@@ -66,7 +66,7 @@ Examples:
 
 ---
 
-## 🔧 Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 |:---|:---|
@@ -80,7 +80,7 @@ Examples:
 
 ---
 
-## 💻 Local Development
+## Local Development
 
 ### 1. Clone the project
 
@@ -199,7 +199,7 @@ CGO_ENABLED=0 go build -tags=prod -ldflags="-s -w" -o sublinkPro
 
 Dependabot checks Go modules, npm/Yarn dependencies, and GitHub Actions on `dev` and opens version update PRs against `dev`. GitHub reads [`.github/dependabot.yml`](../../.github/dependabot.yml) from the default branch (`sublink-plus`), so changes to this configuration take effect once they reach `sublink-plus`. Dependabot security update PRs target the default branch.
 
-## 🧭 Key Runtime Conventions
+## Key Runtime Conventions
 
 ### Path boundaries
 
@@ -226,7 +226,7 @@ Where:
 
 ---
 
-## 🔍 High Value Entry Files
+## High Value Entry Files
 
 | Module | File | Notes |
 |:---|:---|:---|
@@ -241,7 +241,7 @@ Where:
 
 ---
 
-## 🔌 Protocol Extension Guide
+## Protocol Extension Guide
 
 The protocol system has been refactored into a **self registration + capability interface** model. The goal is:
 
@@ -524,7 +524,7 @@ func ExecuteYourTaskWithProgress() {
 
 ---
 
-## 🌍 Unlock Check Extension Guide
+## Unlock Check Extension Guide
 
 Unlock checks reuse the node check / speed test strategy flow. They don't start a separate task system.
 
@@ -615,7 +615,7 @@ Multiple Provider checks for a single node are run with **controlled parallelism
 
 ---
 
-## 🕐 Cron Expression Format
+## Cron Expression Format
 
 This project uses a 5 field Cron format, without seconds:
 
@@ -639,7 +639,7 @@ Common examples:
 
 ---
 
-## 💡 Development Advice
+## Development Advice
 
 1. Tasks should be idempotent when possible.
 2. Long running tasks should support cancellation through `ctx.Done()`.
@@ -649,7 +649,7 @@ Common examples:
 
 ---
 
-## 📝 Commenting Standards
+## Commenting Standards
 
 Clear, maintainable comments are part of good engineering practice, but comments should explain intent, constraints, and boundaries rather than restating the code.
 
@@ -714,7 +714,7 @@ Comments should primarily use Chinese. Keep English terms when they refer to:
 
 ---
 
-## 🧪 Testing Standards
+## Testing Standards
 
 Clear, maintainable tests and predictable test file organization are basic requirements for code quality. Tests should verify real behavior and boundaries rather than implementation details or fragile coverage-only cases.
 

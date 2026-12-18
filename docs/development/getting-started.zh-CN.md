@@ -13,7 +13,7 @@
 
 ---
 
-## 📁 项目结构
+## 项目结构
 
 ```text
 sublinkPlus/
@@ -48,7 +48,7 @@ sublinkPlus/
 
 ---
 
-## 🧩 前端组件放置规则
+## 前端组件放置规则
 
 前端组件必须放在能体现其归属的位置。不要因为某个 import 路径方便，就把组件随意放到不相关目录里。
 
@@ -66,7 +66,7 @@ sublinkPlus/
 
 ---
 
-## 🔧 技术栈
+## 技术栈
 
 | 层级 | 技术 |
 |:---|:---|
@@ -80,7 +80,7 @@ sublinkPlus/
 
 ---
 
-## 💻 本地开发
+## 本地开发
 
 ### 1. 克隆项目
 
@@ -199,7 +199,7 @@ CGO_ENABLED=0 go build -tags=prod -ldflags="-s -w" -o sublinkPro
 
 Dependabot 检查 `dev` 分支上的 Go 模块、npm/Yarn 依赖和 GitHub Actions，并以 `dev` 为目标分支创建版本更新 PR。GitHub 从默认分支 `sublink-plus` 读取 [`.github/dependabot.yml`](../../.github/dependabot.yml)，配置变更进入 `sublink-plus` 后才会生效。Dependabot 安全更新 PR 以默认分支为目标。
 
-## 🧭 关键运行时约定
+## 关键运行时约定
 
 ### 路径边界
 
@@ -226,7 +226,7 @@ Dependabot 检查 `dev` 分支上的 Go 模块、npm/Yarn 依赖和 GitHub Actio
 
 ---
 
-## 🔍 高价值入口文件
+## 高价值入口文件
 
 | 模块 | 文件 | 说明 |
 |:---|:---|:---|
@@ -241,7 +241,7 @@ Dependabot 检查 `dev` 分支上的 Go 模块、npm/Yarn 依赖和 GitHub Actio
 
 ---
 
-## 🔌 新增协议接入指南
+## 新增协议接入指南
 
 当前协议系统已经重构为**自注册 + 能力接口**模式。目标是：
 
@@ -524,7 +524,7 @@ func ExecuteYourTaskWithProgress() {
 
 ---
 
-## 🌍 解锁检测扩展指南
+## 解锁检测扩展指南
 
 解锁检测沿用节点检测 / 测速策略链路，不额外起一套独立任务系统。
 
@@ -615,7 +615,7 @@ type UnlockChecker interface {
 
 ---
 
-## 🕐 Cron 表达式格式
+## Cron 表达式格式
 
 本项目使用 5 字段 Cron 格式（不含秒）：
 
@@ -639,7 +639,7 @@ type UnlockChecker interface {
 
 ---
 
-## 💡 开发建议
+## 开发建议
 
 1. 任务应尽量幂等
 2. 长任务支持取消 (`ctx.Done()`)
@@ -649,7 +649,7 @@ type UnlockChecker interface {
 
 ---
 
-## 📝 注释规范
+## 注释规范
 
 合理、规范、可维护的注释是优秀开发习惯的一部分,但注释应解释意图、约束和边界,而不是重复代码本身。
 
@@ -714,7 +714,7 @@ type UnlockChecker interface {
 
 ---
 
-## 🧪 测试规范
+## 测试规范
 
 规范、可维护的测试用例和清晰的测试文件组织是保证代码质量的基本要求。测试应验证真实业务行为和边界条件,而不是只覆盖实现细节或为了提高覆盖率而堆砌脆弱用例。
 

@@ -51,27 +51,27 @@ docs(i18n): update internationalization requirements
 
 If your backend change affects APIs, fields, permissions, response structures, routes, or task results:
 
-- ✅ Update frontend request layer (`webs/src/api/`)
-- ✅ Update frontend views (`webs/src/views/`)
-- ✅ Update documentation
-- ✅ Update skill API reference (`skills/sublinkpro/reference/api.md`)
+- Update frontend request layer (`webs/src/api/`)
+- Update frontend views (`webs/src/views/`)
+- Update documentation
+- Update skill API reference (`skills/sublinkpro/reference/api.md`)
 
 ### When Frontend Changes:
 
 If your frontend change affects API dependencies, auth behavior, field semantics, page flows, or routing:
 
-- ✅ Verify backend implementation matches
-- ✅ Update documentation if user-facing behavior changes
+- Verify backend implementation matches
+- Update documentation if user-facing behavior changes
 
 ### When Documentation Changes:
 
-- ✅ Update both English and Chinese (`*.zh-CN.md`) versions together
-- ✅ Keep language switches and relative links consistent
+- Update both English and Chinese (`*.zh-CN.md`) versions together
+- Keep language switches and relative links consistent
 
 ### When Configuration Changes:
 
-- ✅ Update code, documentation, and example files together
-- ✅ Update `skills/sublinkpro/reference/deploy.md` if deployment-related
+- Update code, documentation, and example files together
+- Update `skills/sublinkpro/reference/deploy.md` if deployment-related
 
 ## Testing
 
@@ -103,19 +103,19 @@ From the repository root, run `python3 .github/scripts/check_docs.py` to check b
 
 When modifying frontend UI colors, surfaces, or visual elements:
 
-- ✅ Check both light and dark modes
-- ✅ Check desktop and mobile views
-- ✅ Check hover, active, disabled, and focus states
-- ✅ See [Frontend Theme Guidelines](docs/development/frontend-theme-guidelines.md) for comprehensive rules
+- Check both light and dark modes
+- Check desktop and mobile views
+- Check hover, active, disabled, and focus states
+- See [Frontend Theme Guidelines](docs/development/frontend-theme-guidelines.md) for the full rules
 
 ## Internationalization
 
 This project maintains bilingual support (Chinese and English):
 
-- ✅ New user-facing frontend text requires translations in both `zh-CN` and `en-US`
-- ✅ Use `useTranslation()` / `Trans` components in React
-- ✅ Backend responses for Web UI should include `i18nKey` + `i18nParams`
-- ✅ Update both English and Chinese documentation versions
+- New user-facing frontend text requires translations in both `zh-CN` and `en-US`
+- Use `useTranslation()` / `Trans` components in React
+- Backend responses for Web UI should include `i18nKey` + `i18nParams`
+- Update both English and Chinese documentation versions
 
 See [Internationalization Guide](docs/development/internationalization.md) for complete requirements.
 
@@ -155,10 +155,10 @@ New PRs targeting `dev` or `sublink-plus` get an automatic check and a report in
 
 When your change affects behavior visible to users or developers:
 
-- ✅ Update relevant files in `docs/`
-- ✅ Update `README.md` if appropriate
-- ✅ Update feature documentation in `docs/user/features/` if applicable
-- ✅ Keep bilingual consistency (English and `*.zh-CN.md`)
+- Update relevant files in `docs/`
+- Update `README.md` if appropriate
+- Update feature documentation in `docs/user/features/` if applicable
+- Keep bilingual consistency (English and `*.zh-CN.md`)
 
 ## Architecture Deep Dive
 
@@ -176,9 +176,9 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 
 ## Getting Help
 
-- 📖 Read the [Development Guide](docs/development/getting-started.md)
-- 🐛 Report bugs via [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues)
-- 💬 Join discussions on [GitHub Discussions](https://github.com/FurWolf19/sublinkPlus/discussions)
+- Read the [Development Guide](docs/development/getting-started.md)
+- Report bugs via [GitHub Issues](https://github.com/FurWolf19/sublinkPlus/issues)
+- Join discussions on [GitHub Discussions](https://github.com/FurWolf19/sublinkPlus/discussions)
 
 ## License
 

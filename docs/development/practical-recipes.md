@@ -8,7 +8,7 @@ Common development patterns and step-by-step guides for frequent tasks in Sublin
 
 ---
 
-## 📋 Quick Reference
+## Quick Reference
 
 | Task | Files to Check | Documentation |
 |---|---|---|
@@ -21,7 +21,7 @@ Common development patterns and step-by-step guides for frequent tasks in Sublin
 
 ---
 
-## 🔧 Recipe 1: Adding a Backend Feature
+## Recipe 1: Adding a Backend Feature
 
 ### Typical Flow
 
@@ -197,10 +197,10 @@ export default function TagsView() {
 
 When adding a backend feature with frontend:
 
-1. ✅ Add API endpoint documentation to `skills/sublinkpro/reference/api.md`
-2. ✅ Update i18n if user-facing text added
-3. ✅ Add tests for business logic
-4. ✅ Document in `docs/user/features/` if significant
+1. Add API endpoint documentation to `skills/sublinkpro/reference/api.md`
+2. Update i18n if user-facing text added
+3. Add tests for business logic
+4. Document in `docs/user/features/` if significant
 
 ### Validation
 
@@ -356,7 +356,7 @@ go test ./services/scheduler/ -v
 
 ---
 
-## 🌐 Recipe 3: Changing mihomo-Related Behavior
+## Recipe 3: Changing mihomo-Related Behavior
 
 ### Understanding mihomo Integration
 
@@ -431,12 +431,12 @@ func NewProxyClient(proxyURL string) (*http.Client, error) {
 
 For mihomo changes, always verify:
 
-1. ✅ Core logic (`services/mihomo/`)
-2. ✅ Scheduled tasks (`services/scheduler/speedtest_task.go`)
-3. ✅ HTTP clients (`utils/proxy_client.go`)
-4. ✅ Related API endpoints (`api/host.go`, `api/node.go`)
-5. ✅ Related models (`models/host.go`, `models/node.go`)
-6. ✅ Feature documentation (`docs/user/features/speedtest.md`, etc.)
+1. Core logic (`services/mihomo/`)
+2. Scheduled tasks (`services/scheduler/speedtest_task.go`)
+3. HTTP clients (`utils/proxy_client.go`)
+4. Related API endpoints (`api/host.go`, `api/node.go`)
+5. Related models (`models/host.go`, `models/node.go`)
+6. Feature documentation (`docs/user/features/speedtest.md`, etc.)
 
 ### Validation
 
@@ -454,7 +454,7 @@ go run .
 
 ---
 
-## 🚀 Recipe 4: Changing Deployment or Build Behavior
+## Recipe 4: Changing Deployment or Build Behavior
 
 ### When to Use This Recipe
 
@@ -556,7 +556,7 @@ docker run -p 8000:8000 sublinkpro:test
 
 ---
 
-## 🎨 Recipe 5: Adding a Frontend Feature with Theme Support
+## Recipe 5: Adding a Frontend Feature with Theme Support
 
 ### When Theme Matters
 
@@ -690,7 +690,7 @@ yarn run start
 
 ---
 
-## 📚 Related Documentation
+## Related Documentation
 
 - **Backend development**: `development.md`
 - **Build process**: `build-and-deployment.md`
@@ -702,7 +702,7 @@ yarn run start
 
 ---
 
-## 💡 Tips
+## Tips
 
 ### Finding the Right Files
 
@@ -713,12 +713,12 @@ yarn run start
 
 ### Common Mistakes to Avoid
 
-- ❌ Only changing one layer when multiple are affected
-- ❌ Forgetting to update documentation
-- ❌ Not testing in both light and dark modes
-- ❌ Hardcoding strings instead of using i18n
-- ❌ Not following existing code patterns
-- ❌ Skipping validation commands
+- Only changing one layer when multiple are affected
+- Forgetting to update documentation
+- Not testing in both light and dark modes
+- Hardcoding strings instead of using i18n
+- Not following existing code patterns
+- Skipping validation commands
 
 ### Development Workflow
 
@@ -733,7 +733,7 @@ yarn run start
 
 ---
 
-## 🎯 Summary
+## Summary
 
 Most development tasks follow these patterns:
 
