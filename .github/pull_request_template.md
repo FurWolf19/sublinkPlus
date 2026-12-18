@@ -76,8 +76,8 @@ Related to #
 
 ```
 
-<!-- 请将目标分支设为 dev。自动检查和 /recheck 会把报告发布在 PR 对话中。 -->
-<!-- Target dev. Automatic checks and /recheck post reports in the PR conversation. -->
+<!-- 请将目标分支设为 dev 或 sublink-plus。自动检查和 /recheck 会把报告发布在 PR 对话中。 -->
+<!-- Target dev or sublink-plus. Automatic checks and /recheck post reports in the PR conversation. -->
 
 ## 其他说明
 

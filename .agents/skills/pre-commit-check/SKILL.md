@@ -29,4 +29,4 @@ Read [AGENTS.md](../../../AGENTS.md) for the repository rules. Run this checklis
 
 ## Handoff
 
-After the checks pass, report the validation results. If asked to stage, confirm `git status --short` and inspect `git diff --cached` before handing off. Prepare a [semantic commit message](../post-dev-workflow/references/commit-message-guide.md) of at most 72 characters in the subject. Include why the change was made, how it was validated, and any relevant issue. PRs target `dev`. See the [contribution guide](../../../CONTRIBUTING.md).
+After the checks pass, report the validation results. If asked to stage, confirm `git status --short` and inspect `git diff --cached` before handing off. Prepare a [semantic commit message](../post-dev-workflow/references/commit-message-guide.md) of at most 72 characters in the subject. Include why the change was made, how it was validated, and any relevant issue. PRs target `dev` or `sublink-plus`. See the [contribution guide](../../../CONTRIBUTING.md).
