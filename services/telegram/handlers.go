@@ -68,27 +68,27 @@ func init() {
 type StartHandler struct{}
 
 func (h *StartHandler) Command() string     { return "start" }
-func (h *StartHandler) Description() string { return "🚀 开始使用" }
+func (h *StartHandler) Description() string { return "开始使用" }
 
 func (h *StartHandler) Handle(bot *TelegramBot, message *Message) error {
-	text := `🚀 *欢迎使用 Sublink Pro 机器人*
+	text := `*欢迎使用 SublinkPlus 机器人*
 
-您可以通过此机器人远程管理您的 Sublink Pro 系统。
+您可以通过此机器人远程管理您的 SublinkPlus 系统。
 
 *可用功能：*
-• 📊 查看仪表盘统计数据
-• 🖥️ 查看系统监控信息
-• ⚡ 节点检测策略管理
-• 📋 管理订阅和节点
-• 🏷️ 执行标签规则
-• 📝 查看和管理任务
+• 查看仪表盘统计数据
+• 查看系统监控信息
+• 节点检测策略管理
+• 管理订阅和节点
+• 执行标签规则
+• 查看和管理任务
 
 使用 /help 查看详细命令列表`
 
 	keyboard := [][]InlineKeyboardButton{
-		{NewInlineButton("📊 统计", "stats"), NewInlineButton("🖥️ 监控", "monitor")},
-		{NewInlineButton("⚡ 检测策略", "profiles"), NewInlineButton("📋 订阅", "subscriptions")},
-		{NewInlineButton("❓ 帮助", "help")},
+		{NewInlineButton("统计", "stats"), NewInlineButton("监控", "monitor")},
+		{NewInlineButton("检测策略", "profiles"), NewInlineButton("订阅", "subscriptions")},
+		{NewInlineButton("帮助", "help")},
 	}
 
 	return bot.SendMessageWithKeyboard(message.Chat.ID, text, "Markdown", keyboard)
@@ -104,7 +104,7 @@ func (h *HelpHandler) Description() string { return "❓ 帮助信息" }
 func (h *HelpHandler) Handle(bot *TelegramBot, message *Message) error {
 	text := `❓ *命令帮助*
 
-/start - 🚀 开始使用
+/start - 开始使用
 /help - ❓ 帮助信息
 /stats - 📊 仪表盘统计
 /monitor - 🖥️ 系统监控

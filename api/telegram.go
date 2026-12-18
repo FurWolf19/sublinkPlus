@@ -117,7 +117,7 @@ func TestTelegramConnection(c *gin.Context) {
 
 	// 如果有 ChatID，发送测试消息
 	if req.ChatId != 0 {
-		if err := testBot.SendMessage(req.ChatId, "✅ Sublink Pro 连接测试成功！", ""); err != nil {
+		if err := testBot.SendMessage(req.ChatId, "SublinkPlus 连接测试成功", ""); err != nil {
 			utils.OkDetailed(c, "连接成功，但发送测试消息失败", gin.H{
 				"connected":   true,
 				"messageSent": false,

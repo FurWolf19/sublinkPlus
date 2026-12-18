@@ -105,8 +105,8 @@ func TestWebhookByID(c *gin.Context) {
 		Category:     "system",
 		CategoryName: "系统测试",
 		Severity:     "info",
-		Title:        "Sublink Pro Webhook 测试",
-		Message:      "这是一条Sublink Pro测试消息，用于验证 Webhook 配置是否正确。",
+		Title:        "SublinkPlus Webhook 测试",
+		Message:      "这是一条 SublinkPlus 测试消息，用于验证 Webhook 配置是否正确。",
 		Data: map[string]any{
 			"test": true,
 		},

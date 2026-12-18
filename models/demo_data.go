@@ -13,7 +13,7 @@ func InitDemoData() {
 		return
 	}
 
-	utils.Info("🎭 初始化演示数据...")
+	utils.Info("初始化演示数据...")
 
 	// 创建演示用户
 	initDemoUser()
@@ -30,7 +30,7 @@ func InitDemoData() {
 	// 刷新缓存
 	refreshDemoCaches()
 
-	utils.Info("🎭 演示数据初始化完成")
+	utils.Info("演示数据初始化完成")
 }
 
 // initDemoUser 创建演示用户
@@ -44,7 +44,7 @@ func initDemoUser() {
 	if err := user.Create(); err != nil {
 		utils.Error("创建演示用户失败: %v", err)
 	} else {
-		utils.Info("✓ 创建演示用户: admin")
+		utils.Info("创建演示用户: admin")
 	}
 }
 
@@ -194,7 +194,7 @@ func initDemoNodes() {
 		if err := demoNodes[i].Add(); err != nil {
 			utils.Error("创建演示节点失败: %v", err)
 		} else {
-			utils.Info("✓ 创建演示节点: %s", demoNodes[i].Name)
+			utils.Info("创建演示节点: %s", demoNodes[i].Name)
 		}
 	}
 }
@@ -212,7 +212,7 @@ func initDemoTags() {
 		if err := demoTags[i].Add(); err != nil {
 			utils.Error("创建演示标签失败: %v", err)
 		} else {
-			utils.Info("✓ 创建演示标签: %s", demoTags[i].Name)
+			utils.Info("创建演示标签: %s", demoTags[i].Name)
 		}
 	}
 }
@@ -237,7 +237,7 @@ func initDemoSubscriptions() {
 		utils.Error("添加订阅分组失败: %v", err)
 	}
 
-	utils.Info("✓ 创建演示订阅: %s", sub.Name)
+	utils.Info("创建演示订阅: %s", sub.Name)
 
 	// 创建欧洲订阅
 	subEurope := &Subcription{
@@ -253,7 +253,7 @@ func initDemoSubscriptions() {
 		utils.Error("添加订阅分组失败: %v", err)
 	}
 
-	utils.Info("✓ 创建演示订阅: %s", subEurope.Name)
+	utils.Info("创建演示订阅: %s", subEurope.Name)
 }
 
 // refreshDemoCaches 刷新演示数据相关的缓存
@@ -276,7 +276,7 @@ func ResetDemoData() {
 		return
 	}
 
-	utils.Info("🔄 重置演示数据...")
+	utils.Info("重置演示数据...")
 
 	// 清空所有表
 	database.DB.Exec("DELETE FROM nodes")
