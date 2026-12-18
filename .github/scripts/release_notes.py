@@ -12,8 +12,8 @@ from prepare_preview import PREVIEW_TAG, api
 CONVENTIONAL_COMMIT = re.compile(r"^(?P<type>[A-Za-z]+)(?:\([^)]*\))?!?:\s*(?P<summary>.+)$")
 USER_FACING_TYPES = {"feat", "fix", "perf"}
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D\u20E3]")
-SHA_REFERENCE = re.compile(r"(?<![0-9A-Za-z])(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}(?![0-9A-Za-z])", re.IGNORECASE)
-TRAILING_SHA = re.compile(r"\s*\((?=[0-9a-f]*[0-9])[0-9a-f]{7,40}\)\s*$", re.IGNORECASE)
+SHA_REFERENCE = re.compile(r"(?<![0-9A-Za-z])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9A-Za-z])", re.IGNORECASE)
+TRAILING_SHA = re.compile(r"\s*\((?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\)\s*$", re.IGNORECASE)
 
 
 ASSETS = (

@@ -171,6 +171,27 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertIsNone(EMOJI.search(body))
         self.assertIsNone(SHA.search(body))
 
+    def test_numeric_identifiers_are_preserved_while_hex_shas_are_stripped(self):
+        changes = release_notes.user_facing_changes("\n".join([
+            "fix: keep ticket 1234567 and date 20260101",
+            "fix: keep trailing numeric ticket (1234567)",
+            "feat: keep long number 123456789012345678901234567890",
+            "perf: keep version v1.2.3 amount 1000000 port 8080",
+            "fix: strip short sha 4a211cb and full sha 0123456789abcdef0",
+            "perf: strip trailing (abcdef1)",
+            "fix: strip uppercase 4A211CB",
+        ]))
+
+        self.assertEqual(changes, [
+            "- keep ticket 1234567 and date 20260101",
+            "- keep trailing numeric ticket (1234567)",
+            "- keep long number 123456789012345678901234567890",
+            "- keep version v1.2.3 amount 1000000 port 8080",
+            "- strip short sha and full sha",
+            "- strip trailing",
+            "- strip uppercase",
+        ])
+
     @patch.object(release_notes, "api")
     def test_rolling_preview_selects_latest_public_preview_across_unordered_pages(self, api):
         first_page = [published_release(f"v1.2.{index}", "15:00") for index in range(99)]
