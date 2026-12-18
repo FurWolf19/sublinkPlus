@@ -617,12 +617,33 @@
         "platformPublicKey": "平台公钥",
         "publicBaseUrl": "站点公网地址",
         "paymentType": "默认支付方式",
-        "paymentTypeHelper": "可选，如 alipay、wxpay；留空则由网关决定。"
+        "paymentTypeHelper": "可选，如 alipay、wxpay；留空则由网关决定。",
+        "paymentTypeLegacyHelper": "兼容旧配置：上方列表非空时忽略此项；留空则由网关决定。",
+        "paymentMethods": "支付方式列表",
+        "paymentMethodsHelper": "列表非空时付款人只能在这些方式中选择；留空则回退到默认支付方式。"
+      },
+      "methods": {
+        "typeLabel": "方式代码",
+        "labelLabel": "显示名称",
+        "add": "添加支付方式",
+        "remove": "删除第 {{index}} 个支付方式",
+        "empty": "尚未添加支付方式。",
+        "limit": "最多 10 个支付方式。",
+        "typeError": "只能使用字母、数字、下划线或连字符，最多 32 个字符。",
+        "labelError": "显示名称需为 1–40 个字符，且不能包含换行等控制字符。",
+        "duplicateError": "支付方式代码重复。",
+        "limitError": "最多 10 个支付方式。"
+      },
+      "presets": {
+        "hint": "示例：代码需与网关已开通的通道一致。",
+        "alipay": "支付宝",
+        "wxpay": "微信支付"
       },
       "messages": {
         "loadFailed": "加载支付设置失败：{{message}}",
         "saveSuccess": "支付设置已保存",
-        "saveFailed": "保存支付设置失败：{{message}}"
+        "saveFailed": "保存支付设置失败：{{message}}",
+        "invalidMethods": "支付方式配置有误，请先修正列表。"
       }
     },
     "paymentOrders": {

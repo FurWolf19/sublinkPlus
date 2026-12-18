@@ -617,12 +617,33 @@
         "platformPublicKey": "Platform public key",
         "publicBaseUrl": "Public site URL",
         "paymentType": "Default payment method",
-        "paymentTypeHelper": "Optional, for example alipay or wxpay. Leave blank to let the gateway decide."
+        "paymentTypeHelper": "Optional, for example alipay or wxpay. Leave blank to let the gateway decide.",
+        "paymentTypeLegacyHelper": "Legacy setting: ignored when the list above is not empty. Leave blank to let the gateway decide.",
+        "paymentMethods": "Payment methods",
+        "paymentMethodsHelper": "When the list is not empty, payers can only choose from it. Leave it empty to fall back to the default payment method."
+      },
+      "methods": {
+        "typeLabel": "Code",
+        "labelLabel": "Display name",
+        "add": "Add payment method",
+        "remove": "Remove payment method {{index}}",
+        "empty": "No payment methods added yet.",
+        "limit": "You can add up to 10 payment methods.",
+        "typeError": "Use letters, digits, underscores or hyphens, up to 32 characters.",
+        "labelError": "Display name must be 1–40 characters and contain no control characters.",
+        "duplicateError": "This payment method code is duplicated.",
+        "limitError": "Up to 10 payment methods."
+      },
+      "presets": {
+        "hint": "Examples: the code must match a channel enabled on your gateway.",
+        "alipay": "Alipay",
+        "wxpay": "WeChat Pay"
       },
       "messages": {
         "loadFailed": "Failed to load payment settings: {{message}}",
         "saveSuccess": "Payment settings saved",
-        "saveFailed": "Failed to save payment settings: {{message}}"
+        "saveFailed": "Failed to save payment settings: {{message}}",
+        "invalidMethods": "Fix the payment method list before saving."
       }
     },
     "paymentOrders": {
