@@ -920,20 +920,20 @@ A subscription share can be free or paid. Paid shares use an external epay v2 me
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/v1/settings/payment` | authenticated, demo-restricted | Read gateway settings; the merchant private key is never returned. |
-| POST | `/api/v1/settings/payment` | authenticated, demo-restricted | Validate and save the whole gateway setting set atomically; an empty `merchant_private_key` keeps the stored key; omitting `payment_type` keeps it, while an explicit empty string clears it. |
+| GET | `/api/v1/settings/payment` | authenticated, demo-restricted | Read gateway settings; the merchant private key is never returned. `payment_methods` is always an array and `payment_type` keeps its legacy value. |
+| POST | `/api/v1/settings/payment` | authenticated, demo-restricted | Validate and save the whole gateway setting set atomically; an empty `merchant_private_key` keeps the stored key; omitting `payment_type` keeps it, while an explicit empty string clears it. An optional `payment_methods` array of up to 10 `{type,label}` entries replaces the list; omit it to keep the list, send `[]` to clear it. Invalid entries return `400` without writing anything. |
 | GET | `/api/v1/orders` | authenticated, demo-restricted | List orders; query `share_id`, `status`, `page`, `page_size`. |
 | GET | `/api/v1/orders/{id}` | authenticated, demo-restricted | Read one order. |
 | POST | `/api/v1/orders/renew` | authenticated, demo-restricted | Create a renewal order for a paid share; the share token does not change. |
 | POST | `/api/v1/orders/{id}/mark-paid` | authenticated, demo-restricted | Confirm a pending order manually; the JSON body requires a non-empty `note`, and the operator is recorded. |
 | POST | `/api/v1/orders/{id}/close` | authenticated, demo-restricted | Close a pending order. |
-| POST | `/pay/start` | public, form field `token` (share token) | Create or reuse the pending order and auto-submit the payer to the gateway. |
-| POST | `/pay/start/{out_trade_no}/{return_token}` | public, order return ticket (legacy) | Legacy checkout entry kept for compatibility; do not use it for new integrations. |
+| POST | `/pay/start` | public, form fields `token` (share token) and optional `payment_method` | Create or reuse the pending order and auto-submit the payer to the gateway. With two or more configured methods the payer must submit one from the list; an unsupported selection, or a different method for an existing pending order, returns `400` before any order is created or changed. A successful checkout stores the channel in the order's `payment_type`. |
+| POST | `/pay/start/{out_trade_no}/{return_token}` | public, order return ticket (legacy) | Legacy checkout entry kept for compatibility; uses the pending order's stored `payment_type`. If the order has none and the configured list has two or more entries, it returns a `400` selection page and leaves the order unchanged. |
 | GET | `/pay/return/{out_trade_no}/{return_token}` | public, order return ticket | Browser return page; reads local order state only and never grants access. |
 | GET | `/pay/status/{out_trade_no}/{return_token}` | public, order return ticket | Return order status JSON; includes the subscription URL only after payment. |
 | GET | `/api/v1/public/payments/epay/notify` | public, signature-verified | Gateway asynchronous notification; requires a parseable `timestamp` and answers `success` or `fail`. |
 
-Field names, validation, callback URLs, order windows, 403/503 behavior, backups, and rollback are covered in the [paid subscriptions guide](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/paid-subscription.md) ([中文](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/paid-subscription.zh-CN.md)).
+Order responses include `payment_type`: the channel recorded at checkout, or an empty string when the gateway decides. Notifications are confirmed when the signature, merchant ID, amount, and order state match; a `type` that differs from the order's `payment_type` only logs a warning and still returns `success`. Field names, validation, callback URLs, order windows, 403/503 behavior, backups, and rollback are covered in the [paid subscriptions guide](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/paid-subscription.md) ([中文](https://github.com/FurWolf19/sublinkPlus/blob/sublink-plus/docs/user/features/paid-subscription.zh-CN.md)).
 
 ---
 

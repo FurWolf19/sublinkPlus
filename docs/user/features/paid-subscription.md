@@ -51,7 +51,8 @@ Open the payment settings in the admin UI. It is the only place to configure the
 | `merchant_private_key` | Your RSA private key used to sign checkout requests. |
 | `platform_public_key` | Gateway RSA public key used to verify callbacks. |
 | `public_base_url` | Public root address of this instance, used to build callback URLs. |
-| `payment_type` | Optional default channel passed to the gateway as `type`, such as `alipay`. In an API save, omit the field to keep the stored channel; send an explicit empty string to clear it and let the payer choose in the gateway cashier. |
+| `payment_type` | Legacy single channel passed to the gateway as `type`, such as `alipay`. Used only when `payment_methods` is empty. In an API save, omit the field to keep the stored channel; send an explicit empty string to clear it. |
+| `payment_methods` | Optional list of payer-selectable channels, up to 10 entries, for example `[{"type":"alipay","label":"Alipay"},{"type":"wxpay","label":"WeChat Pay"}]`. A non-empty list overrides `payment_type`. Omitting the field keeps the stored list; an explicit `[]` clears it. |
 
 Notes on individual fields:
 
@@ -61,6 +62,22 @@ Notes on individual fields:
 - **`merchant_private_key` is never returned.** The settings response contains `has_private_key` and a masked value only. Submit an empty `merchant_private_key` to keep the stored key; submit a new value to replace it.
 
 Saving validates the whole set before writing anything: a missing field, an unparsable key, or an address that is not an absolute http/https URL returns `400` and leaves the previous settings untouched. A rejected save does not half-apply.
+
+Each `payment_methods` entry needs a `type` matching `^[A-Za-z0-9_-]{1,32}$` and a `label` of 1–40 characters without control characters, after trimming both. More than 10 entries, duplicate types, or an invalid label return `400` and nothing is written. A stored list that cannot be parsed is treated as empty and logged as a warning; the payment page then falls back to `payment_type`.
+
+---
+
+## Payment method selection and orders
+
+- With two or more configured methods, the payment page renders a required radio group with no preselection.
+- With exactly one method, or only the legacy `payment_type`, the page shows that method and submits it as a hidden field.
+- With no list and no legacy value, the page keeps the original “continue to payment” button and sends no `type`; the gateway decides.
+- The server checks the submitted `payment_method` against the configured list before creating or reusing an order. A missing or unsupported selection returns a readable `400` page and leaves orders untouched.
+- A new order records the selected channel in `payment_type`. A pending order keeps the channel it started with, and resuming payment reuses it. Selecting a different channel for an existing pending order returns `400`; the order is not switched.
+- A pending order older than 24 hours is closed and a new order records the current selection.
+- If an administrator removes a channel while a pending order uses it, the order keeps that channel until an administrator closes it or it expires after 24 hours. The server does not switch or close pending orders automatically.
+- Notifications are still accepted when the RSA signature, merchant ID, amount, and order state match. A notification `type` that differs from the order's `payment_type` only logs a warning and still confirms payment.
+- Rollback: the previous binary ignores the `payment_methods` setting and the `payment_type` order column, so switching back restores the single-channel behaviour. Existing orders are not rewritten.
 
 ---
 
