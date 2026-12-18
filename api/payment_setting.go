@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"sublink/models"
+	"sublink/payment"
 	"sublink/payment/epayv2"
 	"sublink/utils"
 
@@ -21,6 +22,7 @@ const (
 	paymentSettingPlatformPublicKey  = "epay_platform_public_key"
 	paymentSettingPublicBaseURL      = "epay_public_base_url"
 	paymentSettingPaymentType        = "epay_payment_type"
+	paymentSettingPaymentMethods     = "epay_payment_methods"
 
 	// paymentNotifyPath 是网关异步通知的服务端路径。
 	paymentNotifyPath = "/api/v1/public/payments/epay/notify"
@@ -40,6 +42,8 @@ type paymentSettingPayload struct {
 	PlatformPublicKey  string  `json:"platform_public_key"`
 	PublicBaseURL      string  `json:"public_base_url"`
 	PaymentType        *string `json:"payment_type"`
+	// PaymentMethods 缺省表示保留已存列表；显式空数组表示清空。
+	PaymentMethods *[]payment.Method `json:"payment_methods"`
 }
 
 func paymentSettingKeys() []string {
@@ -50,6 +54,7 @@ func paymentSettingKeys() []string {
 		paymentSettingPlatformPublicKey,
 		paymentSettingPublicBaseURL,
 		paymentSettingPaymentType,
+		paymentSettingPaymentMethods,
 	}
 }
 
@@ -117,6 +122,31 @@ func newEpaySigner() (*epayv2.Signer, epayv2.Config, error) {
 	return signer, cfg, nil
 }
 
+// parseStoredPaymentMethods 读取库内支付方式列表；损坏时记 warn 并按无列表处理。
+func parseStoredPaymentMethods(raw string) []payment.Method {
+	methods, err := payment.ParseMethods(raw)
+	if err != nil {
+		utils.Warn("支付方式列表解析失败，按未配置处理: %v", err)
+		return nil
+	}
+	return methods
+}
+
+// resolvePaymentMethods 按同一份设置快照计算有效方式：列表优先，旧单值回退。
+func resolvePaymentMethods(values map[string]string) []payment.Method {
+	configured := parseStoredPaymentMethods(paymentSettingValue(values, paymentSettingPaymentMethods))
+	return payment.ResolveMethods(configured, paymentSettingValue(values, paymentSettingPaymentType))
+}
+
+// configuredPaymentMethods 读取设置并返回付款页与建单使用的有效方式。
+func configuredPaymentMethods() ([]payment.Method, error) {
+	values, err := readPaymentSettings()
+	if err != nil {
+		return nil, err
+	}
+	return resolvePaymentMethods(values), nil
+}
+
 // GetPaymentSettings 返回支付设置，私钥只给掩码与存在标记。
 func GetPaymentSettings(c *gin.Context) {
 	values, err := readPaymentSettings()
@@ -134,7 +164,13 @@ func GetPaymentSettings(c *gin.Context) {
 		}
 	}
 
+	methods := parseStoredPaymentMethods(paymentSettingValue(values, paymentSettingPaymentMethods))
+	if methods == nil {
+		methods = []payment.Method{}
+	}
+
 	utils.OkDetailed(c, "获取成功", gin.H{
+		"payment_methods":     methods,
 		"api_url":             paymentSettingValue(values, paymentSettingAPIURL),
 		"pid":                 paymentSettingValue(values, paymentSettingPID),
 		"has_private_key":     privateKeyCipher != "",
@@ -155,7 +191,7 @@ func UpdatePaymentSettings(c *gin.Context) {
 		return
 	}
 
-	cfg, privateKeyCipher, err := preparePaymentSettings(req)
+	cfg, privateKeyCipher, methods, err := preparePaymentSettings(req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "msg": err.Error()})
 		return
@@ -168,6 +204,7 @@ func UpdatePaymentSettings(c *gin.Context) {
 		{Key: paymentSettingPlatformPublicKey, Value: cfg.PlatformPublicKey},
 		{Key: paymentSettingPublicBaseURL, Value: cfg.PublicBaseURL},
 		{Key: paymentSettingPaymentType, Value: cfg.PaymentType},
+		{Key: paymentSettingPaymentMethods, Value: methods},
 	}
 	if err := models.SetSettings(settings); err != nil {
 		utils.Error("保存支付设置失败: %v", err)
@@ -178,30 +215,31 @@ func UpdatePaymentSettings(c *gin.Context) {
 	utils.OkWithMsg(c, "保存成功")
 }
 
-// preparePaymentSettings 校验请求并给出待落库的整组配置与私钥密文。
-func preparePaymentSettings(req paymentSettingPayload) (epayv2.Config, string, error) {
+// preparePaymentSettings 校验请求并给出待落库的整组配置、私钥密文与支付方式 JSON。
+// 任何一项校验失败都不返回可落库的值，调用方据此保证不做部分写入。
+func preparePaymentSettings(req paymentSettingPayload) (epayv2.Config, string, string, error) {
 	var cfg epayv2.Config
 
 	existing, err := readPaymentSettings()
 	if err != nil {
-		return cfg, "", fmt.Errorf("读取已有支付设置失败: %v", err)
+		return cfg, "", "", fmt.Errorf("读取已有支付设置失败: %v", err)
 	}
 
 	privateKey := strings.TrimSpace(req.MerchantPrivateKey)
 	privateKeyCipher := paymentSettingValue(existing, paymentSettingMerchantPrivateKey)
 	if privateKey == "" {
 		if privateKeyCipher == "" {
-			return cfg, "", fmt.Errorf("merchant_private_key 不能为空")
+			return cfg, "", "", fmt.Errorf("merchant_private_key 不能为空")
 		}
 		plain, err := models.DecryptLocalSecret(privateKeyCipher)
 		if err != nil {
-			return cfg, "", fmt.Errorf("读取已有商户私钥失败: %v", err)
+			return cfg, "", "", fmt.Errorf("读取已有商户私钥失败: %v", err)
 		}
 		privateKey = plain
 	} else {
 		cipher, err := models.EncryptLocalSecret(privateKey)
 		if err != nil {
-			return cfg, "", fmt.Errorf("加密商户私钥失败: %v", err)
+			return cfg, "", "", fmt.Errorf("加密商户私钥失败: %v", err)
 		}
 		privateKeyCipher = cipher
 	}
@@ -218,9 +256,27 @@ func preparePaymentSettings(req paymentSettingPayload) (epayv2.Config, string, e
 		cfg.PaymentType = strings.TrimSpace(*req.PaymentType)
 	}
 
-	if _, err := epayv2.NewSigner(cfg); err != nil {
-		return cfg, "", err
+	methods, err := preparePaymentMethods(req, existing)
+	if err != nil {
+		return cfg, "", "", err
 	}
 
-	return cfg, privateKeyCipher, nil
+	if _, err := epayv2.NewSigner(cfg); err != nil {
+		return cfg, "", "", err
+	}
+
+	return cfg, privateKeyCipher, methods, nil
+}
+
+// preparePaymentMethods 计算待落库的支付方式 JSON：
+// 缺省保留已存值，显式数组先规范化再序列化；空列表存成空字符串。
+func preparePaymentMethods(req paymentSettingPayload, existing map[string]string) (string, error) {
+	if req.PaymentMethods == nil {
+		return paymentSettingValue(existing, paymentSettingPaymentMethods), nil
+	}
+	normalized, err := payment.NormalizeMethods(*req.PaymentMethods)
+	if err != nil {
+		return "", err
+	}
+	return payment.SerializeMethods(normalized)
 }
