@@ -490,7 +490,7 @@ go build -tags=prod -o sublinkPro
 
 ## Related Documentation
 
-- **Local development**: See `development.md`
+- **Local development**: See `development-workflow.md`
 - **Configuration**: See `configuration.md`
 - **Deployment**: See `installation.md`
 - **Docker compose**: See `skills/sublinkpro/reference/deploy.md`

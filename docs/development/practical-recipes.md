@@ -16,7 +16,7 @@ Common development patterns and step-by-step guides for frequent tasks in Sublin
 | Add/change scheduled task | `services/scheduler/` | This file |
 | Change mihomo behavior | `services/mihomo/` | This file |
 | Change deployment | `Dockerfile`, `docker-compose.yml`, docs | `build-and-deployment.md` |
-| Add frontend feature | `webs/src/views/`, `webs/src/api/` | `development.md` |
+| Add frontend feature | `webs/src/views/`, `webs/src/api/` | `development-workflow.md` |
 | Change theme | `webs/src/themes/`, components | `frontend-theme-guidelines.md` |
 
 ---
@@ -692,7 +692,7 @@ yarn run start
 
 ## Related Documentation
 
-- **Backend development**: `development.md`
+- **Backend development**: `development-workflow.md`
 - **Build process**: `build-and-deployment.md`
 - **Theme guidelines**: `frontend-theme-guidelines.md`
 - **i18n guidelines**: `internationalization.md`

@@ -16,7 +16,7 @@ SublinkPlus 中常见开发模式和频繁任务的分步指南。
 | 添加/修改定时任务 | `services/scheduler/` | 本文件 |
 | 修改 mihomo 行为 | `services/mihomo/` | 本文件 |
 | 修改部署 | `Dockerfile`, `docker-compose.yml`, docs | `build-and-deployment.md` |
-| 添加前端功能 | `webs/src/views/`, `webs/src/api/` | `development.md` |
+| 添加前端功能 | `webs/src/views/`, `webs/src/api/` | `development-workflow.md` |
 | 修改主题 | `webs/src/themes/`, components | `frontend-theme-guidelines.md` |
 
 ---
@@ -692,7 +692,7 @@ yarn run start
 
 ## 相关文档
 
-- **后端开发**：`development.md`
+- **后端开发**：`development-workflow.md`
 - **构建流程**：`build-and-deployment.md`
 - **主题指南**：`frontend-theme-guidelines.md`
 - **i18n 指南**：`internationalization.md`

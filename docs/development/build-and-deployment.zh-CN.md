@@ -490,7 +490,7 @@ go build -tags=prod -o sublinkPro
 
 ## 相关文档
 
-- **本地开发**：参见 `development.md`
+- **本地开发**：参见 `development-workflow.md`
 - **配置**：参见 `configuration.md`
 - **部署**：参见 `installation.md`
 - **Docker compose**：参见 `skills/sublinkpro/reference/deploy.md`
