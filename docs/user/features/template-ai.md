@@ -4,27 +4,27 @@ English | [简体中文](template-ai.zh-CN.md)
 
 # AI Template Editing
 
-SublinkPlus provides an **AI assisted edit-session workflow** for the template editor. Describe the change you want, let AI propose structured edit operations, then review the server-built preview before accepting it into the normal editor.
+The template editor can run an AI assisted edit session. Describe the change, let AI propose structured edit operations, then review the server-built preview before accepting it into the editor.
 
 This feature keeps the user in control. AI doesn't return a full replacement template as its output. It returns precise `replace`, `insert`, and `delete` operations. The server applies those operations to the current template, validates the preview, and shows you a read-only diff.
 
 ---
 
-## ✨ Core Features
+## Features
 
 | Feature | Description |
 |:---|:---|
-| **🧠 Natural language template edits** | Type what you want to change, and AI proposes structured operations against the current template |
-| **🪟 Floating command bar in editor** | The AI instruction box floats above the code editor without interrupting normal editing |
-| **🔍 Read-only preview diff** | Review the original template and server-built candidate side by side before accepting anything |
-| **✅ Accept into editor** | Accepting a preview copies the candidate into the editor. It doesn't save the template automatically |
-| **⚠️ Validation warnings** | Validation errors block acceptance. Warnings highlight items to review but don't require extra confirmation |
-| **🧹 Discard preview** | Discard an edit session when the preview isn't useful or has expired |
-| **⚙️ System settings integration** | Template AI uses `Settings -> AI Assistant` as its configuration entry |
+| Natural-language edits | Type what you want to change, and AI proposes structured operations against the current template |
+| Floating command bar | The AI instruction box floats above the code editor without interrupting normal editing |
+| Read-only preview diff | Review the original template and server-built candidate side by side before accepting anything |
+| Accept into editor | Accepting a preview copies the candidate into the editor. It doesn't save the template automatically |
+| Validation warnings | Validation errors block acceptance. Warnings highlight items to review but don't require extra confirmation |
+| Discard preview | Discard an edit session when the preview isn't useful or has expired |
+| Settings entry | Template AI uses `Settings -> AI Assistant` as its configuration entry |
 
 ---
 
-## 🧭 Suitable Use Cases
+## When to use it
 
 AI template editing is useful for:
 
@@ -33,11 +33,11 @@ AI template editing is useful for:
 - Making targeted edits to a long template without asking the model to rewrite the whole file
 - Reviewing exact changes in a diff before the editor content changes
 
-It is better for “**editing an existing template through reviewed operations**” than for replacing your review process.
+It is meant for reviewed edits to an existing template, not for skipping review.
 
 ---
 
-## 🚀 What to Prepare First
+## Before you start
 
 To use Template AI, finish AI Assistant setup first.
 
@@ -76,7 +76,7 @@ Also confirm that the AI service behind the Base URL supports the selected inter
 
 ---
 
-## 📝 Usage Flow
+## Usage flow
 
 ### 1. Open the template editor
 
@@ -134,7 +134,7 @@ Discarding a preview ends the edit session without changing the editor content.
 
 ---
 
-## 🔍 How to Review AI Results
+## Reviewing results
 
 The template editor supports two main views.
 
@@ -157,7 +157,7 @@ If you decide to accept the result, click **Accept preview** to copy the candida
 
 ---
 
-## ✅ Accept, Discard, and Save
+## Accept, discard, and save
 
 ### Accept preview
 
@@ -188,7 +188,7 @@ Use discard when the preview isn't useful or you want to start over. Discarding 
 
 ---
 
-## 📡 API Contract Summary
+## API contract
 
 The edit-session API is available under `/api/v1/template/ai` and requires authentication.
 
@@ -216,7 +216,7 @@ The old full-template generation contract is removed. The model output must not 
 
 ---
 
-## 💡 Practical Tips
+## Practical tips
 
 ### 1. Give AI clear boundaries first
 
@@ -252,11 +252,11 @@ Recommended order:
 6. Optionally generate and accept another preview from the updated editor text.
 7. Manually adjust and use the normal template save action.
 
-This is the safest flow and matches the feature design.
+Every change goes through the diff review, and the template only changes after the normal save action.
 
 ---
 
-## 🛠️ FAQ
+## FAQ
 
 ### Generation reports “AI Assistant is currently unavailable”
 
@@ -316,7 +316,7 @@ The new contract doesn't ask AI to return a full replacement template. AI return
 
 ---
 
-## 🔐 Security and Usage Advice
+## Security and usage notes
 
 - Treat the preview as a candidate, not the final answer.
 - Review diffs first after generation, then decide whether to accept.

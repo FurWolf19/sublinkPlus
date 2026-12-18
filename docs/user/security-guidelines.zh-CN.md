@@ -8,9 +8,9 @@
 
 ---
 
-## 🔐 默认凭据
+## 默认凭据
 
-### ⚠️ 关键安全警告
+### 关键安全警告
 
 **默认管理员凭据**：`admin / 123456`
 
@@ -34,7 +34,7 @@
 
 ---
 
-## 🔑 敏感配置
+## 敏感配置
 
 ### 环境变量
 
@@ -105,7 +105,7 @@ export SUBLINK_MFA_RESET_SECRET=$(vault kv get -field=mfa_secret secret/sublinkp
 
 ---
 
-## 🗄️ 数据库安全
+## 数据库安全
 
 ### SQLite
 
@@ -129,12 +129,12 @@ chown sublinkpro:sublinkpro db/sublink.db
 **警告**：从 SQLite 迁移到 MySQL/PostgreSQL 需要手动重启。
 
 **迁移检查清单**：
-1. ✅ 备份 SQLite 数据库
-2. ✅ 配置 MySQL/PostgreSQL 连接
-3. ✅ 更新 `DSN` 配置
-4. ✅ 重启应用程序
-5. ✅ 验证数据完整性
-6. ✅ 测试身份验证
+1. 备份 SQLite 数据库
+2. 配置 MySQL/PostgreSQL 连接
+3. 更新 `DSN` 配置
+4. 重启应用程序
+5. 验证数据完整性
+6. 测试身份验证
 
 **迁移期间的安全**：
 - 对数据库连接使用 TLS
@@ -160,7 +160,7 @@ DSN="postgres://username:password@host:5432/dbname?sslmode=require"
 
 ---
 
-## 🐳 Docker 安全
+## Docker 安全
 
 ### 运行时目录
 
@@ -222,7 +222,7 @@ tmpfs:
 
 ---
 
-## 🔒 MFA（多因素认证）
+## MFA（多因素认证）
 
 ### 设置安全
 
@@ -244,7 +244,7 @@ tmpfs:
 
 ---
 
-## 🌐 网络安全
+## 网络安全
 
 ### 端口暴露
 
@@ -294,7 +294,7 @@ location /api/ {
 
 ---
 
-## 📝 日志和审计
+## 日志和审计
 
 ### 日志安全
 
@@ -334,7 +334,7 @@ EOF
 
 ---
 
-## 🛡️ 变更安全检查清单
+## 变更安全检查清单
 
 ### 部署变更前
 
@@ -362,7 +362,7 @@ EOF
 
 ---
 
-## 🚨 事件响应
+## 事件响应
 
 ### 安全事件检查清单
 
@@ -390,7 +390,7 @@ EOF
 
 ---
 
-## 🔧 安全维护
+## 安全维护
 
 ### 定期任务
 
@@ -436,7 +436,7 @@ yarn upgrade-interactive
 
 ---
 
-## 📚 相关文档
+## 相关文档
 
 - **配置**：参见 `configuration.md`
 - **MFA 设置**：参见 `docs/user/features/mfa.md`
@@ -445,7 +445,7 @@ yarn upgrade-interactive
 
 ---
 
-## ⚠️ 已知限制
+## 已知限制
 
 ### 数据库兼容性
 

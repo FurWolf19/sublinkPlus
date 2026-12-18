@@ -4,35 +4,35 @@ English | [简体中文](telegram-bot.zh-CN.md)
 
 # Telegram Bot
 
-SublinkPlus includes a powerful Telegram Bot so you can manage the system from Telegram at any time.
+SublinkPlus includes a Telegram bot for statistics, monitoring, speed tests, subscription links, nodes, tags, and background tasks.
 
 ---
 
-## ✨ Core Features
+## Commands
 
 | Feature | Command | Description |
 |:---|:---|:---|
-| **📊 Dashboard statistics** | `/stats` | View system overview, subscription count, online nodes, fastest/slowest nodes, and more |
-| **🖥️ System monitoring** | `/monitor` | View server CPU, memory usage, uptime, and other metrics in real time |
-| **⚡ Remote speed test** | `/speedtest` | Trigger scheduled speed test tasks remotely, or test only untested nodes |
-| **📋 Subscription management** | `/subscriptions` | View all subscriptions and **generate temporary access links with one click**, supporting custom domains |
-| **🌐 Node management** | `/nodes` | View total nodes, online nodes, and regional distribution details |
-| **🏷️ Tag rules** | `/tags` | Manually trigger automatic tag rules and update node tags immediately |
-| **📝 Task management** | `/tasks` | View running background tasks and cancel tasks remotely |
+| Dashboard statistics | `/stats` | View system overview, subscription count, online nodes, fastest/slowest nodes, and more |
+| System monitoring | `/monitor` | View server CPU, memory usage, uptime, and other metrics in real time |
+| Remote speed test | `/speedtest` | Trigger scheduled speed test tasks remotely, or test only untested nodes |
+| Subscription management | `/subscriptions` | View all subscriptions and generate temporary access links, including custom domains |
+| Node management | `/nodes` | View total nodes, online nodes, and regional distribution details |
+| Tag rules | `/tags` | Manually trigger automatic tag rules and update node tags immediately |
+| Task management | `/tasks` | View running background tasks and cancel tasks remotely |
 
 ---
 
-## 🚀 Setup Guide
+## Setup
 
 ### 1. Create a bot
 
 - Search for [@BotFather](https://t.me/BotFather) in Telegram.
-- Send `/newbot` to create a bot and get the **Bot Token**.
+- Send `/newbot` to create a bot and get the Bot Token.
 
 ### 2. System configuration
 
 - Open SublinkPlus `System Settings` -> `Telegram Settings`.
-- Enter the **Bot Token**.
+- Enter the Bot Token.
 - Optional: configure **proxy settings** if your server cannot access the Telegram API directly.
 - Optional: configure **remote access domain** used by the bot to generate accessible subscription links.
 

@@ -18,7 +18,7 @@ The version card checks stable and Preview builds for updates in their own chann
 
 ---
 
-## 📦 Run with Docker Compose, recommended
+## Run with Docker Compose, recommended
 
 > [!TIP]
 > **Docker Compose is recommended** because it makes configuration, upgrades, and maintenance easier.
@@ -85,7 +85,7 @@ docker compose up -d
 
 ---
 
-## 🐳 Run with Docker
+## Run with Docker
 
 <details>
 <summary><b>Stable version</b></summary>
@@ -131,7 +131,7 @@ docker run --name sublinkpro -p 8000:8000 \
 
 ---
 
-## 📝 One Line Install or Update Script
+## One-line install or update script
 
 Run the script as root on a supported Linux host. By default it installs the latest stable release.
 
@@ -155,7 +155,7 @@ sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/
 
 ---
 
-## 🗑️ One Line Uninstall Script
+## One-line uninstall script
 
 ```bash
 sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/uninstall.sh)"
@@ -166,9 +166,9 @@ sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/
 
 ---
 
-## 🔄 Project Updates
+## Project updates
 
-### 📝 Update with the one line script
+### Update with the one-line script
 
 Run the install command again to update. Use `--preview` each time you want to update to a Preview. The command without arguments selects the stable release.
 
@@ -177,7 +177,7 @@ The script detects the installed version and provides these options:
 - **Update program**: keep all data and update program files only
 - **Reinstall**: choose whether to keep data
 
-### 📦 Manual Docker Compose update
+### Manual Docker Compose update
 
 For a pinned Preview or stable version, first set `image:` to the new tag listed in that release's notes. For the rolling `:latest`, `:preview`, and `:dev` images, run the commands with your current Compose file.
 
@@ -195,7 +195,7 @@ docker compose up -d
 docker image prune -f
 ```
 
-### 🐳 Manual Docker update
+### Manual Docker update
 
 The example follows the rolling stable image. For another channel, use the chosen image in both the pull and run commands.
 
@@ -227,4 +227,4 @@ For installations using a reverse proxy or custom subscription sidecar, preserve
 
 ## Existing Watchtower deployments
 
-The upstream Watchtower project is archived. Use the [Docker Compose update steps](#-manual-docker-compose-update) above for new deployments. If you already use Watchtower, review your update configuration before switching. [Watchtower repository](https://github.com/containrrr/watchtower)
+The upstream Watchtower project is archived. Use the [Docker Compose update steps](#manual-docker-compose-update) above for new deployments. If you already use Watchtower, review your update configuration before switching. [Watchtower repository](https://github.com/containrrr/watchtower)

@@ -8,9 +8,9 @@ This guide outlines security considerations, best practices, and safety checks f
 
 ---
 
-## 🔐 Default Credentials
+## Default credentials
 
-### ⚠️ Critical Security Warning
+### Critical security warning
 
 **Default admin credentials**: `admin / 123456`
 
@@ -34,7 +34,7 @@ This guide outlines security considerations, best practices, and safety checks f
 
 ---
 
-## 🔑 Sensitive Configuration
+## Sensitive configuration
 
 ### Environment Variables
 
@@ -105,7 +105,7 @@ export SUBLINK_MFA_RESET_SECRET=$(vault kv get -field=mfa_secret secret/sublinkp
 
 ---
 
-## 🗄️ Database Security
+## Database security
 
 ### SQLite
 
@@ -129,12 +129,12 @@ chown sublinkpro:sublinkpro db/sublink.db
 **Warning**: Migration from SQLite to MySQL/PostgreSQL requires manual restart.
 
 **Migration checklist**:
-1. ✅ Backup SQLite database
-2. ✅ Configure MySQL/PostgreSQL connection
-3. ✅ Update `DSN` configuration
-4. ✅ Restart application
-5. ✅ Verify data integrity
-6. ✅ Test authentication
+1. Back up the SQLite database
+2. Configure the MySQL/PostgreSQL connection
+3. Update the `DSN` configuration
+4. Restart the application
+5. Verify data integrity
+6. Test authentication
 
 **Security during migration**:
 - Use TLS for database connections
@@ -160,7 +160,7 @@ DSN="postgres://username:password@host:5432/dbname?sslmode=require"
 
 ---
 
-## 🐳 Docker Security
+## Docker security
 
 ### Runtime Directories
 
@@ -222,7 +222,7 @@ tmpfs:
 
 ---
 
-## 🔒 MFA (Multi-Factor Authentication)
+## MFA (Multi-Factor Authentication)
 
 ### Setup Security
 
@@ -244,7 +244,7 @@ With the emergency secret configured, generate an expiring reset token for the t
 
 ---
 
-## 🌐 Network Security
+## Network security
 
 ### Port Exposure
 
@@ -294,7 +294,7 @@ location /api/ {
 
 ---
 
-## 📝 Logging and Audit
+## Logging and audit
 
 ### Log Security
 
@@ -334,7 +334,7 @@ EOF
 
 ---
 
-## 🛡️ Security Checklist for Changes
+## Security checklist for changes
 
 ### Before Deploying Changes
 
@@ -362,7 +362,7 @@ EOF
 
 ---
 
-## 🚨 Incident Response
+## Incident response
 
 ### Security Incident Checklist
 
@@ -390,7 +390,7 @@ EOF
 
 ---
 
-## 🔧 Security Maintenance
+## Security maintenance
 
 ### Regular Tasks
 
@@ -436,7 +436,7 @@ yarn upgrade-interactive
 
 ---
 
-## 📚 Related Documentation
+## Related documentation
 
 - **Configuration**: See `configuration.md`
 - **MFA Setup**: See `docs/user/features/mfa.md`
@@ -445,7 +445,7 @@ yarn upgrade-interactive
 
 ---
 
-## ⚠️ Known Limitations
+## Known limitations
 
 ### Database Compatibility
 

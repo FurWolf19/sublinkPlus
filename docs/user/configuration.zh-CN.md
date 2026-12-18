@@ -58,7 +58,7 @@ SublinkPlus 可以使用外部 Sub-Store 后端作为可选 sidecar，为订阅�
 
 请登录后台，在 **用户中心 -> Sub-Store** 中启用 sidecar、填写 Base URL、调整超时和响应体上限、选择允许的目标客户端，并直接测试连接。Sub-Store 设置只通过页面管理；本集成不通过环境变量或 `config.yaml` 配置项设置。
 
-请把 Sub-Store 服务限制在私有网络或 loopback 地址。SublinkPlus 不内嵌、不复制、不 vendor Sub-Store 代码；由于 Sub-Store 是 Node 项目且存在 GPL/AGPL 许可边界，sidecar 是独立服务边界。当前一站式 parser 只转换代理节点，不保留完整 Clash 策略组、规则或 DNS 配置段。
+请把 Sub-Store 服务限制在私有网络或 loopback 地址。SublinkPlus 不内嵌、不复制、不 vendor Sub-Store 代码；由于 Sub-Store 是 Node 项目且存在 GPL/AGPL 许可边界，sidecar 是独立服务边界。当前 Sub-Store parser 只转换代理节点，不保留完整 Clash 策略组、规则或 DNS 配置段。
 
 ---
 

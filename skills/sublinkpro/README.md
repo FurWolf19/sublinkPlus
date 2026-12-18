@@ -2,15 +2,15 @@
 
 English | [简体中文](README.zh-CN.md)
 
-An AI-powered interface for [SublinkPlus](https://github.com/FurWolf19/sublinkPlus) — manage proxy nodes, subscriptions, and shares through natural language.
+A skill for operating a [SublinkPlus](https://github.com/FurWolf19/sublinkPlus) instance through an AI assistant. It manages proxy nodes, subscriptions, and share links through the REST API.
 
 ## What is this?
 
 This skill lets you control your SublinkPlus instance by talking to an AI assistant instead of clicking through the web UI. Ask the assistant to "add this node" or "create a subscription" and it calls the API for you.
 
-**It's guided by default.** You don't need to know the API, the parameter names, or what already exists in your instance. Just say what you want — even something vague like "I want to add a node" — and the assistant walks you through it step by step: it looks up your existing groups/subscriptions/nodes so you can pick from a list, asks only for what's needed, confirms before making any change, and reports the result in plain language. Not sure where to start? Just ask **"what can I do?"**.
+The assistant walks you through each task. It looks up existing groups, subscriptions, and nodes so you can pick from a list, asks only for the fields a request needs, confirms before it writes anything, and reports the result in plain language. To see the available tasks, ask "what can I do?".
 
-**It can also deploy SublinkPlus for you.** Don't have an instance running yet? Ask the assistant to set one up and it guides you through deploying via **docker**, **docker-compose**, or the **install script** — **locally or on a remote host** — then helps you finish first-run setup. So the skill covers both standing up SublinkPlus and operating it afterward.
+The skill can also deploy a new instance: docker, docker-compose, or the install script, on a local or remote host. It then walks through first-run setup, including the password change and the first API key.
 
 It is a portable, vendor-neutral skill: the `SKILL.md` + helper-script format works with any AI agent or client that supports skills (for example Claude Code, but not limited to it). Under the hood it just drives the SublinkPlus REST API, so anything that can run the helper script can use it.
 
@@ -20,10 +20,10 @@ It is a portable, vendor-neutral skill: the `SKILL.md` + helper-script format wo
 
 There are two ways to obtain this `skills/sublinkpro/` directory; pick whichever fits you:
 
-- **From a running SublinkPlus instance (easiest if you already have one).** Sign in to the web UI and click the **AI skill download** icon in the top bar (next to the donation icon). You'll get `skill-sublinkpro.zip` — unzip it to get the sublinkpro/ directory. The bundled copy always matches your server's version.
-- **From GitHub (for first-timers who don't have SublinkPlus yet).** Download/clone the `skills/sublinkpro/` directory from the repository. You can then *use the skill itself to deploy SublinkPlus* (see "It can also deploy SublinkPlus for you" above) — handy if you're starting from nothing.
+- From a running SublinkPlus instance. Sign in to the web UI and click the AI skill download icon in the top bar. You get `skill-sublinkpro.zip`; unzip it for the sublinkpro/ directory. The bundled copy matches your server version.
+- From GitHub. Clone or download the `skills/sublinkpro/` directory from the repository. You can then use the skill to deploy SublinkPlus on a new host.
 
-In short: **no instance yet → GitHub** (then let the skill deploy one); **already have an instance → just download it from the web UI**.
+Use the web UI download when you already run an instance. Use GitHub when you have no instance yet, then let the skill deploy one.
 
 ### Step 1 — Install it
 
@@ -48,9 +48,9 @@ In short: **no instance yet → GitHub** (then let the skill deploy one); **alre
 
 ## Usage Examples
 
-You don't need to know the API or the parameters. Just say what you want — or ask **"what can I do?"** for a menu — and the assistant guides you step by step, looking up your existing groups, subscriptions, and nodes so you can pick from a list instead of typing, and confirming before it changes anything.
+Describe the task in plain language. The assistant looks up existing groups, subscriptions, and nodes so you can pick from a list, and confirms before it changes anything.
 
-- "I want to add a node" → it walks you through it
+- "I want to add a node"
 - "Add this node: `vless://...` and name it 'HK-01'"
 - "Help me build a new subscription"
 - "Show me all my subscriptions"
@@ -64,11 +64,11 @@ You don't need to know the API or the parameters. Just say what you want — or 
 - **`SKILL.md`** — skill definition (the [Agent Skills](https://code.claude.com/docs/en/skills) open format, usable by any compatible AI agent)
 - **`reference/api.md`** — Complete API reference (every endpoint with curl examples)
 - **`reference/deploy.md`** — Deployment command catalog (docker / compose / script)
-- **`scripts/sublink.py`** — *optional* Python helper that wraps auth, content-type, and error checking (only used if Python 3 is present; the API is normally called with curl)
+- **`scripts/sublink.py`** — optional Python helper that wraps auth, content-type, and error checking (used only when Python 3 is present; the API is normally called with curl)
 
 ## Requirements
 
-- **curl** (preinstalled on virtually every macOS, Windows 10+, and Linux system) — the default way the API is called
+- **curl** (preinstalled on almost every macOS, Windows 10+, and Linux system) — the default way the API is called
 - A running SublinkPlus instance and an API key (created in the web UI)
 - Python 3 is **optional** — only needed if you prefer the `scripts/sublink.py` convenience wrapper (stdlib only, no pip dependencies)
 

@@ -22,7 +22,7 @@ Custom Host mappings work like a system hosts file, letting you assign fixed IP 
 
 ---
 
-## 📝 Use Cases
+## Use cases
 
 ```text
 Case 1: CDN preferred IPs

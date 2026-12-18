@@ -4,37 +4,37 @@ English | [简体中文](speedtest.zh-CN.md)
 
 # Speed Test System
 
-SublinkPlus provides professional node speed testing with a scientific method for accurate and reliable results.
+Speed tests measure latency and download speed in separate stages. Each stage has its own test URL and concurrency setting.
 
 ---
 
-## 🔬 Technical Features
+## How tests run
 
 | Feature | Description |
 |:---|:---|
-| **Separated two stage tests** | Latency and download speed tests run separately, each using the most suitable test URL and method |
-| **Smart latency measurement** | Supports UnifiedDelay mode, with optional inclusion or exclusion of handshake time. The system sends two requests and uses the second result |
-| **Independent concurrency settings** | Latency and speed tests can use different concurrency values to balance efficiency and accuracy |
-| **Automatic status marking** | After tests complete, node latency status and speed status are updated automatically |
-| **IP quality checks** | During speed tests, the system can also check exit IP fraud score, IP type, and residential attribute |
-| **Unlock checks** | During node checks, the system can also check streaming / AI service availability regions |
-| **Real time progress** | Progress and state are shown in real time during tests, with task panel support |
-| **Traffic statistics** | Traffic consumed by each tested node is recorded, and task totals are shown when complete |
+| Separate stages | Latency and download speed run separately, each with its own test URL and method |
+| UnifiedDelay latency | Optional inclusion or exclusion of handshake time. The system sends two requests and uses the second result |
+| Independent concurrency | Latency and speed tests take different concurrency values |
+| Status write-back | After a test, node latency status and speed status are updated |
+| IP quality checks | During speed tests, the system can also check exit IP fraud score, IP type, and residential attribute |
+| Unlock checks | During node checks, the system can also check streaming / AI service availability regions |
+| Real-time progress | Progress and state are shown in real time during tests, with task panel support |
+| Traffic statistics | Traffic consumed by each tested node is recorded, and task totals are shown when complete |
 
 ---
 
-## 📊 Speed Test Status Categories
+## Status colors
 
 | Color | Latency threshold | Speed threshold |
 |:---|:---|:---|
-| 🟢 Green | < 200ms | >= 5 MB/s |
-| 🟡 Yellow | 200-500ms | 1-5 MB/s |
-| 🔴 Red | >= 500ms or timeout/failure | < 1 MB/s or failure |
-| ⚪ Gray | Untested | Untested |
+| Green | < 200ms | >= 5 MB/s |
+| Yellow | 200-500ms | 1-5 MB/s |
+| Red | >= 500ms or timeout/failure | < 1 MB/s or failure |
+| Gray | Untested | Untested |
 
 ---
 
-## 🌐 IP Quality Checks
+## IP quality checks
 
 After enabling **IP quality check** in “Check Settings”, the system performs extra IP quality API requests during the speed test flow and adds quality information for the node exit IP.
 
@@ -75,7 +75,7 @@ The current `ippure` style API returns fields such as `fraudScore`, `isBroadcast
 
 ---
 
-## 🌍 Unlock Checks
+## Unlock checks
 
 After enabling **unlock check** in “Check Settings”, the system runs selected Provider probes during the node check flow.
 
@@ -97,16 +97,16 @@ Unlock results are written back to node information and displayed in the node li
 
 For detailed architecture and extension instructions, see:
 
-- [🌍 Unlock checks](unlock-check.md)
+- [Unlock checks](unlock-check.md)
 
 ---
 
-## 🔧 Speed Test Principle and Traffic Calculation
+## How speed and traffic are calculated
 
 > [!IMPORTANT]
-> **Core principle**: Speed tests use “timed download”. During the configured timeout, the system downloads as much data as possible, then calculates speed from actual downloaded bytes and elapsed time.
+> Speed tests use a timed download. During the configured timeout, the system downloads as much data as it can, then divides the downloaded bytes by the elapsed time.
 
-**Speed formula**:
+Speed formula:
 
 ```text
 Speed (MB/s) = actual downloaded bytes ÷ 1024 ÷ 1024 ÷ actual elapsed time, seconds
@@ -131,7 +131,7 @@ Speed (MB/s) = actual downloaded bytes ÷ 1024 ÷ 1024 ÷ actual elapsed time, s
 
 ---
 
-## ⚙️ Parameter Recommendations
+## Suggested parameters
 
 | Parameter | Description | Recommended value |
 |:---|:---|:---|
@@ -144,7 +144,7 @@ Speed (MB/s) = actual downloaded bytes ÷ 1024 ÷ 1024 ÷ actual elapsed time, s
 > [!TIP]
 > **Speed test file size recommendation**: If timeout is 5 seconds and the expected fastest node is 20 MB/s, the test file should be at least 100MB. Recommended Cloudflare speed test URL: `https://speed.cloudflare.com/__down?bytes=100000000`, 100MB.
 >
-> ⚠️ **Note**: Larger files and longer timeouts may consume more traffic.
+> Larger files and longer timeouts consume more traffic.
 
 > [!WARNING]
 > **Traffic consumption warning**: Each speed test consumes real bandwidth. 100 nodes × 5MB test file = up to 500MB traffic. Slow nodes consume less, but fast nodes may download the full file.

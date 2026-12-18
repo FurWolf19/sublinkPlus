@@ -4,7 +4,7 @@ English | [简体中文](subscription-share.zh-CN.md)
 
 # Subscription Share Management
 
-The new subscription share management feature replaces the old single Token mode with safer and more flexible share link management.
+Each subscription can create several share links. A link has its own token, expiration policy, access statistics, and device limit.
 
 ---
 
@@ -18,15 +18,15 @@ The new subscription share management feature replaces the old single Token mode
 | **Independent statistics** | Each share link records its own access count and IP logs |
 | **Enable/disable** | Enable or disable a single share link at any time without deleting it |
 | **Token refresh** | Refresh Token with one click. Old links become invalid immediately |
-| **QR code generation** | Generate a QR code for each share link for easy mobile import |
+| **QR code generation** | Generate a QR code for each share link so a mobile client can import it |
 
 Use **Copy** next to a client URL or in its QR code dialog. If the browser does not allow automatic copying, select the displayed URL and copy it manually. This can depend on browser support when accessing the Web UI over a NAS's HTTP address.
 
-Clash and Mihomo subscriptions keep template comments, key order and non-empty inline lists. Empty lists use block style when populated with nodes. Node names show printable characters such as 🇯🇵 and 🚀 directly. Non-printable Unicode tag characters remain escaped. YAML encoding may normalize spacing, blank lines and line endings. Output scripts and Sub-Store receive the original encoded text. Printable Unicode escapes are restored only in the final native Clash/Mihomo response.
+Clash and Mihomo subscriptions keep template comments, key order and non-empty inline lists. Empty lists use block style when populated with nodes. Node names keep printable Unicode characters, including flag emoji, as they are. Non-printable Unicode tag characters remain escaped. YAML encoding may normalize spacing, blank lines and line endings. Output scripts and Sub-Store receive the original encoded text. Printable Unicode escapes are restored only in the final native Clash/Mihomo response.
 
 ---
 
-## ⏰ Expiration Policies
+## Expiration policies
 
 | Policy | Description |
 |:---|:---|
@@ -36,7 +36,7 @@ Clash and Mihomo subscriptions keep template comments, key order and non-empty i
 
 ---
 
-## 📋 Use Cases
+## Use cases
 
 ```text
 Case 1: Per user management

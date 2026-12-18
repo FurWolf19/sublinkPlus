@@ -18,7 +18,7 @@
 
 ---
 
-## 📦 Docker Compose 运行（推荐）
+## Docker Compose 运行（推荐）
 
 > [!TIP]
 > **推荐使用 Docker Compose 部署**，便于管理配置、升级和维护。
@@ -85,7 +85,7 @@ docker compose up -d
 
 ---
 
-## 🐳 Docker 运行
+## Docker 运行
 
 <details>
 <summary><b>稳定版</b></summary>
@@ -131,7 +131,7 @@ docker run --name sublinkpro -p 8000:8000 \
 
 ---
 
-## 📝 一键安装/更新脚本
+## 一键安装/更新脚本
 
 在支持的 Linux 系统上以 root 身份运行。默认安装最新稳定版。
 
@@ -155,7 +155,7 @@ sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/
 
 ---
 
-## 🗑️ 一键卸载脚本
+## 一键卸载脚本
 
 ```bash
 sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/heads/sublink-plus/uninstall.sh)"
@@ -166,9 +166,9 @@ sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/
 
 ---
 
-## 🔄 项目更新
+## 项目更新
 
-### 📝 一键脚本更新
+### 一键脚本更新
 
 再次运行安装命令即可更新。更新到预发布时，每次都要带上 `--preview`。不带参数时，脚本选择稳定版。
 
@@ -176,7 +176,7 @@ sh -c "$(wget -qO- https://raw.githubusercontent.com/FurWolf19/sublinkPlus/refs/
 - **更新程序**：保留所有数据，仅更新程序文件
 - **重新安装**：可选择是否保留数据
 
-### 📦 Docker Compose 手动更新
+### Docker Compose 手动更新
 
 使用固定时间标签或稳定版版本标签时，先将 `image:` 改为发布说明列出的新标签，再执行以下命令。使用 `:latest`、`:preview` 或 `:dev` 滚动标签时，直接使用现有 Compose 文件执行即可。
 
@@ -194,7 +194,7 @@ docker compose up -d
 docker image prune -f
 ```
 
-### 🐳 Docker 手动更新
+### Docker 手动更新
 
 以下示例沿用滚动稳定版镜像。其他渠道在拉取和启动时都填写所选镜像。
 
@@ -226,4 +226,4 @@ docker image prune -f
 
 ## 已使用 Watchtower 的部署
 
-Watchtower 上游项目已归档。新部署请按上文的 [Docker Compose 更新步骤](#-docker-compose-手动更新)操作。已有 Watchtower 部署可先核对当前更新配置，再切换更新方式。[Watchtower 仓库](https://github.com/containrrr/watchtower)
+Watchtower 上游项目已归档。新部署请按上文的 [Docker Compose 更新步骤](#docker-compose-手动更新)操作。已有 Watchtower 部署可先核对当前更新配置，再切换更新方式。[Watchtower 仓库](https://github.com/containrrr/watchtower)

@@ -4,43 +4,43 @@ English | [简体中文](tags.zh-CN.md)
 
 # Smart Tag System
 
-SublinkPlus's automatic tag system is one of its most powerful features. It upgrades node management from “manual editing” to “rule driven”.
+Tag rules attach tags to nodes from conditions such as latency, speed, country, and IP quality. Subscriptions then filter on those tags instead of listing nodes by hand.
 
 ---
 
-## 💡 Core Benefits
+## What tags do
 
 | Benefit | Description |
 |:---|:---|
-| **🚫 No code filtering** | After tag rules apply tags to nodes, subscriptions can use tags for complex filtering with **no code or scripts required** |
-| **🔄 Dynamic automation** | Tags update automatically with node state, for example high latency nodes are removed from a “low latency” tag after tests |
-| **📊 Multi dimensional classification** | Combine conditions such as latency, speed, country, protocol, source, node name, and IP quality |
-| **🎛️ Flexible operators** | Supports equals, contains, greater than, less than, regex match, and more |
-| **♻️ Mutually exclusive groups** | Tags in the same exclusive group replace each other automatically, keeping node classification unique and clear |
+| Filter without code | After tag rules apply tags to nodes, subscriptions filter on those tags without scripts |
+| Automatic updates | Tags follow node state. After a test, a high-latency node leaves the “low latency” tag |
+| Multiple condition fields | Combine latency, speed, country, protocol, source, node name, and IP quality |
+| Operators | Equals, contains, greater than, less than, regex match, and more |
+| Exclusive groups | Tags in the same exclusive group replace each other, so a node keeps one tag from that group |
 
 ---
 
-## 📋 Example Use Cases
+## Example use cases
 
 ```text
 Case 1: Grade by latency
-├── Rule: latency < 100ms -> tag “⚡Fastest”
-├── Rule: latency 100-300ms -> tag “✅Normal”
-└── Rule: latency > 300ms -> tag “🐌Slow”
+├── Rule: latency < 100ms -> tag “Fastest”
+├── Rule: latency 100-300ms -> tag “Normal”
+└── Rule: latency > 300ms -> tag “Slow”
 
 Case 2: Classify by region
-├── Rule: country = Hong Kong -> tag “🇭🇰Hong Kong”
-├── Rule: country = Japan -> tag “🇯🇵Japan”
-└── Rule: country = United States -> tag “🇺🇸United States”
+├── Rule: country = Hong Kong -> tag “Hong Kong”
+├── Rule: country = Japan -> tag “Japan”
+└── Rule: country = United States -> tag “United States”
 
 Case 3: Layer by IP quality
-├── Rule: residential attribute = residential IP -> tag “🏠Residential”
-├── Rule: IP type = native IP -> tag “🌐Native”
-└── Rule: fraud score <= 30 -> tag “✅Low risk”
+├── Rule: residential attribute = residential IP -> tag “Residential”
+├── Rule: IP type = native IP -> tag “Native”
+└── Rule: fraud score <= 30 -> tag “Low risk”
 
 Case 4: Subscription filtering, no code
-├── Subscription A: tag allowlist = “⚡Fastest” “🇭🇰Hong Kong” -> only fast Hong Kong nodes
-└── Subscription B: tag blocklist = “🐌Slow” -> exclude all slow nodes
+├── Subscription A: tag allowlist = “Fastest” “Hong Kong” -> only fast Hong Kong nodes
+└── Subscription B: tag blocklist = “Slow” -> exclude slow nodes
 ```
 
 ---
@@ -48,7 +48,7 @@ Case 4: Subscription filtering, no code
 ## Mutually Exclusive Tag Groups
 
 > [!TIP]
-> **Use case**: Create “Excellent”, “Good”, and “Poor” tags in the same group “Speed rating”. After speed tests, a node keeps only the latest rating, preventing tag buildup.
+> Create “Excellent”, “Good”, and “Poor” tags in the same group “Speed rating”. After speed tests, a node keeps only the latest rating.
 
 Exclusive groups ensure that only one tag from the same group remains on a node. When a new tag matches, old tags in the same group are removed automatically.
 

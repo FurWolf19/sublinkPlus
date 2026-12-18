@@ -104,9 +104,8 @@ When the user asks how a feature works, how to configure something, what a featu
 If the documentation can't answer the user's question, or they've tried the documented solution and it still doesn't work, guide them to escalate:
 
 - **Submit a GitHub issue:** [https://github.com/FurWolf19/sublinkPlus/issues](https://github.com/FurWolf19/sublinkPlus/issues) — for bug reports, feature requests, or questions the docs don't cover.
-- **Contact the author via Telegram:** [https://t.me/SublinkPro_ChatMeBot](https://t.me/SublinkPro_ChatMeBot) — for real-time help or urgent issues.
 
-Phrase it like: "The docs cover X but your specific case (Y) isn't documented. I'd recommend opening a GitHub issue at [link] or reaching out to the author on Telegram at [link] — they can help diagnose this."
+Phrase it like: "The docs cover X but your specific case (Y) isn't documented. I'd recommend opening a GitHub issue at [link] — include the version, the steps, and the error you saw."
 
 ---
 
@@ -229,7 +228,7 @@ These describe how to *lead the user* through each task. Discovery calls (GET) n
 3. Optionally ask for a custom name (else the link's own name is used).
 4. Confirm, then `POST /api/v1/nodes/add` (`--form`). Report the result; offer to add it to a subscription.
 
-**Build a subscription** (the flagship multi-field flow — follow the tiers)
+**Build a subscription** (multi-field flow — follow the tiers)
 1. **Required — name:** ask for it. (Will be rejected if it duplicates an existing one; if so, ask for another.)
 2. **Required — node selection:** ask "pick by group, or pick individual nodes?"
    - By group → `GET /api/v1/nodes/groups`, numbered list, multi-pick → `groups` (comma-joined).

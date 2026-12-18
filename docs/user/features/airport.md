@@ -4,20 +4,20 @@ English | [简体中文](airport.zh-CN.md)
 
 # Airport Subscription Management
 
-SublinkPlus provides complete airport subscription management. It can convert subscriptions into nodes, and also monitor and manage airport services in detail.
+SublinkPlus imports airport subscriptions, converts them into nodes, and tracks their traffic usage. Airports can be refreshed on a schedule and checked after each update.
 
 ---
 
-## 💡 Core Features
+## Core features
 
 | Feature | Description |
 |:---|:---|
-| **📥 Multi format import** | Automatically parses Clash/mihomo and proxy-link subscriptions, including official Mieru and Sudoku share links |
-| **⏱️ Smart scheduled updates** | Built in Crontab level scheduler, with interval or Cron expression updates, keeping nodes fresh |
-| **📊 Traffic usage monitoring** | Parses the `Subscription-Userinfo` response header and shows **used upload**, **used download**, **total traffic**, and **expiration time** |
-| **🚀 Update now** | One click “fetch now” plus real time callbacks, so latest traffic data and node lists appear without refreshing the page |
-| **⚡ Post update check** | Airports can bind node check profiles. After a subscription update succeeds, the airport's nodes can be checked immediately |
-| **🤖 Bot integration** | Telegram Bot can query remaining traffic, expiration time, and trigger update tasks remotely |
+| Multi-format import | Automatically parses Clash/mihomo and proxy-link subscriptions, including official Mieru and Sudoku share links |
+| Scheduled updates | Built-in Crontab level scheduler. Update on a fixed interval or a Cron expression |
+| Traffic usage monitoring | Parses the `Subscription-Userinfo` response header and shows used upload, used download, total traffic, and expiration time |
+| Update now | Fetch immediately. Progress callbacks update traffic data and the node list without a page refresh |
+| Post-update check | Airports can bind node check profiles. After a subscription update succeeds, the airport's nodes can be checked immediately |
+| Telegram bot | Query remaining traffic and expiration time, and trigger update tasks remotely |
 
 ### Clash / mihomo boolean compatibility
 
@@ -78,15 +78,15 @@ Airport subscriptions accept `type: sudoku` entries in Clash/mihomo YAML and off
 
 ---
 
-## 📱 UI Display
+## Subscription list
 
-The subscription list clearly shows the state of each airport, including:
+For each airport, the subscription list shows:
 
 - Last update time
 - Next scheduled update time
-- Visual traffic progress bar
+- A traffic progress bar
 
-This gives a direct overview of airport usage.
+These values cover the current nodes of that airport.
 
 ---
 

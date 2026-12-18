@@ -4,48 +4,48 @@ English | [简体中文](chain-proxy.zh-CN.md)
 
 # Chain Proxy
 
-This is one of SublinkPlus's **featured capabilities**. With proxy chaining, you can build traffic forwarding paths from an “entry proxy” to a “landing proxy”.
+With proxy chaining, traffic goes through an entry proxy and then a landing proxy before it reaches the target.
 
 ---
 
-## 🔌 What Is Chain Proxy?
+## How it works
 
-In simple terms, your traffic first goes through “entry node A”, then forwards to “landing node B”, and finally reaches the target website.
+Traffic goes through entry node A, forwards to landing node B, then reaches the target website.
 
-**Traffic path**: `Client -> entry node A -> landing node B -> target website`
+Traffic path: `Client -> entry node A -> landing node B -> target website`
 
 ---
 
-## 🛠️ Core Benefits and Scenarios
+## When to use it
 
 | Scenario | Solution | Benefit |
 |:---|:---|:---|
-| **Rescue blocked nodes** | Your landing VPS IP is blocked and cannot connect directly | Use an airport node as the entry relay to restore VPS connectivity |
-| **Clean up IP reputation** | Airport nodes are fast but have dirty IPs, such as frequent Google CAPTCHA | Use an airport node as entry -> niche VPS with clean IP as landing, keeping both speed and cleaner reputation |
-| **Improve network path** | Direct route to landing node is poor, such as non CN2 routes | Use CN2 or dedicated route nodes as entry to reduce latency and packet loss |
+| Rescue blocked nodes | Your landing VPS IP is blocked and cannot connect directly | Use an airport node as the entry relay to restore VPS connectivity |
+| Clean up IP reputation | Airport nodes are fast but have dirty IPs, such as frequent Google CAPTCHA | Use an airport node as entry and a VPS with a clean IP as landing |
+| Improve network path | Direct route to landing node is poor, such as non CN2 routes | Use CN2 or dedicated route nodes as entry to reduce latency and packet loss |
 
 ---
 
-## ⚙️ Powerful Configuration
+## Configuration
 
-SublinkPlus provides highly flexible chain proxy configuration.
+Chain proxy is configured per subscription. The entry is a node or a policy group; landing nodes are filtered by condition.
 
-### 1. Native Clash Dialer-Proxy support
+### 1. Clash dialer-proxy
 
-The generated Clash config automatically includes the `dialer-proxy` field, using the client core for traffic forwarding with **no performance loss** and no extra server side relay program.
+The generated Clash config includes the `dialer-proxy` field. The client core forwards the traffic, so no relay program is needed on the server.
 
-### 2. Visual configuration flow
+### 2. Visual chain display
 
-Flowchart based and intuitive UI design lets you clearly see each chain.
+The subscription page renders each rule as a flow, so the entry and landing selection stay readable.
 
-### 3. Flexible entry selection
+### 3. Entry selection
 
 - **Specific node**: choose one exact node as the entry, such as "Hong Kong Dedicated 01".
 - **Dynamic policy group**: choose a policy group, such as "Auto Select" or "Load Balance", as the entry for dynamic high availability.
 
-### 4. Conditional node selection
+### 4. Landing node conditions
 
-Both **intermediate nodes** and **target nodes** support dynamic condition based filtering. This is useful when entry quality and landing quality need separate control.
+Intermediate nodes and target nodes are filtered independently, so entry quality and landing quality can be controlled separately.
 
 | Condition type | Supported fields |
 |:---|:---|
@@ -60,10 +60,10 @@ Both **intermediate nodes** and **target nodes** support dynamic condition based
 
 ---
 
-## 💡 Usage Tip
+## Usage tip
 
 > [!TIP]
-> **Tip**: Chain proxy is mainly for **subscription conversion**. You can configure rules so all nodes in a subscription connect through another “front proxy”, instantly turning a normal subscription into a relayed subscription.
+> Chain proxy applies during subscription generation. A rule can route every node in a subscription through another proxy, which turns a direct subscription into a relayed one.
 
 ---
 
@@ -76,7 +76,7 @@ Both **intermediate nodes** and **target nodes** support dynamic condition based
 5. Save. The subscription link will include chain proxy config automatically.
 
 > [!NOTE]
-> Chain proxy rules are **saved per subscription and applied during subscription generation**. They are not global runtime proxy rules. Template proxy groups come from the Clash template associated with the subscription. Final generated nodes implement the chain through Clash `dialer-proxy`.
+> Chain proxy rules are saved per subscription and applied during subscription generation. They are not global runtime proxy rules. Template proxy groups come from the Clash template associated with the subscription. Final generated nodes implement the chain through Clash `dialer-proxy`.
 
 ### Common examples
 
