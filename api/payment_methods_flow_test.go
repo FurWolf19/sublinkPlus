@@ -1,13 +1,16 @@
 package api
 
 import (
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"sublink/database"
 	"sublink/models"
 
 	"github.com/gin-gonic/gin"
@@ -33,6 +36,65 @@ func payStartRequestWithMethod(t *testing.T, token, method string) *httptest.Res
 	ginContext.Request = request
 	PayStart(ginContext)
 	return recorder
+}
+
+var (
+	checkoutFormPattern      = regexp.MustCompile(`(?s)<form\b([^>]*)>(.*?)</form>`)
+	checkoutInputPattern     = regexp.MustCompile(`(?s)<input\b([^>]*)>`)
+	checkoutAttributePattern = regexp.MustCompile(`([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*"([^"]*)"`)
+)
+
+type checkoutForm struct {
+	attrs  map[string]string
+	inner  string
+	inputs []map[string]string
+}
+
+func parseCheckoutAttributes(raw string) map[string]string {
+	attrs := make(map[string]string)
+	for _, match := range checkoutAttributePattern.FindAllStringSubmatch(raw, -1) {
+		attrs[match[1]] = html.UnescapeString(match[2])
+	}
+	return attrs
+}
+
+func parseCheckoutForm(t *testing.T, body string) checkoutForm {
+	t.Helper()
+
+	forms := checkoutFormPattern.FindAllStringSubmatch(body, -1)
+	if len(forms) != 1 {
+		t.Fatalf("checkout forms=%d, want 1: %q", len(forms), body)
+	}
+	form := checkoutForm{
+		attrs: parseCheckoutAttributes(forms[0][1]),
+		inner: forms[0][2],
+	}
+	for _, match := range checkoutInputPattern.FindAllStringSubmatch(form.inner, -1) {
+		form.inputs = append(form.inputs, parseCheckoutAttributes(match[1]))
+	}
+	return form
+}
+
+func checkoutSubmissionFields(form checkoutForm, selectedRadio string) url.Values {
+	values := url.Values{}
+	for _, input := range form.inputs {
+		name := input["name"]
+		if name == "" {
+			continue
+		}
+		switch input["type"] {
+		case "submit", "button", "reset", "image":
+			continue
+		case "radio":
+			if selectedRadio != "" && input["value"] == selectedRadio {
+				values.Add(name, input["value"])
+			}
+			continue
+		default:
+			values.Add(name, input["value"])
+		}
+	}
+	return values
 }
 
 // configureTwoMethods 配置 alipay + wxpay 两种方式，并返回商户密钥用于验签。
@@ -75,6 +137,18 @@ func TestPayPageShowsMethodChoices(t *testing.T) {
 	if count := countGateOrders(t, share.ID); count != 0 {
 		t.Fatalf("GET payment page created %d order(s), want 0", count)
 	}
+
+	form := parseCheckoutForm(t, body)
+	if quote := `type="radio"`; strings.Count(form.inner, quote) != 2 {
+		t.Fatalf("radios inside form=%d, want 2: %q", strings.Count(form.inner, quote), body)
+	}
+	if outside := strings.Replace(body, form.inner, "", 1); strings.Contains(outside, "payment_method") {
+		t.Fatalf("payment_method control sits outside form: %q", body)
+	}
+	fields := checkoutSubmissionFields(form, "wxpay")
+	if fields.Get("token") != share.Token || fields.Get("payment_method") != "wxpay" {
+		t.Fatalf("form submission fields=%v, want token + payment_method=wxpay", fields)
+	}
 }
 
 func TestPayPageSingleMethodAndLegacyFallback(t *testing.T) {
@@ -96,6 +170,11 @@ func TestPayPageSingleMethodAndLegacyFallback(t *testing.T) {
 		if !strings.Contains(body, "微信支付") {
 			t.Fatalf("single method label missing: %q", body)
 		}
+		form := parseCheckoutForm(t, body)
+		fields := checkoutSubmissionFields(form, "")
+		if fields.Get("token") != share.Token || fields.Get("payment_method") != "wxpay" {
+			t.Fatalf("single method form fields=%v, want token + payment_method=wxpay", fields)
+		}
 	})
 
 	t.Run("legacy payment type becomes one option", func(t *testing.T) {
@@ -110,6 +189,11 @@ func TestPayPageSingleMethodAndLegacyFallback(t *testing.T) {
 		if strings.Contains(body, `type="radio"`) {
 			t.Fatalf("legacy fallback rendered as radio: %q", body)
 		}
+		form := parseCheckoutForm(t, body)
+		fields := checkoutSubmissionFields(form, "")
+		if fields.Get("token") != share.Token || fields.Get("payment_method") != "alipay" {
+			t.Fatalf("legacy fallback form fields=%v, want token + payment_method=alipay", fields)
+		}
 	})
 
 	t.Run("nothing configured keeps gateway decision", func(t *testing.T) {
@@ -123,6 +207,11 @@ func TestPayPageSingleMethodAndLegacyFallback(t *testing.T) {
 		}
 		if !strings.Contains(body, "前往支付") {
 			t.Fatalf("gateway decision button missing: %q", body)
+		}
+		form := parseCheckoutForm(t, body)
+		fields := checkoutSubmissionFields(form, "")
+		if fields.Get("token") != share.Token || fields.Has("payment_method") {
+			t.Fatalf("gateway decision form fields=%v, want token only", fields)
 		}
 	})
 }
@@ -465,5 +554,107 @@ func TestPayPageToleratesCorruptStoredMethods(t *testing.T) {
 	}
 	if !strings.Contains(body, "前往支付") {
 		t.Fatalf("payment page missing submit button: %q", body)
+	}
+}
+
+func TestPayStartRejectsInvalidLegacyPaymentTypeWithActionableError(t *testing.T) {
+	setupPayFlowTest(t)
+	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "ali pay")
+
+	share := newPaidGateShare(t, "method-start-invalid-legacy", 500, 24*60*60, nil)
+	page := gateRequest(t, http.MethodGet, "/c/?token="+share.Token, gateBrowserUA)
+	if page.Code != http.StatusForbidden {
+		t.Fatalf("GET payment page status=%d body=%s", page.Code, page.Body.String())
+	}
+	if body := page.Body.String(); strings.Contains(body, `name="payment_method"`) || strings.Contains(body, "ali pay") {
+		t.Fatalf("invalid legacy payment type was rendered: %q", body)
+	}
+
+	for _, selected := range []string{"", "ali pay"} {
+		name := "without selection"
+		if selected != "" {
+			name = "with forged selection"
+		}
+		t.Run(name, func(t *testing.T) {
+			recorder := payStartRequestWithMethod(t, share.Token, selected)
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("status=%d body=%s, want 400", recorder.Code, recorder.Body.String())
+			}
+			body := recorder.Body.String()
+			if strings.Contains(body, `action="https://pay.example.com`) {
+				t.Fatalf("invalid legacy config still produced a gateway form: %q", body)
+			}
+			if strings.Contains(body, "ali pay") {
+				t.Fatalf("invalid legacy value leaked into error page: %q", body)
+			}
+			for _, want := range []string{"支付方式", "管理员"} {
+				if !strings.Contains(body, want) {
+					t.Fatalf("error page missing actionable text %q: %q", want, body)
+				}
+			}
+			if count := countGateOrders(t, share.ID); count != 0 {
+				t.Fatalf("invalid legacy config created %d order(s), want 0", count)
+			}
+		})
+	}
+
+	order, returnToken, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
+	if err != nil {
+		t.Fatalf("create legacy order: %v", err)
+	}
+	recorder := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", payStartParams(order, returnToken))
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("legacy route status=%d body=%s, want 400", recorder.Code, recorder.Body.String())
+	}
+	if body := recorder.Body.String(); strings.Contains(body, `action="https://pay.example.com`) || strings.Contains(body, "ali pay") {
+		t.Fatalf("legacy route signed invalid legacy type: %q", body)
+	}
+	reloaded, err := models.GetSubscriptionOrderByID(order.ID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if reloaded.Status != models.OrderStatusPending || reloaded.PaymentType != "" {
+		t.Fatalf("legacy route changed order: status=%q payment_type=%q", reloaded.Status, reloaded.PaymentType)
+	}
+}
+
+func TestPayStartRejectsInvalidStoredOrderPaymentTypeBeforeSigning(t *testing.T) {
+	setupPayFlowTest(t)
+	configurePaymentTestSettings(t, "https://pay.example.com", "https://sub.example.com", "")
+
+	share := newPaidGateShare(t, "method-start-invalid-stored", 500, 24*60*60, nil)
+	order, returnToken, err := models.CreateSubscriptionOrder(share, models.OrderSourcePublic, 0)
+	if err != nil {
+		t.Fatalf("create order: %v", err)
+	}
+	if err := database.DB.Model(&models.SubscriptionOrder{}).
+		Where("id = ?", order.ID).
+		Update("payment_type", "bad type").Error; err != nil {
+		t.Fatalf("corrupt stored payment_type: %v", err)
+	}
+
+	recorder := payStartRequestWithMethod(t, share.Token, "")
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("status=%d body=%s, want 400", recorder.Code, recorder.Body.String())
+	}
+	body := recorder.Body.String()
+	if strings.Contains(body, `action="https://pay.example.com`) {
+		t.Fatalf("invalid stored payment_type was signed into gateway form: %q", body)
+	}
+	if strings.Contains(body, "bad type") {
+		t.Fatalf("invalid stored payment_type leaked into error page: %q", body)
+	}
+	for _, want := range []string{"支付方式", "管理员"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("error page missing actionable text %q: %q", want, body)
+		}
+	}
+
+	legacy := performPaymentRouteRequest(t, PayStart, http.MethodPost, "/pay/start", payStartParams(order, returnToken))
+	if legacy.Code != http.StatusBadRequest {
+		t.Fatalf("legacy route status=%d body=%s, want 400", legacy.Code, legacy.Body.String())
+	}
+	if strings.Contains(legacy.Body.String(), `action="https://pay.example.com`) {
+		t.Fatalf("legacy route signed invalid stored payment_type: %q", legacy.Body.String())
 	}
 }

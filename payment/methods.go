@@ -106,19 +106,35 @@ func SerializeMethods(methods []Method) (string, error) {
 	return string(raw), nil
 }
 
+// ValidateMethodType 校验渠道代码是否满足签名字段约束；空串合法，表示交给网关决定。
+func ValidateMethodType(paymentType string) error {
+	trimmed := strings.TrimSpace(paymentType)
+	if trimmed == "" {
+		return nil
+	}
+	if !paymentMethodTypePattern.MatchString(trimmed) {
+		return fmt.Errorf("%w: type 只能包含 1-%d 位字母、数字、下划线或连字符", ErrPaymentMethodInvalid, MaxMethodTypeLength)
+	}
+	return nil
+}
+
 // ResolveMethods 计算付款页与建单使用的有效方式：配置列表优先；
-// 列表为空且旧单值非空时，把旧单值视为唯一一项（旧配置没有显示名，用 type 原文）；
-// 两者都空时返回 nil，交给网关决定。
-func ResolveMethods(configured []Method, legacyType string) []Method {
+// 列表为空且旧单值非空时，校验旧单值后视为唯一一项（旧配置没有显示名，用 type 原文）；
+// 两者都空时返回 nil，交给网关决定。旧单值格式非法时返回 ErrPaymentMethodInvalid，
+// 避免未经校验的值进入签名表单。
+func ResolveMethods(configured []Method, legacyType string) ([]Method, error) {
 	if len(configured) > 0 {
 		resolved := make([]Method, len(configured))
 		copy(resolved, configured)
-		return resolved
+		return resolved, nil
 	}
 
 	legacy := strings.TrimSpace(legacyType)
 	if legacy == "" {
-		return nil
+		return nil, nil
 	}
-	return []Method{{Type: legacy, Label: legacy}}
+	if !paymentMethodTypePattern.MatchString(legacy) {
+		return nil, fmt.Errorf("%w: 旧配置 payment_type 格式不正确（仅允许 1-%d 位字母、数字、下划线或连字符）", ErrPaymentMethodInvalid, MaxMethodTypeLength)
+	}
+	return []Method{{Type: legacy, Label: legacy}}, nil
 }

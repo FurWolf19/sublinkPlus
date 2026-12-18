@@ -1,6 +1,9 @@
 package payment
 
 import (
+	"html"
+	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -110,5 +113,162 @@ func TestPayPageMethodTypesStayInFormValues(t *testing.T) {
 	}
 	if !strings.Contains(body, `name="token" value="share-token"`) {
 		t.Fatalf("share token field missing: %q", body)
+	}
+}
+
+var (
+	formElementPattern     = regexp.MustCompile(`(?s)<form\b([^>]*)>(.*?)</form>`)
+	inputElementPattern    = regexp.MustCompile(`(?s)<input\b([^>]*)>`)
+	fieldsetElementPattern = regexp.MustCompile(`(?s)<fieldset\b[^>]*>.*?</fieldset>`)
+	inputAttributePattern  = regexp.MustCompile(`([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*"([^"]*)")?`)
+)
+
+type parsedPayForm struct {
+	attrs  map[string]string
+	inner  string
+	inputs []map[string]string
+}
+
+func parseHTMLAttributes(raw string) map[string]string {
+	attrs := make(map[string]string)
+	for _, match := range inputAttributePattern.FindAllStringSubmatch(raw, -1) {
+		attrs[match[1]] = html.UnescapeString(match[2])
+	}
+	return attrs
+}
+
+func parseSubmittedPayForm(t *testing.T, body string) parsedPayForm {
+	t.Helper()
+
+	forms := formElementPattern.FindAllStringSubmatch(body, -1)
+	if len(forms) != 1 {
+		t.Fatalf("forms=%d, want 1: %q", len(forms), body)
+	}
+	form := parsedPayForm{
+		attrs: parseHTMLAttributes(forms[0][1]),
+		inner: forms[0][2],
+	}
+	for _, match := range inputElementPattern.FindAllStringSubmatch(form.inner, -1) {
+		form.inputs = append(form.inputs, parseHTMLAttributes(match[1]))
+	}
+	return form
+}
+
+// browserFormFields 只取实际会随表单提交的字段：radio 仅在选中时提交。
+func browserFormFields(form parsedPayForm, selectedRadio string) url.Values {
+	values := url.Values{}
+	for _, input := range form.inputs {
+		name := input["name"]
+		if name == "" {
+			continue
+		}
+		switch input["type"] {
+		case "submit", "button", "reset", "image":
+			continue
+		case "radio":
+			if selectedRadio != "" && input["value"] == selectedRadio {
+				values.Add(name, input["value"])
+			}
+			continue
+		default:
+			values.Add(name, input["value"])
+		}
+	}
+	return values
+}
+
+func TestPayPageMethodControlsInsideSubmittedForm(t *testing.T) {
+	cases := []struct {
+		name         string
+		methods      []Method
+		selectRadio  string
+		wantMethod   string
+		wantRadios   int
+		wantFieldSet bool
+	}{
+		{
+			name: "multiple methods post selected radio",
+			methods: []Method{
+				{Type: "alipay", Label: "支付宝"},
+				{Type: "wxpay", Label: "微信支付"},
+			},
+			selectRadio:  "wxpay",
+			wantMethod:   "wxpay",
+			wantRadios:   2,
+			wantFieldSet: true,
+		},
+		{
+			name:         "single method posts hidden field",
+			methods:      []Method{{Type: "wxpay", Label: "微信支付"}},
+			wantMethod:   "wxpay",
+			wantRadios:   0,
+			wantFieldSet: true,
+		},
+		{
+			name:         "no methods keeps token-only form",
+			methods:      nil,
+			wantMethod:   "",
+			wantRadios:   0,
+			wantFieldSet: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := renderPayPage(t, tc.methods)
+			form := parseSubmittedPayForm(t, body)
+			if form.attrs["method"] != "post" {
+				t.Fatalf("form method=%q: %q", form.attrs["method"], body)
+			}
+			if form.attrs["action"] != "/pay/start" {
+				t.Fatalf("form action=%q: %q", form.attrs["action"], body)
+			}
+
+			radioCount := 0
+			for _, input := range form.inputs {
+				if input["type"] == "radio" && input["name"] == "payment_method" {
+					radioCount++
+					if _, ok := input["required"]; !ok {
+						t.Fatalf("radio missing required inside form: %q", body)
+					}
+				}
+			}
+			if radioCount != tc.wantRadios {
+				t.Fatalf("radios inside form=%d, want %d: %q", radioCount, tc.wantRadios, body)
+			}
+
+			fieldsets := fieldsetElementPattern.FindAllString(body, -1)
+			if tc.wantFieldSet {
+				if len(fieldsets) != 1 || !strings.Contains(form.inner, fieldsets[0]) {
+					t.Fatalf("payment method fieldset is not inside submitted form: %q", body)
+				}
+			} else if len(fieldsets) != 0 {
+				t.Fatalf("unexpected method fieldset: %q", body)
+			}
+
+			// 表单外的 payment_method 不会随提交发送，必须不存在。
+			if outside := strings.Replace(body, form.inner, "", 1); strings.Contains(outside, "payment_method") {
+				t.Fatalf("payment_method control sits outside the form: %q", body)
+			}
+
+			values := browserFormFields(form, tc.selectRadio)
+			if values.Get("token") != "share-token" {
+				t.Fatalf("submitted token=%q, fields=%v", values.Get("token"), values)
+			}
+			if values.Get("payment_method") != tc.wantMethod {
+				t.Fatalf("submitted payment_method=%q, want %q, fields=%v, body=%q",
+					values.Get("payment_method"), tc.wantMethod, values, body)
+			}
+			if tc.wantMethod == "" && len(values) != 1 {
+				t.Fatalf("token-only form submitted extra fields: %v", values)
+			}
+
+			if tc.wantRadios > 0 {
+				unselected := browserFormFields(form, "")
+				if unselected.Get("payment_method") != "" {
+					t.Fatalf("unselected radio group submits payment_method: %v", unselected)
+				}
+			}
+		})
 	}
 }

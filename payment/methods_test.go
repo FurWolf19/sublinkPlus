@@ -167,29 +167,67 @@ func TestSerializeMethodsRoundTrip(t *testing.T) {
 
 func TestResolveMethodsPrefersListAndFallsBackToLegacy(t *testing.T) {
 	t.Run("list wins over legacy", func(t *testing.T) {
-		got := ResolveMethods([]Method{{Type: "wxpay", Label: "微信支付"}}, "alipay")
+		got, err := ResolveMethods([]Method{{Type: "wxpay", Label: "微信支付"}}, "alipay")
+		if err != nil {
+			t.Fatalf("ResolveMethods: %v", err)
+		}
 		if len(got) != 1 || got[0].Type != "wxpay" {
 			t.Fatalf("got %+v, want wxpay only", got)
 		}
 	})
 
 	t.Run("legacy becomes a single option", func(t *testing.T) {
-		got := ResolveMethods(nil, " alipay ")
+		got, err := ResolveMethods(nil, " alipay ")
+		if err != nil {
+			t.Fatalf("ResolveMethods: %v", err)
+		}
 		if len(got) != 1 || got[0].Type != "alipay" || got[0].Label != "alipay" {
 			t.Fatalf("got %+v, want single alipay option", got)
 		}
 	})
 
 	t.Run("nothing configured", func(t *testing.T) {
-		if got := ResolveMethods(nil, ""); len(got) != 0 {
+		got, err := ResolveMethods(nil, "")
+		if err != nil {
+			t.Fatalf("ResolveMethods: %v", err)
+		}
+		if len(got) != 0 {
 			t.Fatalf("got %+v, want empty", got)
+		}
+	})
+
+	t.Run("invalid legacy is rejected", func(t *testing.T) {
+		for _, legacy := range []string{"ali pay", "ali<script>", "支付宝", strings.Repeat("a", MaxMethodTypeLength+1)} {
+			got, err := ResolveMethods(nil, legacy)
+			if !errors.Is(err, ErrPaymentMethodInvalid) {
+				t.Fatalf("legacy %q err=%v, want ErrPaymentMethodInvalid", legacy, err)
+			}
+			if len(got) != 0 {
+				t.Fatalf("legacy %q resolved to %+v, want empty", legacy, got)
+			}
 		}
 	})
 }
 
+func TestValidateMethodType(t *testing.T) {
+	for _, valid := range []string{"", "alipay", "wx_pay", "method-1", strings.Repeat("a", MaxMethodTypeLength)} {
+		if err := ValidateMethodType(valid); err != nil {
+			t.Fatalf("ValidateMethodType(%q): %v", valid, err)
+		}
+	}
+	for _, invalid := range []string{"ali pay", "ali<script>", "支付宝", strings.Repeat("a", MaxMethodTypeLength+1)} {
+		if err := ValidateMethodType(invalid); !errors.Is(err, ErrPaymentMethodInvalid) {
+			t.Fatalf("ValidateMethodType(%q) err=%v, want ErrPaymentMethodInvalid", invalid, err)
+		}
+	}
+}
+
 func TestResolveMethodsDoesNotMutateInput(t *testing.T) {
 	configured := []Method{{Type: "alipay", Label: "支付宝"}}
-	got := ResolveMethods(configured, "")
+	got, err := ResolveMethods(configured, "")
+	if err != nil {
+		t.Fatalf("ResolveMethods: %v", err)
+	}
 	got[0].Label = "changed"
 	if configured[0].Label != "支付宝" {
 		t.Fatal("ResolveMethods returned a slice sharing storage with the input")

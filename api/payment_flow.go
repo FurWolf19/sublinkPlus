@@ -27,6 +27,7 @@ var (
 	errPaymentMethodUnsupported   = errors.New("payment: 支付方式不在白名单")
 	errPaymentMethodConflict      = errors.New("payment: 与订单已选支付方式冲突")
 	errPaymentMethodRequired      = errors.New("payment: 需要选择支付方式")
+	errPaymentMethodConfigInvalid = errors.New("payment: 支付方式配置无效")
 )
 
 // resolveCheckoutPaymentType 计算本次收银台使用的支付方式。
@@ -51,6 +52,9 @@ func resolveCheckoutPaymentType(methods []payment.Method, selected string, pendi
 	}
 
 	if pending != nil && pending.PaymentType != "" {
+		if err := payment.ValidateMethodType(pending.PaymentType); err != nil {
+			return "", fmt.Errorf("%w: 订单 %s 的支付方式格式不正确", errPaymentMethodConfigInvalid, pending.OutTradeNo)
+		}
 		if selected != "" && selected != pending.PaymentType {
 			return "", errPaymentMethodConflict
 		}
@@ -76,9 +80,20 @@ func paymentMethodErrorMessage(err error) string {
 		return "请选择支付方式后继续。"
 	case errors.Is(err, errPaymentMethodConflict):
 		return "该订单已使用其他支付方式，请重新打开订阅链接。"
+	case errors.Is(err, errPaymentMethodConfigInvalid):
+		return "支付方式配置格式不正确，请联系管理员在支付设置中重新选择支付方式。"
 	default:
 		return "支付方式无效，请重新选择。"
 	}
+}
+
+// writePaymentMethodConfigInvalidPage 返回 400 可操作错误页：不建单、不改单、不输出网关表单。
+func writePaymentMethodConfigInvalidPage(c *gin.Context) {
+	writePaymentPage(c, http.StatusBadRequest, "unavailable.html", payment.PageData{
+		Title:   "支付方式配置无效",
+		Heading: "支付方式配置无效",
+		Message: "支付方式配置格式不正确，请联系管理员在支付设置中重新选择支付方式。",
+	})
 }
 
 // loadOrderWithReturnToken 按订单号取单并校验回跳票据哈希。
@@ -180,6 +195,10 @@ func payStartWithShareToken(c *gin.Context) {
 	methods, configErr := configuredPaymentMethods()
 	if configErr != nil {
 		utils.Warn("支付配置不可用，无法校验支付方式: %v", configErr)
+		if errors.Is(configErr, payment.ErrPaymentMethodInvalid) {
+			writePaymentMethodConfigInvalidPage(c)
+			return
+		}
 		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
 		return
 	}
@@ -348,6 +367,10 @@ func payStartWithReturnToken(c *gin.Context, outTradeNo, returnToken string) {
 	methods, configErr := configuredPaymentMethods()
 	if configErr != nil {
 		utils.Warn("支付配置不可用，无法校验支付方式: %v", configErr)
+		if errors.Is(configErr, payment.ErrPaymentMethodInvalid) {
+			writePaymentMethodConfigInvalidPage(c)
+			return
+		}
 		unavailablePaymentPage(c, "支付功能尚未配置完成，请联系管理员。")
 		return
 	}
@@ -374,6 +397,11 @@ func payStartWithReturnToken(c *gin.Context, outTradeNo, returnToken string) {
 }
 
 func writePayStartSubmit(c *gin.Context, signer *epayv2.Signer, order *models.SubscriptionOrder, returnToken, paymentType string) {
+	if err := payment.ValidateMethodType(paymentType); err != nil {
+		utils.Warn("拒绝签名非法的支付方式 out_trade_no=%s: %v", order.OutTradeNo, err)
+		writePaymentMethodConfigInvalidPage(c)
+		return
+	}
 	params, err := signer.BuildSubmitParams(epayv2.SubmitRequest{
 		OutTradeNo:  order.OutTradeNo,
 		Name:        fmt.Sprintf("订阅服务 %d 天", paymentDurationDays(order.DurationSeconds)),

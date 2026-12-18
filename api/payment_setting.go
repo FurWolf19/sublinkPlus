@@ -133,7 +133,8 @@ func parseStoredPaymentMethods(raw string) []payment.Method {
 }
 
 // resolvePaymentMethods 按同一份设置快照计算有效方式：列表优先，旧单值回退。
-func resolvePaymentMethods(values map[string]string) []payment.Method {
+// 旧单值格式非法时返回 ErrPaymentMethodInvalid，调用方据此给出可操作错误。
+func resolvePaymentMethods(values map[string]string) ([]payment.Method, error) {
 	configured := parseStoredPaymentMethods(paymentSettingValue(values, paymentSettingPaymentMethods))
 	return payment.ResolveMethods(configured, paymentSettingValue(values, paymentSettingPaymentType))
 }
@@ -144,7 +145,7 @@ func configuredPaymentMethods() ([]payment.Method, error) {
 	if err != nil {
 		return nil, err
 	}
-	return resolvePaymentMethods(values), nil
+	return resolvePaymentMethods(values)
 }
 
 // GetPaymentSettings 返回支付设置，私钥只给掩码与存在标记。

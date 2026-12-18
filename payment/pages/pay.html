@@ -17,23 +17,23 @@
     <dt>订阅时长</dt>
     <dd>{{.DurationDays}} 天</dd>
   </dl>
-  {{if .Methods}}
-  <fieldset class="pay-methods">
-    <legend>支付方式</legend>
-    {{if gt (len .Methods) 1}}
-    {{range .Methods}}
-    <label class="pay-method"><input type="radio" name="payment_method" value="{{.Type}}" required><span>{{.Label}}</span></label>
-    {{end}}
-    {{else}}
-    {{range .Methods}}
-    <input type="hidden" name="payment_method" value="{{.Type}}">
-    <p class="pay-method-single">{{.Label}}</p>
-    {{end}}
-    {{end}}
-  </fieldset>
-  {{end}}
   <form method="post" action="{{.StartURL}}">
     <input type="hidden" name="token" value="{{.StartToken}}">
+    {{if .Methods}}
+    <fieldset class="pay-methods">
+      <legend>支付方式</legend>
+      {{if gt (len .Methods) 1}}
+      {{range .Methods}}
+      <label class="pay-method"><input type="radio" name="payment_method" value="{{.Type}}" required><span>{{.Label}}</span></label>
+      {{end}}
+      {{else}}
+      {{range .Methods}}
+      <input type="hidden" name="payment_method" value="{{.Type}}">
+      <p class="pay-method-single">{{.Label}}</p>
+      {{end}}
+      {{end}}
+    </fieldset>
+    {{end}}
     <button type="submit">前往支付</button>
   </form>
   <p class="pay-hint">支付完成后会返回确认页，可手动刷新状态。</p>
